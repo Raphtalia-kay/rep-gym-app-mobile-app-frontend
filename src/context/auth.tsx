@@ -1,0 +1,88 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import axios from 'axios'
+import { api, saveSession, clearSession, getSession } from '@/lib/api'
+
+const BASE_URL = 'https://rep_gym_app.rep-gym-app.workers.dev'
+
+type User = {
+  id: string
+  name: string
+  email: string
+}
+
+type AuthContextType = {
+  user: User | null
+  isLoading: boolean
+  signIn: (email: string, password: string) => Promise<void>
+  signUp: (name: string, email: string, password: string) => Promise<void>
+  signOut: () => Promise<void>
+  forgotPassword: (email: string) => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextType | null>(null)
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  // On app start — check if session token exists and load user
+  useEffect(() => {
+    async function loadSession() {
+      try {
+        const session = await getSession()
+        if (!session) return
+
+        const res = await axios.get(`${BASE_URL}/api/auth/get-session`, {
+          headers: { Authorization: `Bearer ${session}` },
+        })
+        if (res.data?.user) setUser(res.data.user)
+      } catch {
+        await clearSession()
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    loadSession()
+  }, [])
+
+  async function signIn(email: string, password: string) {
+    const res = await axios.post(`${BASE_URL}/api/auth/sign-in/email`, { email, password })
+    const token = res.data.token
+    await saveSession(token)
+    setUser(res.data.user)
+  }
+
+  async function signUp(name: string, email: string, password: string) {
+    const res = await axios.post(`${BASE_URL}/api/auth/sign-up/email`, { name, email, password })
+    const token = res.data.token
+    await saveSession(token)
+    setUser(res.data.user)
+  }
+
+  async function signOut() {
+    try {
+      await api.post('/api/auth/sign-out')
+    } catch {}
+    await clearSession()
+    setUser(null)
+  }
+
+  async function forgotPassword(email: string) {
+    await axios.post(`${BASE_URL}/api/auth/request-password-reset`, {
+      email,
+      redirectTo: 'https://rep_gym_app.rep-gym-app.workers.dev/reset-password',
+    })
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signOut, forgotPassword }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
+  return ctx
+}

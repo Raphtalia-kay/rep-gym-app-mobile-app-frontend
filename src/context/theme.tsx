@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useEffect, useRef, useState } from 'react'
-import { Platform, useColorScheme } from 'react-native'
+import { Platform, Appearance } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 
 export type ThemeColors = {
@@ -93,15 +93,20 @@ async function saveMode(isDark: boolean) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const system = useColorScheme()
-  const [isDark, setIsDark] = useState(system !== 'light')
+  // Start with true (dark) as a consistent SSR/CSR default to avoid hydration mismatch.
+  // The actual preference (saved or system) is applied in useEffect after mount.
+  const [isDark, setIsDark] = useState(true)
   // tracks whether the user has manually toggled — if so, ignore the async loaded value
   const userToggled = useRef(false)
 
   useEffect(() => {
     getSavedMode().then(saved => {
-      if (saved !== null && !userToggled.current) {
-        setIsDark(saved)
+      if (!userToggled.current) {
+        if (saved !== null) {
+          setIsDark(saved)
+        } else {
+          setIsDark(Appearance.getColorScheme() !== 'light')
+        }
       }
     })
   }, [])

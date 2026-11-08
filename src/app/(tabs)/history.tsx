@@ -1,13 +1,13 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   ActivityIndicator, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronRight, ClipboardList } from 'lucide-react-native'
-import { useRouter, useFocusEffect } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
-import { useTheme, ThemeColors } from '@/context/theme'
+import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 
 type WorkoutSet = {
   id: string
@@ -60,10 +60,8 @@ function groupByDate(workouts: Workout[]): DayGroup[] {
 
 export default function HistoryScreen() {
   const router = useRouter()
-  const { colors } = useTheme()
-  const [, setFocusTick] = useState(0)
-  useFocusEffect(useCallback(() => { setFocusTick(n => n + 1) }, []))
-  const styles = useMemo(() => makeStyles(colors), [colors])
+  const { colors, isDark } = useTheme()
+  const styles = isDark ? darkStyles : lightStyles
   const [groups, setGroups] = useState<DayGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -171,3 +169,6 @@ function makeStyles(c: ThemeColors) {
     emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
   })
 }
+
+const darkStyles = makeStyles(darkColors)
+const lightStyles = makeStyles(lightColors)

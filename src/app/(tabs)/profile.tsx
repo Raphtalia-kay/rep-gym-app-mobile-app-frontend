@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   Alert, ActivityIndicator, RefreshControl,
@@ -8,9 +8,9 @@ import {
   Flame, ChevronRight, Moon, LogOut, Trash2,
   Target, Dumbbell, Download,
 } from 'lucide-react-native'
-import { useRouter, useFocusEffect } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
-import { useTheme, ThemeColors } from '@/context/theme'
+import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import { api } from '@/lib/api'
 
 type ProfileData = {
@@ -67,9 +67,7 @@ export default function ProfileScreen() {
   const router = useRouter()
   const { user, signOut } = useAuth()
   const { colors, isDark, toggleTheme } = useTheme()
-  const [, setFocusTick] = useState(0)
-  useFocusEffect(useCallback(() => { setFocusTick(n => n + 1) }, []))
-  const styles = useMemo(() => makeStyles(colors), [colors])
+  const styles = isDark ? darkStyles : lightStyles
   const [profile, setProfile] = useState<ProfileData>({})
   const [streak, setStreak] = useState({ current: 0, best: 0 })
   const [loading, setLoading] = useState(true)
@@ -320,3 +318,6 @@ function makeStyles(c: ThemeColors) {
     logoutTxt: { fontSize: 13, fontWeight: '500', color: c.error },
   })
 }
+
+const darkStyles = makeStyles(darkColors)
+const lightStyles = makeStyles(lightColors)

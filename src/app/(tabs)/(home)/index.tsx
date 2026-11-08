@@ -5,10 +5,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import { Dumbbell, Check, Beef, Footprints, Plus } from 'lucide-react-native'
-import { useRouter, useFocusEffect } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/auth'
-import { useTheme, ThemeColors } from '@/context/theme'
+import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 
 function getGreeting() {
   const h = new Date().getHours()
@@ -72,10 +72,8 @@ const bar = StyleSheet.create({
 export default function HomeScreen() {
   const { user } = useAuth()
   const router = useRouter()
-  const { colors } = useTheme()
-  const [, setFocusTick] = useState(0)
-  useFocusEffect(useCallback(() => { setFocusTick(n => n + 1) }, []))
-  const styles = useMemo(() => makeStyles(colors), [colors])
+  const { colors, isDark } = useTheme()
+  const styles = isDark ? darkStyles : lightStyles
   const today = getToday()
 
   const [steps, setSteps] = useState({ count: 0 })
@@ -290,3 +288,6 @@ function makeStyles(c: ThemeColors) {
     actionText: { color: c.textPrimary, fontWeight: '500', fontSize: 13 },
   })
 }
+
+const darkStyles = makeStyles(darkColors)
+const lightStyles = makeStyles(lightColors)

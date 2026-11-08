@@ -1,5 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
-import { useFocusEffect } from 'expo-router'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
@@ -7,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Sparkles, Send } from 'lucide-react-native'
 import { api } from '@/lib/api'
-import { useTheme, ThemeColors } from '@/context/theme'
+import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 
 type Message = {
   id: string
@@ -150,10 +149,8 @@ const WELCOME: Message = {
 
 export default function AIScreen() {
   const tabBarHeight = Platform.select({ web: 88, ios: 110, android: 96, default: 88 })!
-  const { colors } = useTheme()
-  const [, setFocusTick] = useState(0)
-  useFocusEffect(useCallback(() => { setFocusTick(n => n + 1) }, []))
-  const styles = useMemo(() => makeStyles(colors), [colors])
+  const { colors, isDark } = useTheme()
+  const styles = isDark ? darkStyles : lightStyles
   const [messages, setMessages] = useState<Message[]>([WELCOME])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -332,3 +329,6 @@ function makeStyles(c: ThemeColors) {
     sendBtnDisabled: { opacity: 0.4 },
   })
 }
+
+const darkStyles = makeStyles(darkColors)
+const lightStyles = makeStyles(lightColors)

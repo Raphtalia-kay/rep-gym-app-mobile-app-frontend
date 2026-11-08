@@ -36,8 +36,8 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <User color={color} size={20} />,
         }}
       />
-      <Tabs.Screen name="protein" options={{ href: null }} />
-      <Tabs.Screen name="steps" options={{ href: null }} />
+      <Tabs.Screen name="protein" />
+      <Tabs.Screen name="steps" />
       <Tabs.Screen name="settings" options={{ href: null }} />
       <Tabs.Screen name="edit-profile" options={{ href: null }} />
       <Tabs.Screen name="edit-targets" options={{ href: null }} />

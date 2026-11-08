@@ -40,7 +40,8 @@ function ProgressRing({ progress, size, color, children }: {
 
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: 'absolute' }}>
+      <View style={{ position: 'absolute', pointerEvents: 'none' } as any}>
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke="#2A2A2E" strokeWidth={sw} fill="none" />
         <Circle
           cx={size / 2} cy={size / 2} r={r}
@@ -51,6 +52,7 @@ function ProgressRing({ progress, size, color, children }: {
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
+      </View>
       {children}
     </View>
   )
@@ -136,7 +138,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.ringsCard}>
-          <View style={styles.ringItem}>
+          <TouchableOpacity style={styles.ringItem} onPress={() => router.push('/(tabs)/(home)/workout')} activeOpacity={0.7}>
             <ProgressRing progress={workoutDone ? 1 : 0} size={72} color={colors.accent}>
               {workoutDone
                 ? <View style={styles.checkBadge}><Check size={14} color="#000" strokeWidth={3} /></View>
@@ -144,21 +146,21 @@ export default function HomeScreen() {
               }
             </ProgressRing>
             <Text style={styles.ringLabel}>Workout</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={styles.ringItem}>
+          <TouchableOpacity style={styles.ringItem} onPress={() => router.navigate('/(tabs)/protein')} activeOpacity={0.7}>
             <ProgressRing progress={proteinProgress} size={72} color={colors.warning}>
               <Text style={styles.ringValue}>{protein.total}g</Text>
             </ProgressRing>
             <Text style={styles.ringLabel}>Protein</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={styles.ringItem}>
+          <TouchableOpacity style={styles.ringItem} onPress={() => router.navigate('/(tabs)/steps')} activeOpacity={0.7}>
             <ProgressRing progress={stepsProgress} size={72} color={colors.neutral}>
               <Text style={styles.ringValue}>{formatSteps(steps.count)}</Text>
             </ProgressRing>
             <Text style={styles.ringLabel}>Steps</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.card}>
@@ -181,7 +183,7 @@ export default function HomeScreen() {
 
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.statRowCol} onPress={() => router.push('/(tabs)/protein')}>
+          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/protein')}>
             <View style={styles.statRow}>
               <View style={styles.statLeft}>
                 <Beef size={18} color={colors.warning} />
@@ -197,7 +199,7 @@ export default function HomeScreen() {
 
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.statRowCol} onPress={() => router.push('/(tabs)/steps')}>
+          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/steps')}>
             <View style={styles.statRow}>
               <View style={styles.statLeft}>
                 <Footprints size={18} color={colors.neutral} />
@@ -217,7 +219,7 @@ export default function HomeScreen() {
             <Plus size={16} color={colors.textPrimary} />
             <Text style={styles.actionText}>Log workout</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => router.push('/(tabs)/protein?quick=1')}>
+          <TouchableOpacity style={styles.actionBtn} onPress={() => router.navigate('/(tabs)/protein?quick=1')}>
             <Plus size={16} color={colors.textPrimary} />
             <Text style={styles.actionText}>Quick +30g</Text>
           </TouchableOpacity>

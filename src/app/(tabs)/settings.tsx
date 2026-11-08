@@ -1,0 +1,169 @@
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import {
+  View, Text, StyleSheet, TouchableOpacity,
+  ScrollView, ActivityIndicator, Alert,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { ChevronLeft, ChevronRight, Target, Download, Trash2, GripVertical } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
+import { api } from '@/lib/api'
+import { useTheme, ThemeColors } from '@/context/theme'
+
+type Targets = { proteinGoal: number; stepsGoal: number }
+
+export default function SettingsScreen() {
+  const router = useRouter()
+  const { colors } = useTheme()
+  const styles = useMemo(() => makeStyles(colors), [colors])
+  const [targets, setTargets] = useState<Targets | null>(null)
+  const [exercises, setExercises] = useState<string[]>([])
+  const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState(false)
+
+  const load = useCallback(async () => {
+    try {
+      const [profileRes, workoutsRes] = await Promise.all([
+        api.get('/api/profile'),
+        api.get('/api/workouts'),
+      ])
+      setTargets(profileRes.data?.targets ?? null)
+      const names = new Set<string>()
+      for (const w of workoutsRes.data ?? []) {
+        for (const s of w.sets ?? []) {
+          if (s.exerciseName) names.add(s.exerciseName)
+        }
+      }
+      setExercises([...names])
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    setLoading(true)
+    load().finally(() => setLoading(false))
+  }, [load])
+
+  async function handleExport() {
+    setExporting(true)
+    try {
+      await api.get('/api/workouts/export')
+      Alert.alert('Exported', 'Your data has been exported.')
+    } catch {
+      Alert.alert('Export', 'Export feature coming soon.')
+    }
+    setExporting(false)
+  }
+
+  function removeExercise(name: string) {
+    Alert.alert('Remove exercise', `Remove "${name}" from your list?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => setExercises(prev => prev.filter(e => e !== name)) },
+    ])
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}
+            hitSlop={8}
+          >
+            <ChevronLeft size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Settings</Text>
+        </View>
+
+        {loading ? (
+          <ActivityIndicator color={colors.textSecondary} style={{ paddingVertical: 24 }} />
+        ) : (
+          <>
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>Daily targets</Text>
+              <View style={styles.card}>
+                <TouchableOpacity style={styles.row} onPress={() => router.push('/(tabs)/edit-targets')} activeOpacity={0.7}>
+                  <Target size={16} color="#FBBF24" />
+                  <View style={styles.rowContent}>
+                    <Text style={styles.rowLabel}>Protein</Text>
+                    <Text style={styles.rowValue}>{targets?.proteinGoal ?? 120}g / day</Text>
+                  </View>
+                  <ChevronRight size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+                <View style={styles.divider} />
+                <TouchableOpacity style={styles.row} onPress={() => router.push('/(tabs)/edit-targets')} activeOpacity={0.7}>
+                  <Target size={16} color="#FBBF24" />
+                  <View style={styles.rowContent}>
+                    <Text style={styles.rowLabel}>Steps</Text>
+                    <Text style={styles.rowValue}>{(targets?.stepsGoal ?? 10000).toLocaleString()} / day</Text>
+                  </View>
+                  <ChevronRight size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>My exercises</Text>
+              <View style={styles.card}>
+                {exercises.length === 0 ? (
+                  <View style={styles.emptyRow}>
+                    <Text style={styles.emptyTxt}>No exercises logged yet</Text>
+                  </View>
+                ) : (
+                  exercises.map((ex, idx) => (
+                    <View key={ex}>
+                      {idx > 0 && <View style={styles.divider} />}
+                      <View style={styles.exRow}>
+                        <GripVertical size={16} color={colors.border} />
+                        <Text style={styles.exName}>{ex}</Text>
+                        <TouchableOpacity onPress={() => removeExercise(ex)} hitSlop={8}>
+                          <Trash2 size={16} color={colors.textMuted} />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <View style={styles.card}>
+                <TouchableOpacity style={styles.row} onPress={handleExport} activeOpacity={0.7}>
+                  <Download size={16} color="#F97316" />
+                  <Text style={[styles.rowLabel, { color: '#F97316', flex: 1 }]}>Export data</Text>
+                  {exporting
+                    ? <ActivityIndicator size="small" color="#F97316" />
+                    : <ChevronRight size={16} color={colors.textMuted} />
+                  }
+                </TouchableOpacity>
+              </View>
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 120, gap: 20 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    headerTitle: { fontSize: 20, fontWeight: '600', color: c.textPrimary },
+    section: { gap: 8 },
+    sectionLabel: { fontSize: 11, fontWeight: '500', color: c.textSecondary },
+    card: {
+      backgroundColor: c.surface,
+      borderRadius: 12, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14, overflow: 'hidden',
+    },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+    rowContent: { flex: 1 },
+    rowLabel: { fontSize: 14, fontWeight: '500', color: c.textPrimary },
+    rowValue: { fontSize: 12, color: c.textSecondary, marginTop: 1 },
+    divider: { height: 1, backgroundColor: c.elevated },
+    exRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+    exName: { flex: 1, fontSize: 14, color: c.textPrimary },
+    emptyRow: { paddingVertical: 16, alignItems: 'center' },
+    emptyTxt: { fontSize: 13, color: c.textMuted },
+  })
+}

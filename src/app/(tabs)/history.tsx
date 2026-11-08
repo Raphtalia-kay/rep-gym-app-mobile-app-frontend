@@ -1,12 +1,13 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   ActivityIndicator, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronRight, ClipboardList } from 'lucide-react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useFocusEffect } from 'expo-router'
 import { api } from '@/lib/api'
+import { useTheme, ThemeColors } from '@/context/theme'
 
 type WorkoutSet = {
   id: string
@@ -59,6 +60,10 @@ function groupByDate(workouts: Workout[]): DayGroup[] {
 
 export default function HistoryScreen() {
   const router = useRouter()
+  const { colors } = useTheme()
+  const [, setFocusTick] = useState(0)
+  useFocusEffect(useCallback(() => { setFocusTick(n => n + 1) }, []))
+  const styles = useMemo(() => makeStyles(colors), [colors])
   const [groups, setGroups] = useState<DayGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -86,19 +91,18 @@ export default function HistoryScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#A3E635" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
-        {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>History</Text>
           <Text style={styles.subtitle}>Every session you've logged</Text>
         </View>
 
         {loading ? (
-          <ActivityIndicator color="#A3E635" style={{ marginTop: 48 }} />
+          <ActivityIndicator color={colors.accent} style={{ marginTop: 48 }} />
         ) : groups.length === 0 ? (
           <View style={styles.empty}>
-            <ClipboardList size={40} color="#2A2A2E" />
+            <ClipboardList size={40} color={colors.border} />
             <Text style={styles.emptyTxt}>No workouts yet</Text>
             <Text style={styles.emptyHint}>Log your first workout to see it here</Text>
           </View>
@@ -123,7 +127,7 @@ export default function HistoryScreen() {
                       {g.exerciseCount} exercise{g.exerciseCount !== 1 ? 's' : ''} · {g.totalSets} sets
                     </Text>
                   </View>
-                  <ChevronRight size={16} color="#5C5C66" />
+                  <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -134,38 +138,36 @@ export default function HistoryScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0C0C0E' },
-  scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
-
-  header: { gap: 2, paddingBottom: 4 },
-  title: { fontSize: 22, fontWeight: '700', color: '#FAFAF9' },
-  subtitle: { fontSize: 12, color: '#94949C' },
-
-  card: {
-    backgroundColor: '#161618',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#2A2A2E',
-    overflow: 'hidden',
-  },
-  dividerWrap: { paddingHorizontal: 16 },
-  divider: { height: 1, backgroundColor: '#2A2A2E' },
-
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 16,
-    paddingRight: 12,
-    paddingVertical: 14,
-  },
-  rowLeft: { flex: 1, gap: 3, marginRight: 8 },
-  rowDate: { fontSize: 14, fontWeight: '600', color: '#FAFAF9' },
-  rowExercises: { fontSize: 11, color: '#5C5C66', lineHeight: 15 },
-  rowMeta: { fontSize: 11, fontWeight: '500', color: '#94949C' },
-
-  empty: { alignItems: 'center', paddingTop: 72, gap: 10 },
-  emptyTxt: { fontSize: 15, fontWeight: '600', color: '#5C5C66' },
-  emptyHint: { fontSize: 13, color: '#3A3A3E', textAlign: 'center' },
-})
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
+    header: { gap: 2, paddingBottom: 4 },
+    title: { fontSize: 22, fontWeight: '700', color: c.textPrimary },
+    subtitle: { fontSize: 12, color: c.textSecondary },
+    card: {
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      overflow: 'hidden',
+    },
+    dividerWrap: { paddingHorizontal: 16 },
+    divider: { height: 1, backgroundColor: c.border },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingLeft: 16,
+      paddingRight: 12,
+      paddingVertical: 14,
+    },
+    rowLeft: { flex: 1, gap: 3, marginRight: 8 },
+    rowDate: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    rowExercises: { fontSize: 11, color: c.textMuted, lineHeight: 15 },
+    rowMeta: { fontSize: 11, fontWeight: '500', color: c.textSecondary },
+    empty: { alignItems: 'center', paddingTop: 72, gap: 10 },
+    emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
+    emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
+  })
+}

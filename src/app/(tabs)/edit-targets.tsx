@@ -1,0 +1,135 @@
+import { useState, useEffect, useMemo } from 'react'
+import {
+  View, Text, StyleSheet, TouchableOpacity, TextInput,
+  KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { ChevronLeft } from 'lucide-react-native'
+import { useRouter } from 'expo-router'
+import { api } from '@/lib/api'
+import { useTheme, ThemeColors } from '@/context/theme'
+
+export default function EditTargetsScreen() {
+  const router = useRouter()
+  const { colors } = useTheme()
+  const styles = useMemo(() => makeStyles(colors), [colors])
+  const [protein, setProtein] = useState('')
+  const [steps, setSteps] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/api/profile').then(res => {
+      const t = res.data?.targets
+      if (t?.proteinGoal) setProtein(String(t.proteinGoal))
+      if (t?.stepsGoal) setSteps(String(t.stepsGoal))
+    }).catch(() => {}).finally(() => setLoading(false))
+  }, [])
+
+  async function handleSave() {
+    setSaving(true)
+    try {
+      await api.put('/api/profile', {
+        proteinGoal: parseFloat(protein) || 0,
+        stepsGoal: parseInt(steps) || 0,
+      })
+      router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')
+    } catch {
+      Alert.alert('Error', 'Failed to save targets')
+    }
+    setSaving(false)
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableOpacity
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}
+            hitSlop={8}
+            style={styles.backBtn}
+          >
+            <ChevronLeft size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+
+          <Text style={styles.title}>Daily targets</Text>
+          <Text style={styles.subtitle}>Set your daily goals</Text>
+          <View style={{ height: 28 }} />
+
+          {loading ? (
+            <ActivityIndicator color={colors.textSecondary} />
+          ) : (
+            <View style={styles.form}>
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Protein goal</Text>
+                <View style={styles.inputRow}>
+                  <TextInput
+                    style={styles.input}
+                    value={protein}
+                    onChangeText={setProtein}
+                    keyboardType="numeric"
+                    placeholder="120"
+                    placeholderTextColor={colors.textMuted}
+                  />
+                  <Text style={styles.unit}>grams / day</Text>
+                </View>
+              </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Steps goal</Text>
+                <View style={styles.inputRow}>
+                  <TextInput
+                    style={styles.input}
+                    value={steps}
+                    onChangeText={setSteps}
+                    keyboardType="numeric"
+                    placeholder="10000"
+                    placeholderTextColor={colors.textMuted}
+                  />
+                  <Text style={styles.unit}>steps / day</Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          <View style={{ height: 32 }} />
+          <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving} activeOpacity={0.9}>
+            {saving
+              ? <ActivityIndicator color={colors.accentText} />
+              : <Text style={styles.saveTxt}>Save</Text>
+            }
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  )
+}
+
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 100 },
+    backBtn: { marginBottom: 24 },
+    title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
+    subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 4 },
+    form: { gap: 20 },
+    inputGroup: { gap: 8 },
+    label: { fontSize: 13, fontWeight: '500', color: c.textSecondary },
+    inputRow: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: c.surface,
+      borderRadius: 12, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14,
+    },
+    input: { flex: 1, fontSize: 15, color: c.textPrimary, paddingVertical: 14 },
+    unit: { fontSize: 13, color: c.textMuted },
+    saveBtn: {
+      backgroundColor: c.textPrimary, borderRadius: 12,
+      paddingVertical: 15, alignItems: 'center',
+    },
+    saveTxt: { fontSize: 15, fontWeight: '600', color: c.bg },
+  })
+}

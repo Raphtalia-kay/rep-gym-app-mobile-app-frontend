@@ -1,4 +1,5 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
+import { useFocusEffect } from 'expo-router'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
@@ -6,6 +7,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Sparkles, Send } from 'lucide-react-native'
 import { api } from '@/lib/api'
+import { useTheme, ThemeColors } from '@/context/theme'
 
 type Message = {
   id: string
@@ -30,158 +32,115 @@ function parseMsgId() {
   return Math.random().toString(36).slice(2)
 }
 
-function BotAvatar() {
+function BotAvatar({ colors }: { colors: ThemeColors }) {
   return (
-    <View style={avatar.wrap}>
-      <Sparkles size={18} color="#A3E635" />
+    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accentBg, alignItems: 'center', justifyContent: 'center' }}>
+      <Sparkles size={18} color={colors.accent} />
     </View>
   )
 }
-const avatar = StyleSheet.create({
-  wrap: {
-    width: 32, height: 32, borderRadius: 16,
-    backgroundColor: '#1A2E0A',
-    alignItems: 'center', justifyContent: 'center',
-  },
-})
 
-function AILabel() {
+function AILabel({ colors }: { colors: ThemeColors }) {
   return (
-    <View style={label.row}>
-      <Sparkles size={12} color="#A3E635" />
-      <Text style={label.txt}>REP AI</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 }}>
+      <Sparkles size={12} color={colors.accent} />
+      <Text style={{ fontSize: 11, fontWeight: '600', color: colors.accent }}>REP AI</Text>
     </View>
   )
 }
-const label = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 },
-  txt: { fontSize: 11, fontWeight: '600', color: '#A3E635' },
-})
 
-function ParsedTable({ exercises, saved, onSave }: {
+function ParsedTable({ exercises, saved, onSave, colors }: {
   exercises: ParsedExercise[]
   saved: boolean
   onSave: () => void
+  colors: ThemeColors
 }) {
+  const styles = useMemo(() => makeTableStyles(colors), [colors])
   return (
-    <View style={table.wrap}>
-      {/* Header */}
-      <View style={table.header}>
-        <Text style={[table.hCell, { flex: 1 }]}>Exercise</Text>
-        <Text style={[table.hCell, { width: 24, textAlign: 'center' }]}>Set</Text>
-        <Text style={[table.hCell, { width: 54, textAlign: 'center' }]}>Reps</Text>
-        <Text style={[table.hCell, { width: 36, textAlign: 'center' }]}>Weight</Text>
+    <View style={styles.wrap}>
+      <View style={styles.header}>
+        <Text style={[styles.hCell, { flex: 1 }]}>Exercise</Text>
+        <Text style={[styles.hCell, { width: 24, textAlign: 'center' }]}>Set</Text>
+        <Text style={[styles.hCell, { width: 54, textAlign: 'center' }]}>Reps</Text>
+        <Text style={[styles.hCell, { width: 36, textAlign: 'center' }]}>Weight</Text>
       </View>
       {exercises.map((ex, idx) => (
         <View key={idx}>
-          {idx > 0 && <View style={table.divider} />}
-          <View style={table.row}>
-            <Text style={[table.name, { flex: 1 }]}>{ex.exercise}</Text>
-            <Text style={[table.secondary, { width: 24, textAlign: 'center' }]}>{ex.sets}</Text>
-            <Text style={[table.reps, { width: 54, textAlign: 'center' }]}>{ex.reps}</Text>
-            <Text style={[table.secondary, { width: 36, textAlign: 'center' }]}>{ex.weight || '—'}</Text>
+          {idx > 0 && <View style={styles.divider} />}
+          <View style={styles.row}>
+            <Text style={[styles.name, { flex: 1 }]}>{ex.exercise}</Text>
+            <Text style={[styles.secondary, { width: 24, textAlign: 'center' }]}>{ex.sets}</Text>
+            <Text style={[styles.reps, { width: 54, textAlign: 'center' }]}>{ex.reps}</Text>
+            <Text style={[styles.secondary, { width: 36, textAlign: 'center' }]}>{ex.weight || '—'}</Text>
           </View>
         </View>
       ))}
-      <View style={table.actions}>
+      <View style={styles.actions}>
         <TouchableOpacity
-          style={[table.saveBtn, saved && table.savedBtn]}
+          style={[styles.saveBtn, saved && styles.savedBtn]}
           onPress={onSave}
           disabled={saved}
           activeOpacity={0.85}
         >
-          <Text style={[table.saveTxt, saved && { color: '#5C5C66' }]}>
+          <Text style={[styles.saveTxt, saved && { color: colors.textMuted }]}>
             {saved ? 'Saved' : 'Save workout'}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity style={table.editBtn} activeOpacity={0.85}>
-          <Text style={table.editTxt}>Edit</Text>
+        <TouchableOpacity style={styles.editBtn} activeOpacity={0.85}>
+          <Text style={styles.editTxt}>Edit</Text>
         </TouchableOpacity>
       </View>
     </View>
   )
 }
 
-const table = StyleSheet.create({
-  wrap: {
-    marginTop: 10,
-    backgroundColor: '#0C0C0E',
-    borderRadius: 8, borderWidth: 1, borderColor: '#2A2A2E',
-    overflow: 'hidden',
-  },
-  header: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#1E1E21',
-    paddingHorizontal: 10, paddingVertical: 6,
-  },
-  hCell: { fontSize: 9, fontWeight: '600', color: '#5C5C66' },
-  row: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 10, paddingVertical: 8,
-  },
-  divider: { height: 1, backgroundColor: '#2A2A2E', marginHorizontal: 10 },
-  name: { fontSize: 11, fontWeight: '500', color: '#FAFAF9' },
-  reps: { fontSize: 11, color: '#FAFAF9' },
-  secondary: { fontSize: 11, color: '#94949C' },
-  actions: { flexDirection: 'row', gap: 8, padding: 10, paddingTop: 8 },
-  saveBtn: {
-    flex: 1, backgroundColor: '#A3E635',
-    borderRadius: 8, paddingVertical: 8, alignItems: 'center',
-  },
-  savedBtn: { backgroundColor: '#1E1E21', borderWidth: 1, borderColor: '#2A2A2E' },
-  saveTxt: { fontSize: 12, fontWeight: '600', color: '#000' },
-  editBtn: {
-    flex: 1, borderWidth: 1, borderColor: '#2A2A2E',
-    borderRadius: 8, paddingVertical: 8, alignItems: 'center',
-  },
-  editTxt: { fontSize: 12, fontWeight: '500', color: '#94949C' },
-})
+function makeTableStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    wrap: { marginTop: 10, backgroundColor: c.bg, borderRadius: 8, borderWidth: 1, borderColor: c.border, overflow: 'hidden' },
+    header: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.elevated, paddingHorizontal: 10, paddingVertical: 6 },
+    hCell: { fontSize: 9, fontWeight: '600', color: c.textMuted },
+    row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8 },
+    divider: { height: 1, backgroundColor: c.border, marginHorizontal: 10 },
+    name: { fontSize: 11, fontWeight: '500', color: c.textPrimary },
+    reps: { fontSize: 11, color: c.textPrimary },
+    secondary: { fontSize: 11, color: c.textSecondary },
+    actions: { flexDirection: 'row', gap: 8, padding: 10, paddingTop: 8 },
+    saveBtn: { flex: 1, backgroundColor: c.accent, borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
+    savedBtn: { backgroundColor: c.elevated, borderWidth: 1, borderColor: c.border },
+    saveTxt: { fontSize: 12, fontWeight: '600', color: c.accentText },
+    editBtn: { flex: 1, borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
+    editTxt: { fontSize: 12, fontWeight: '500', color: c.textSecondary },
+  })
+}
 
-function UserBubble({ content }: { content: string }) {
+function UserBubble({ content, colors }: { content: string; colors: ThemeColors }) {
   return (
-    <View style={msg.userWrap}>
-      <View style={msg.userBubble}>
-        <Text style={msg.userTxt}>{content}</Text>
+    <View style={{ alignItems: 'flex-end', marginBottom: 14 }}>
+      <View style={{ backgroundColor: colors.elevated, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '80%' }}>
+        <Text style={{ fontSize: 13, color: colors.textPrimary, lineHeight: 18 }}>{content}</Text>
       </View>
     </View>
   )
 }
 
-function AIBubble({ message, onSave }: { message: Message; onSave: () => void }) {
+function AIBubble({ message, onSave, colors }: { message: Message; onSave: () => void; colors: ThemeColors }) {
   return (
-    <View style={msg.aiWrap}>
-      <AILabel />
-      <View style={msg.aiBubble}>
-        <Text style={msg.aiTxt}>{message.content}</Text>
+    <View style={{ alignItems: 'flex-start', marginBottom: 14 }}>
+      <AILabel colors={colors} />
+      <View style={{ backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '90%' }}>
+        <Text style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 20 }}>{message.content}</Text>
         {message.parsed && message.parsed.length > 0 && (
           <ParsedTable
             exercises={message.parsed}
             saved={!!message.saved}
             onSave={onSave}
+            colors={colors}
           />
         )}
       </View>
     </View>
   )
 }
-
-const msg = StyleSheet.create({
-  userWrap: { alignItems: 'flex-end', marginBottom: 14 },
-  userBubble: {
-    backgroundColor: '#1E1E21',
-    borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10,
-    maxWidth: '80%',
-  },
-  userTxt: { fontSize: 13, color: '#FAFAF9', lineHeight: 18 },
-  aiWrap: { alignItems: 'flex-start', marginBottom: 14 },
-  aiBubble: {
-    backgroundColor: '#161618', borderRadius: 16,
-    borderWidth: 1, borderColor: '#2A2A2E',
-    paddingHorizontal: 14, paddingVertical: 12,
-    maxWidth: '90%',
-  },
-  aiTxt: { fontSize: 14, color: '#FAFAF9', lineHeight: 20 },
-})
 
 const WELCOME: Message = {
   id: 'welcome',
@@ -190,9 +149,11 @@ const WELCOME: Message = {
 }
 
 export default function AIScreen() {
-  // floating tab bar: height 68 + bottom offset (matches _layout.tsx tabBarBottom)
-  // Static to avoid SSR hydration mismatch
-  const tabBarHeight = Platform.select({ web: 96, ios: 110, android: 92, default: 96 })!
+  const tabBarHeight = Platform.select({ web: 88, ios: 110, android: 96, default: 88 })!
+  const { colors } = useTheme()
+  const [, setFocusTick] = useState(0)
+  useFocusEffect(useCallback(() => { setFocusTick(n => n + 1) }, []))
+  const styles = useMemo(() => makeStyles(colors), [colors])
   const [messages, setMessages] = useState<Message[]>([WELCOME])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -265,16 +226,14 @@ export default function AIScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
       <View style={styles.header}>
-        <BotAvatar />
+        <BotAvatar colors={colors} />
         <View style={styles.headerInfo}>
           <Text style={styles.headerTitle}>REP AI</Text>
           <Text style={styles.headerSub}>Workout parser & fitness assistant</Text>
         </View>
       </View>
 
-      {/* Chat */}
       <KeyboardAvoidingView
         style={{ flex: 1, marginBottom: tabBarHeight }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -289,24 +248,24 @@ export default function AIScreen() {
         >
           {messages.map(m =>
             m.role === 'user'
-              ? <UserBubble key={m.id} content={m.content} />
+              ? <UserBubble key={m.id} content={m.content} colors={colors} />
               : <AIBubble
                   key={m.id}
                   message={m}
                   onSave={() => m.parsed && saveWorkout(m.id, m.parsed)}
+                  colors={colors}
                 />
           )}
           {sending && (
-            <View style={styles.typingWrap}>
-              <AILabel />
+            <View style={{ alignItems: 'flex-start', marginBottom: 14 }}>
+              <AILabel colors={colors} />
               <View style={styles.typingBubble}>
-                <ActivityIndicator size="small" color="#A3E635" />
+                <ActivityIndicator size="small" color={colors.accent} />
               </View>
             </View>
           )}
         </ScrollView>
 
-        {/* Input bar */}
         <View style={styles.inputBar}>
           <View style={styles.inputWrap}>
             <TextInput
@@ -314,7 +273,7 @@ export default function AIScreen() {
               value={input}
               onChangeText={setInput}
               placeholder="Paste workout notes or ask anything..."
-              placeholderTextColor="#5C5C66"
+              placeholderTextColor={colors.textMuted}
               multiline
               maxLength={1000}
               returnKeyType="send"
@@ -327,7 +286,7 @@ export default function AIScreen() {
             disabled={!input.trim() || sending}
             activeOpacity={0.85}
           >
-            <Send size={18} color="#000" />
+            <Send size={18} color={colors.accentText} />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -335,44 +294,41 @@ export default function AIScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0C0C0E' },
-
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: '#161618',
-    borderBottomWidth: 1, borderBottomColor: '#2A2A2E',
-    paddingHorizontal: 20, paddingVertical: 12,
-  },
-  headerInfo: { gap: 1 },
-  headerTitle: { fontSize: 15, fontWeight: '600', color: '#FAFAF9' },
-  headerSub: { fontSize: 11, color: '#94949C' },
-
-  chatArea: { flex: 1 },
-  chatContent: { paddingHorizontal: 20, paddingVertical: 16, flexGrow: 1 },
-
-  typingWrap: { alignItems: 'flex-start', marginBottom: 14 },
-  typingBubble: {
-    backgroundColor: '#161618', borderRadius: 16,
-    borderWidth: 1, borderColor: '#2A2A2E',
-    paddingHorizontal: 20, paddingVertical: 14,
-  },
-
-  inputBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: '#161618',
-    borderTopWidth: 1, borderTopColor: '#2A2A2E',
-    paddingHorizontal: 16, paddingVertical: 10,
-  },
-  inputWrap: {
-    flex: 1, backgroundColor: '#1E1E21',
-    borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10,
-  },
-  inputField: { fontSize: 12, color: '#FAFAF9', maxHeight: 80 },
-  sendBtn: {
-    width: 38, height: 38, borderRadius: 19,
-    backgroundColor: '#A3E635',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  sendBtnDisabled: { opacity: 0.4 },
-})
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    header: {
+      flexDirection: 'row', alignItems: 'center', gap: 10,
+      backgroundColor: c.surface,
+      borderBottomWidth: 1, borderBottomColor: c.border,
+      paddingHorizontal: 20, paddingVertical: 12,
+    },
+    headerInfo: { gap: 1 },
+    headerTitle: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
+    headerSub: { fontSize: 11, color: c.textSecondary },
+    chatArea: { flex: 1 },
+    chatContent: { paddingHorizontal: 20, paddingVertical: 16, flexGrow: 1 },
+    typingBubble: {
+      backgroundColor: c.surface, borderRadius: 16,
+      borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 20, paddingVertical: 14,
+    },
+    inputBar: {
+      flexDirection: 'row', alignItems: 'center', gap: 10,
+      backgroundColor: c.surface,
+      borderTopWidth: 1, borderTopColor: c.border,
+      paddingHorizontal: 16, paddingVertical: 10,
+    },
+    inputWrap: {
+      flex: 1, backgroundColor: c.elevated,
+      borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10,
+    },
+    inputField: { fontSize: 12, color: c.textPrimary, maxHeight: 80 },
+    sendBtn: {
+      width: 38, height: 38, borderRadius: 19,
+      backgroundColor: c.accent,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    sendBtnDisabled: { opacity: 0.4 },
+  })
+}

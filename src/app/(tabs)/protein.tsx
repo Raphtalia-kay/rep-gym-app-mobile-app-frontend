@@ -1,13 +1,14 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus, Beef, Trash2, X, Check, Zap } from 'lucide-react-native'
-import { useLocalSearchParams } from 'expo-router'
+import { Plus, Beef, Trash2, X, Check, Zap, ChevronLeft } from 'lucide-react-native'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
+import { useTheme, ThemeColors } from '@/context/theme'
 
 type Entry = {
   id: string
@@ -25,18 +26,14 @@ function getToday() {
   return new Date().toISOString().split('T')[0]
 }
 
-// ── Add Entry Sheet ───────────────────────────────────────────────────────────
-
 function AddEntrySheet({
-  visible,
-  initial,
-  onClose,
-  onAdd,
+  visible, initial, onClose, onAdd, colors,
 }: {
   visible: boolean
   initial?: { mealName: string; grams: string }
   onClose: () => void
   onAdd: (mealName: string, grams: number) => void
+  colors: ThemeColors
 }) {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(500)).current
@@ -69,40 +66,60 @@ function AddEntrySheet({
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={sheet.overlay} />
+        <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' }} />
       </TouchableWithoutFeedback>
-      <Animated.View style={[sheet.container, { paddingBottom: insets.bottom + 16, transform: [{ translateY }] }]}>
-        <View style={sheet.handle} />
-        <View style={sheet.header}>
-          <Text style={sheet.title}>Add Meal</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color="#5C5C66" /></TouchableOpacity>
+      <Animated.View style={[{
+        position: 'absolute', bottom: 0, left: 0, right: 0,
+        backgroundColor: colors.surface,
+        borderTopLeftRadius: 20, borderTopRightRadius: 20,
+        paddingHorizontal: 20, paddingTop: 12,
+        paddingBottom: insets.bottom + 16,
+      }, { transform: [{ translateY }] }]}>
+        <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Add Meal</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
         </View>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Text style={sheet.label}>Meal name</Text>
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Meal name</Text>
           <TextInput
             ref={nameRef}
-            style={[sheet.input, !!error && sheet.inputError]}
+            style={[{
+              backgroundColor: colors.elevated, borderRadius: 10,
+              borderWidth: 1, borderColor: error ? colors.error : colors.border,
+              paddingHorizontal: 14, paddingVertical: 13,
+              fontSize: 15, color: colors.textPrimary, marginBottom: 4,
+            }]}
             value={mealName}
             onChangeText={v => { setMealName(v); setError('') }}
             placeholder="e.g. Chicken breast"
-            placeholderTextColor="#3A3A3E"
+            placeholderTextColor={colors.textMuted}
             returnKeyType="next"
           />
-          {!!error && <Text style={sheet.errorTxt}>{error}</Text>}
-          <Text style={sheet.label}>Protein (g)</Text>
+          {!!error && <Text style={{ fontSize: 12, color: colors.error, marginBottom: 8 }}>{error}</Text>}
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8, marginTop: 8 }}>Protein (g)</Text>
           <TextInput
-            style={sheet.input}
+            style={{
+              backgroundColor: colors.elevated, borderRadius: 10,
+              borderWidth: 1, borderColor: colors.border,
+              paddingHorizontal: 14, paddingVertical: 13,
+              fontSize: 15, color: colors.textPrimary, marginBottom: 16,
+            }}
             value={grams}
             onChangeText={v => { setGrams(v.replace(/[^0-9]/g, '')); setError('') }}
             placeholder="e.g. 30"
-            placeholderTextColor="#3A3A3E"
+            placeholderTextColor={colors.textMuted}
             keyboardType="number-pad"
             maxLength={4}
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
-          <TouchableOpacity style={sheet.addBtn} onPress={handleAdd} activeOpacity={0.85}>
-            <Text style={sheet.addBtnTxt}>Add meal</Text>
+          <TouchableOpacity
+            style={{ backgroundColor: colors.warning, borderRadius: 12, paddingVertical: 15, alignItems: 'center', marginTop: 4 }}
+            onPress={handleAdd}
+            activeOpacity={0.85}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#000' }}>Add meal</Text>
           </TouchableOpacity>
         </KeyboardAvoidingView>
       </Animated.View>
@@ -110,10 +127,11 @@ function AddEntrySheet({
   )
 }
 
-// ── Main Screen ───────────────────────────────────────────────────────────────
-
 export default function ProteinScreen() {
   const { quick } = useLocalSearchParams<{ quick?: string }>()
+  const router = useRouter()
+  const { colors } = useTheme()
+  const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
   const [data, setData] = useState<ProteinData>({ date: today, entries: [], total: 0 })
   const [goal, setGoal] = useState(120)
@@ -144,7 +162,6 @@ export default function ProteinScreen() {
     load().finally(() => setLoading(false))
   }, [load])
 
-  // Auto-open quick +30g sheet when navigated from home
   useEffect(() => {
     if (quick === '1') {
       setSheetInitial({ mealName: 'Quick meal', grams: '30' })
@@ -177,16 +194,6 @@ export default function ProteinScreen() {
     }
   }
 
-  function openQuick30() {
-    setSheetInitial({ mealName: 'Quick meal', grams: '30' })
-    setSheetVisible(true)
-  }
-
-  function openAdd() {
-    setSheetInitial(undefined)
-    setSheetVisible(true)
-  }
-
   const progress = Math.min(1, data.total / goal)
   const pct = Math.round(progress * 100)
 
@@ -195,57 +202,57 @@ export default function ProteinScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FBBF24" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.warning} />}
         onScrollBeginDrag={() => setLongPressId(null)}
       >
-        {/* Header */}
         <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+            hitSlop={8}
+            style={styles.backBtn}
+          >
+            <ChevronLeft size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
           <Text style={styles.title}>Protein</Text>
-          <Text style={styles.subtitle}>
-            {dateLabel}
-          </Text>
+          <Text style={styles.subtitle}>{dateLabel}</Text>
         </View>
 
-        {/* Progress card */}
         <View style={styles.progressCard}>
           <View style={styles.progressTop}>
             <View style={styles.progressLeft}>
-              <Beef size={18} color="#FBBF24" />
+              <Beef size={18} color={colors.warning} />
               <Text style={styles.progressLabel}>Today's protein</Text>
             </View>
-            <Text style={[styles.progressPct, { color: pct >= 100 ? '#A3E635' : '#FBBF24' }]}>{pct}%</Text>
+            <Text style={[styles.progressPct, { color: pct >= 100 ? colors.accent : colors.warning }]}>{pct}%</Text>
           </View>
           <View style={styles.progressNumbers}>
             <Text style={styles.totalGrams}>{data.total}g</Text>
             <Text style={styles.goalGrams}>of {goal}g</Text>
           </View>
-          {/* Progress bar */}
           <View style={styles.barTrack}>
-            <View style={[styles.barFill, { width: `${pct}%` as any, backgroundColor: pct >= 100 ? '#A3E635' : '#FBBF24' }]} />
+            <View style={[styles.barFill, { width: `${pct}%` as any, backgroundColor: pct >= 100 ? colors.accent : colors.warning }]} />
           </View>
           {pct >= 100 && (
             <View style={styles.goalReached}>
-              <Check size={13} color="#A3E635" strokeWidth={3} />
+              <Check size={13} color={colors.accent} strokeWidth={3} />
               <Text style={styles.goalReachedTxt}>Daily goal reached!</Text>
             </View>
           )}
         </View>
 
-        {/* Quick actions */}
         <View style={styles.actions}>
-          <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={openAdd} activeOpacity={0.8}>
+          <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
             <Plus size={16} color="#000" />
             <Text style={[styles.actionTxt, { color: '#000' }]}>Log meal</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={openQuick30} activeOpacity={0.8}>
-            <Zap size={16} color="#FBBF24" />
+          <TouchableOpacity style={styles.actionBtn} onPress={() => { setSheetInitial({ mealName: 'Quick meal', grams: '30' }); setSheetVisible(true) }} activeOpacity={0.8}>
+            <Zap size={16} color={colors.warning} />
             <Text style={styles.actionTxt}>Quick +30g</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Entries */}
         {loading ? (
-          <ActivityIndicator color="#FBBF24" style={{ marginTop: 32 }} />
+          <ActivityIndicator color={colors.warning} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTxt}>No meals logged today</Text>
@@ -268,12 +275,8 @@ export default function ProteinScreen() {
                   <View style={styles.entryRight}>
                     <Text style={styles.entryGrams}>{entry.grams}g</Text>
                     {longPressId === entry.id && (
-                      <TouchableOpacity
-                        onPress={() => handleDelete(entry.id, entry.grams)}
-                        hitSlop={6}
-                        style={styles.deleteBtn}
-                      >
-                        <Trash2 size={15} color="#EF4444" />
+                      <TouchableOpacity onPress={() => handleDelete(entry.id, entry.grams)} hitSlop={6} style={{ padding: 2 }}>
+                        <Trash2 size={15} color={colors.error} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -289,98 +292,58 @@ export default function ProteinScreen() {
         initial={sheetInitial}
         onClose={() => setSheetVisible(false)}
         onAdd={handleAdd}
+        colors={colors}
       />
     </SafeAreaView>
   )
 }
 
-// ── Styles ────────────────────────────────────────────────────────────────────
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0C0C0E' },
-  scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
-
-  header: { gap: 4 },
-  title: { fontSize: 28, fontWeight: '700', color: '#FAFAF9' },
-  subtitle: { fontSize: 13, color: '#5C5C66' },
-
-  progressCard: {
-    backgroundColor: '#161618',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#2A2A2E',
-    padding: 20,
-    gap: 12,
-  },
-  progressTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  progressLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  progressLabel: { fontSize: 14, fontWeight: '500', color: '#94949C' },
-  progressPct: { fontSize: 14, fontWeight: '700' },
-  progressNumbers: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  totalGrams: { fontSize: 36, fontWeight: '700', color: '#FAFAF9' },
-  goalGrams: { fontSize: 15, color: '#5C5C66' },
-  barTrack: { height: 6, backgroundColor: '#2A2A2E', borderRadius: 3, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3 },
-  goalReached: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  goalReachedTxt: { fontSize: 13, color: '#A3E635', fontWeight: '500' },
-
-  actions: { flexDirection: 'row', gap: 12 },
-  actionBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 6, backgroundColor: '#161618', borderRadius: 10,
-    padding: 13, borderWidth: 1, borderColor: '#2A2A2E',
-  },
-  actionBtnPrimary: { backgroundColor: '#FBBF24', borderColor: '#FBBF24' },
-  actionTxt: { color: '#FAFAF9', fontWeight: '500', fontSize: 13 },
-
-  empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
-  emptyTxt: { fontSize: 15, color: '#5C5C66', fontWeight: '500' },
-  emptyHint: { fontSize: 13, color: '#3A3A3E' },
-
-  list: {
-    backgroundColor: '#161618',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#2A2A2E',
-    overflow: 'hidden',
-  },
-  divider: { height: 1, backgroundColor: '#2A2A2E', marginHorizontal: 16 },
-  entryRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 14, minHeight: 52,
-  },
-  entryRowActive: { backgroundColor: '#1E1E22' },
-  entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  entryDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#FBBF24' },
-  entryName: { fontSize: 14, fontWeight: '500', color: '#FAFAF9', flex: 1 },
-  entryRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  entryGrams: { fontSize: 14, fontWeight: '700', color: '#FBBF24' },
-  deleteBtn: { padding: 2 },
-})
-
-const sheet = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
-  container: {
-    position: 'absolute', bottom: 0, left: 0, right: 0,
-    backgroundColor: '#161618',
-    borderTopLeftRadius: 20, borderTopRightRadius: 20,
-    paddingHorizontal: 20, paddingTop: 12,
-  },
-  handle: { width: 36, height: 4, backgroundColor: '#3A3A3E', borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAF9' },
-  label: { fontSize: 13, color: '#94949C', fontWeight: '500', marginBottom: 8 },
-  input: {
-    backgroundColor: '#1E1E22', borderRadius: 10,
-    borderWidth: 1, borderColor: '#2A2A2E',
-    paddingHorizontal: 14, paddingVertical: 13,
-    fontSize: 15, color: '#FAFAF9', marginBottom: 16,
-  },
-  inputError: { borderColor: '#EF4444' },
-  errorTxt: { fontSize: 12, color: '#EF4444', marginTop: -12, marginBottom: 12 },
-  addBtn: {
-    backgroundColor: '#FBBF24', borderRadius: 12,
-    paddingVertical: 15, alignItems: 'center', marginTop: 4,
-  },
-  addBtnTxt: { fontSize: 15, fontWeight: '700', color: '#000' },
-})
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
+    header: { gap: 4 },
+    backBtn: { marginBottom: 4 },
+    title: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
+    subtitle: { fontSize: 13, color: c.textMuted },
+    progressCard: {
+      backgroundColor: c.surface, borderRadius: 16,
+      borderWidth: 1, borderColor: c.border,
+      padding: 20, gap: 12,
+    },
+    progressTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    progressLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    progressLabel: { fontSize: 14, fontWeight: '500', color: c.textSecondary },
+    progressPct: { fontSize: 14, fontWeight: '700' },
+    progressNumbers: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+    totalGrams: { fontSize: 36, fontWeight: '700', color: c.textPrimary },
+    goalGrams: { fontSize: 15, color: c.textMuted },
+    barTrack: { height: 6, backgroundColor: c.border, borderRadius: 3, overflow: 'hidden' },
+    barFill: { height: 6, borderRadius: 3 },
+    goalReached: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    goalReachedTxt: { fontSize: 13, color: c.accent, fontWeight: '500' },
+    actions: { flexDirection: 'row', gap: 12 },
+    actionBtn: {
+      flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      gap: 6, backgroundColor: c.surface, borderRadius: 10,
+      padding: 13, borderWidth: 1, borderColor: c.border,
+    },
+    actionBtnPrimary: { backgroundColor: c.warning, borderColor: c.warning },
+    actionTxt: { color: c.textPrimary, fontWeight: '500', fontSize: 13 },
+    empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
+    emptyTxt: { fontSize: 15, color: c.textMuted, fontWeight: '500' },
+    emptyHint: { fontSize: 13, color: c.borderMuted },
+    list: { backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, overflow: 'hidden' },
+    divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
+    entryRow: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: 16, paddingVertical: 14, minHeight: 52,
+    },
+    entryRowActive: { backgroundColor: c.elevated },
+    entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+    entryDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: c.warning },
+    entryName: { fontSize: 14, fontWeight: '500', color: c.textPrimary, flex: 1 },
+    entryRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    entryGrams: { fontSize: 14, fontWeight: '700', color: c.warning },
+  })
+}

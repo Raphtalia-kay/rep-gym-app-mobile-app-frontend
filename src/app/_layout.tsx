@@ -4,6 +4,7 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import * as SecureStore from 'expo-secure-store'
 import { AuthProvider, useAuth } from '@/context/auth'
+import { ThemeProvider } from '@/context/theme'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -57,8 +58,10 @@ function AuthGuard() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <AuthGuard />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AuthGuard />
+      </AuthProvider>
+    </ThemeProvider>
   )
 }

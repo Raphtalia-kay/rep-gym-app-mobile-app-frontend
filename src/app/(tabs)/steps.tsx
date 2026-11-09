@@ -16,8 +16,7 @@ function getToday() {
 }
 
 function formatCount(n: number) {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-  return `${n}`
+  return n.toLocaleString()
 }
 
 function ProgressRing({ progress, size, color, bgColor }: { progress: number; size: number; color: string; bgColor: string }) {
@@ -315,7 +314,7 @@ function makeStyles(c: ThemeColors) {
     ringRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
     ringWrap: { alignItems: 'center', justifyContent: 'center' },
     ringCenter: { position: 'absolute', alignItems: 'center', gap: 2 },
-    ringCount: { fontSize: 24, fontWeight: '800' },
+    ringCount: { fontSize: 20, fontWeight: '800' },
     ringGoal: { fontSize: 12, color: c.textMuted },
     statsCol: { flex: 1, gap: 0 },
     statBox: { paddingVertical: 14, alignItems: 'center' },

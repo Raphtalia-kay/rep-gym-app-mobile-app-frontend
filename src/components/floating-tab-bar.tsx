@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 
 const VISIBLE_TABS = ['(home)', 'history', 'ai', 'profile']
+const HIDDEN_SCREENS = ['edit-profile', 'edit-targets', 'settings', 'protein', 'steps']
 
 const TAB_ROUTES: Record<string, string> = {
   '(home)': '/(tabs)/(home)/',
@@ -25,7 +26,10 @@ export default function FloatingTabBar({ state, descriptors, navigation }: any) 
     ? Math.max(insets.bottom + 16, 24)
     : Math.max(insets.bottom + 8, 24)
 
-  const currentKey = state.routes[state.index]?.key
+  const currentRoute = state.routes[state.index]
+  if (HIDDEN_SCREENS.includes(currentRoute?.name)) return null
+
+  const currentKey = currentRoute?.key
   const visibleRoutes = state.routes.filter((r: any) => VISIBLE_TABS.includes(r.name))
 
   return (

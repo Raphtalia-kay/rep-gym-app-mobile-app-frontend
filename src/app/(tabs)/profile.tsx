@@ -5,7 +5,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
-  Flame, ChevronRight, Moon, LogOut, Trash2,
+  Flame, ChevronRight, Sun, LogOut,
   Target, Dumbbell, Download,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -108,25 +108,6 @@ export default function ProfileScreen() {
     setRefreshing(false)
   }, [load])
 
-  function confirmDelete() {
-    Alert.alert(
-      'Delete account',
-      'This will permanently delete your account and all data. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete', style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.delete('/api/auth/delete-user')
-            } catch {}
-            await signOut()
-          },
-        },
-      ]
-    )
-  }
-
   const targets = profile.targets
 
   return (
@@ -150,20 +131,18 @@ export default function ProfileScreen() {
           <ActivityIndicator color={colors.textSecondary} style={{ paddingVertical: 24 }} />
         ) : (
           <>
-            {streak.current > 0 && (
-              <View style={styles.streakCard}>
+            <View style={styles.streakCard}>
                 <View style={styles.streakLeft}>
                   <Flame size={16} color="#F97316" />
                   <Text style={styles.streakTxt}>{streak.current} day streak</Text>
                 </View>
                 <Text style={styles.streakBest}>Best: {streak.best}</Text>
               </View>
-            )}
 
             {/* Body info — always shown */}
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>Body info</Text>
-              <TouchableOpacity activeOpacity={0.8} onPress={() => router.push('/(tabs)/edit-profile')}>
+              <TouchableOpacity activeOpacity={0.8} onPress={() => router.navigate('/(tabs)/edit-profile')}>
                 <View style={styles.infoCard}>
                   {(profile.weight || profile.height || profile.age || profile.gender) ? (
                     [
@@ -194,7 +173,7 @@ export default function ProfileScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>Settings</Text>
               <View style={styles.infoCard}>
-                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.push('/(tabs)/edit-targets')}>
+                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/edit-targets')}>
                   <Target size={16} color="#FBBF24" />
                   <Text style={[styles.settingsRowTxt, { color: '#FBBF24' }]}>Daily targets</Text>
                   <View style={styles.spacer} />
@@ -206,14 +185,14 @@ export default function ProfileScreen() {
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
-                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.push('/(tabs)/settings')}>
+                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/settings')}>
                   <Dumbbell size={16} color="#FBBF24" />
                   <Text style={[styles.settingsRowTxt, { color: '#FBBF24' }]}>My exercises</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
-                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.push('/(tabs)/settings')}>
+                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/settings')}>
                   <Download size={16} color="#F97316" />
                   <Text style={[styles.settingsRowTxt, { color: '#F97316' }]}>Export data</Text>
                   <View style={styles.spacer} />
@@ -222,24 +201,19 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            {/* Dark mode toggle — functional */}
+            {/* Light mode toggle — functional */}
             <TouchableOpacity style={styles.modeCard} onPress={toggleTheme} activeOpacity={0.8}>
-              <Moon size={16} color={colors.textSecondary} />
-              <Text style={styles.modeTxt}>Dark mode</Text>
+              <Sun size={16} color={colors.textSecondary} />
+              <Text style={styles.modeTxt}>Light mode</Text>
               <View style={styles.spacer} />
-              <View style={[styles.toggleTrack, isDark && styles.toggleTrackOn]}>
-                <View style={[styles.toggleThumb, isDark && styles.toggleThumbOn]} />
+              <View style={[styles.toggleTrack, !isDark && styles.toggleTrackOn]}>
+                <View style={[styles.toggleThumb, !isDark && styles.toggleThumbOn]} />
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.logoutBtn} onPress={signOut} activeOpacity={0.8}>
               <LogOut size={16} color={colors.error} />
               <Text style={styles.logoutTxt}>Log out</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.deleteBtn} onPress={confirmDelete} activeOpacity={0.8}>
-              <Trash2 size={16} color={colors.error} />
-              <Text style={styles.logoutTxt}>Delete Account</Text>
             </TouchableOpacity>
           </>
         )}
@@ -306,11 +280,6 @@ function makeStyles(c: ThemeColors) {
     },
     toggleThumbOn: { alignSelf: 'flex-end' },
     logoutBtn: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-      borderWidth: 1, borderColor: c.border,
-      borderRadius: 12, height: 40,
-    },
-    deleteBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
       borderWidth: 1, borderColor: c.border,
       borderRadius: 12, height: 40,

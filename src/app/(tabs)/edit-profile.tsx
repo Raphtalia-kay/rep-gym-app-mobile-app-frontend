@@ -4,21 +4,21 @@ import {
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft } from 'lucide-react-native'
+import { ChevronLeft, User, Scale, Ruler, Cake, Users } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 
-const FIELDS = [
-  { key: 'name',   label: 'Name',        placeholder: 'Your name', kbType: 'default'     },
-  { key: 'weight', label: 'Weight (kg)', placeholder: '70',        kbType: 'numeric'     },
-  { key: 'height', label: 'Height (cm)', placeholder: '170',       kbType: 'numeric'     },
-  { key: 'age',    label: 'Age',         placeholder: '25',        kbType: 'number-pad'  },
-  { key: 'gender', label: 'Gender',      placeholder: 'e.g. Male', kbType: 'default'     },
-] as const
+type FieldKey = 'name' | 'weight' | 'height' | 'age' | 'gender'
 
-type FieldKey = typeof FIELDS[number]['key']
+const FIELDS: { key: FieldKey; placeholder: string; kbType: string; Icon: any }[] = [
+  { key: 'name',   placeholder: 'Your name', kbType: 'default',    Icon: User  },
+  { key: 'weight', placeholder: 'Weight (kg)', kbType: 'numeric',  Icon: Scale },
+  { key: 'height', placeholder: 'Height (cm)', kbType: 'numeric',  Icon: Ruler },
+  { key: 'age',    placeholder: 'Age',        kbType: 'number-pad', Icon: Cake  },
+  { key: 'gender', placeholder: 'Gender',     kbType: 'default',    Icon: Users },
+]
 
 export default function EditProfileScreen() {
   const router = useRouter()
@@ -59,7 +59,7 @@ export default function EditProfileScreen() {
       if (values.age)    body.age    = parseInt(values.age)
       if (values.gender) body.gender = values.gender
       await api.put('/api/profile', body)
-      router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')
+      router.canGoBack() ? router.back() : router.navigate('/(tabs)/profile')
     } catch {
       Alert.alert('Error', 'Failed to save profile')
     }
@@ -75,7 +75,7 @@ export default function EditProfileScreen() {
           showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
-            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}
+            onPress={() => router.canGoBack() ? router.back() : router.navigate('/(tabs)/profile')}
             hitSlop={8}
             style={styles.backBtn}
           >
@@ -84,15 +84,15 @@ export default function EditProfileScreen() {
 
           <Text style={styles.title}>Edit profile</Text>
           <Text style={styles.subtitle}>Update your personal info</Text>
-          <View style={{ height: 28 }} />
+          <View style={{ height: 32 }} />
 
           {loading ? (
             <ActivityIndicator color={colors.textSecondary} />
           ) : (
             <View style={styles.form}>
               {FIELDS.map(f => (
-                <View key={f.key} style={styles.inputGroup}>
-                  <Text style={styles.label}>{f.label}</Text>
+                <View key={f.key} style={styles.inputWrap}>
+                  <f.Icon size={18} color={colors.textMuted} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     value={values[f.key]}
@@ -109,7 +109,7 @@ export default function EditProfileScreen() {
           <View style={{ height: 32 }} />
           <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving} activeOpacity={0.9}>
             {saving
-              ? <ActivityIndicator color={colors.accentText} />
+              ? <ActivityIndicator color={colors.btnPrimaryText} />
               : <Text style={styles.saveTxt}>Save</Text>
             }
           </TouchableOpacity>
@@ -123,22 +123,25 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 100 },
-    backBtn: { marginBottom: 24 },
-    title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
-    subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 4 },
-    form: { gap: 16 },
-    inputGroup: { gap: 8 },
-    label: { fontSize: 13, fontWeight: '500', color: c.textSecondary },
-    input: {
+    backBtn: { marginBottom: 32 },
+    title: { fontSize: 28, fontWeight: '700', color: c.textPrimary, textAlign: 'center' },
+    subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 6, textAlign: 'center' },
+    form: { gap: 12 },
+    inputWrap: {
+      flexDirection: 'row', alignItems: 'center',
       backgroundColor: c.surface,
       borderRadius: 12, borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 14, paddingVertical: 14,
+      paddingHorizontal: 14,
+    },
+    inputIcon: { marginRight: 10 },
+    input: {
+      flex: 1, paddingVertical: 15,
       fontSize: 15, color: c.textPrimary,
     },
     saveBtn: {
-      backgroundColor: c.textPrimary, borderRadius: 12,
-      paddingVertical: 15, alignItems: 'center',
+      backgroundColor: c.btnPrimary, borderRadius: 12,
+      paddingVertical: 16, alignItems: 'center',
     },
-    saveTxt: { fontSize: 15, fontWeight: '600', color: c.bg },
+    saveTxt: { fontSize: 15, fontWeight: '700', color: c.btnPrimaryText },
   })
 }

@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
-  Modal, TouchableWithoutFeedback,
+  Modal, TouchableWithoutFeedback, Animated,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, User, Scale, Ruler, Cake, Users, ChevronDown, Check } from 'lucide-react-native'
@@ -82,6 +82,7 @@ export default function EditProfileScreen() {
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const toastOpacity = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     if (user?.name) setValues(v => ({ ...v, name: user.name }))
@@ -101,6 +102,14 @@ export default function EditProfileScreen() {
     setValues(v => ({ ...v, [key]: val }))
   }
 
+  function showToast() {
+    Animated.sequence([
+      Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+      Animated.delay(1500),
+      Animated.timing(toastOpacity, { toValue: 0, duration: 300, useNativeDriver: true }),
+    ]).start()
+  }
+
   async function handleSave() {
     setSaving(true)
     try {
@@ -111,7 +120,10 @@ export default function EditProfileScreen() {
       if (values.age)    body.age    = parseInt(values.age)
       if (values.gender) body.gender = values.gender
       await api.put('/api/profile', body)
-      router.canGoBack() ? router.back() : router.navigate('/(tabs)/profile')
+      showToast()
+      setTimeout(() => {
+        router.canGoBack() ? router.back() : router.navigate('/(tabs)/profile')
+      }, 2000)
     } catch {
       Alert.alert('Error', 'Failed to save profile')
     }
@@ -168,6 +180,11 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Animated.View style={[styles.toast, { opacity: toastOpacity }]} pointerEvents="none">
+        <Check size={16} color="#fff" strokeWidth={3} />
+        <Text style={styles.toastTxt}>Profile saved!</Text>
+      </Animated.View>
     </SafeAreaView>
   )
 }
@@ -196,5 +213,12 @@ function makeStyles(c: ThemeColors) {
       paddingVertical: 16, alignItems: 'center',
     },
     saveTxt: { fontSize: 15, fontWeight: '700', color: c.btnPrimaryText },
+    toast: {
+      position: 'absolute', bottom: 40, alignSelf: 'center',
+      flexDirection: 'row', alignItems: 'center', gap: 8,
+      backgroundColor: '#16a34a', borderRadius: 24,
+      paddingHorizontal: 20, paddingVertical: 12,
+    },
+    toastTxt: { fontSize: 14, fontWeight: '600', color: '#fff' },
   })
 }

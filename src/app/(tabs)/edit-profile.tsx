@@ -13,12 +13,13 @@ import { useTheme, ThemeColors } from '@/context/theme'
 type FieldKey = 'name' | 'weight' | 'height' | 'age' | 'gender'
 
 const FIELDS: { key: FieldKey; placeholder: string; kbType: string; Icon: any }[] = [
-  { key: 'name',   placeholder: 'Your name', kbType: 'default',    Icon: User  },
-  { key: 'weight', placeholder: 'Weight (kg)', kbType: 'numeric',  Icon: Scale },
-  { key: 'height', placeholder: 'Height (cm)', kbType: 'numeric',  Icon: Ruler },
-  { key: 'age',    placeholder: 'Age',        kbType: 'number-pad', Icon: Cake  },
-  { key: 'gender', placeholder: 'Gender',     kbType: 'default',    Icon: Users },
+  { key: 'name',   placeholder: 'Your name',   kbType: 'default',    Icon: User  },
+  { key: 'weight', placeholder: 'Weight (kg)', kbType: 'numeric',    Icon: Scale },
+  { key: 'height', placeholder: 'Height (cm)', kbType: 'numeric',    Icon: Ruler },
+  { key: 'age',    placeholder: 'Age',         kbType: 'number-pad', Icon: Cake  },
 ]
+
+const GENDER_OPTIONS = ['male', 'female', 'other']
 
 export default function EditProfileScreen() {
   const router = useRouter()
@@ -103,6 +104,23 @@ export default function EditProfileScreen() {
                   />
                 </View>
               ))}
+              <View style={styles.inputWrap}>
+                <Users size={18} color={colors.textMuted} style={styles.inputIcon} />
+                <View style={styles.genderRow}>
+                  {GENDER_OPTIONS.map(g => (
+                    <TouchableOpacity
+                      key={g}
+                      style={[styles.genderBtn, values.gender === g && styles.genderBtnActive]}
+                      onPress={() => set('gender', g)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={[styles.genderTxt, values.gender === g && styles.genderTxtActive]}>
+                        {g.charAt(0).toUpperCase() + g.slice(1)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
             </View>
           )}
 
@@ -138,6 +156,15 @@ function makeStyles(c: ThemeColors) {
       flex: 1, paddingVertical: 15,
       fontSize: 15, color: c.textPrimary,
     },
+    genderRow: { flex: 1, flexDirection: 'row', gap: 8, paddingVertical: 10 },
+    genderBtn: {
+      flex: 1, alignItems: 'center', paddingVertical: 8,
+      borderRadius: 8, borderWidth: 1, borderColor: c.border,
+      backgroundColor: c.elevated,
+    },
+    genderBtnActive: { backgroundColor: c.btnPrimary, borderColor: c.btnPrimary },
+    genderTxt: { fontSize: 13, fontWeight: '500', color: c.textSecondary },
+    genderTxtActive: { color: c.btnPrimaryText },
     saveBtn: {
       backgroundColor: c.btnPrimary, borderRadius: 12,
       paddingVertical: 16, alignItems: 'center',

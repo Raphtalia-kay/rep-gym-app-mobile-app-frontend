@@ -85,7 +85,14 @@ export default function ProfileScreen() {
         api.get('/api/profile'),
         api.get('/api/workouts'),
       ])
-      setProfile(profileRes.data ?? {})
+      const d = profileRes.data ?? {}
+      setProfile({
+        targets: d.targets,
+        weight: d.profile?.weight,
+        height: d.profile?.height,
+        age: d.profile?.age,
+        gender: d.profile?.gender,
+      })
       setStreak(computeStreak(workoutsRes.data ?? []))
     } catch {}
   }, [])

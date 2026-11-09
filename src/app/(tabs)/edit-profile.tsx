@@ -88,12 +88,13 @@ export default function EditProfileScreen() {
     if (user?.name) setValues(v => ({ ...v, name: user.name }))
     api.get('/api/profile').then(res => {
       const d = res.data ?? {}
+      const p = d.profile ?? d
       setValues(v => ({
         ...v,
-        weight: d.weight != null ? String(d.weight) : v.weight,
-        height: d.height != null ? String(d.height) : v.height,
-        age:    d.age    != null ? String(d.age)    : v.age,
-        gender: d.gender ?? v.gender,
+        weight: p.weight != null ? String(p.weight) : v.weight,
+        height: p.height != null ? String(p.height) : v.height,
+        age:    p.age    != null ? String(p.age)    : v.age,
+        gender: p.gender ?? v.gender,
       }))
     }).catch(() => {}).finally(() => setLoading(false))
   }, [])

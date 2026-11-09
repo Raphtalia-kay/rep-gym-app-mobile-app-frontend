@@ -2,9 +2,10 @@ import { useState, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
+  Modal, TouchableWithoutFeedback,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, User, Scale, Ruler, Cake, Users } from 'lucide-react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ChevronLeft, User, Scale, Ruler, Cake, Users, ChevronDown, Check } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
@@ -20,6 +21,56 @@ const FIELDS: { key: FieldKey; placeholder: string; kbType: string; Icon: any }[
 ]
 
 const GENDER_OPTIONS = ['male', 'female', 'other']
+
+function GenderDropdown({ value, onChange, colors, styles }: {
+  value: string; onChange: (v: string) => void; colors: any; styles: any
+}) {
+  const [open, setOpen] = useState(false)
+  const insets = useSafeAreaInsets()
+  const label = value ? value.charAt(0).toUpperCase() + value.slice(1) : ''
+
+  return (
+    <>
+      <TouchableOpacity style={styles.inputWrap} onPress={() => setOpen(true)} activeOpacity={0.7}>
+        <Users size={18} color={colors.textMuted} style={styles.inputIcon} />
+        <Text style={[styles.input, { paddingVertical: 15 }, !value && { color: colors.textMuted }]}>
+          {label || 'Gender'}
+        </Text>
+        <ChevronDown size={16} color={colors.textMuted} />
+      </TouchableOpacity>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <TouchableWithoutFeedback onPress={() => setOpen(false)}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+            <TouchableWithoutFeedback>
+              <View style={{
+                backgroundColor: colors.surface,
+                borderTopLeftRadius: 20, borderTopRightRadius: 20,
+                paddingBottom: insets.bottom + 16, paddingTop: 8,
+              }}>
+                <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 16 }} />
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textMuted, textAlign: 'center', marginBottom: 8 }}>Select gender</Text>
+                {GENDER_OPTIONS.map(g => (
+                  <TouchableOpacity
+                    key={g}
+                    style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16, gap: 12 }}
+                    onPress={() => { onChange(g); setOpen(false) }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={{ flex: 1, fontSize: 16, color: colors.textPrimary }}>
+                      {g.charAt(0).toUpperCase() + g.slice(1)}
+                    </Text>
+                    {value === g && <Check size={18} color={colors.accent} strokeWidth={3} />}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+    </>
+  )
+}
 
 export default function EditProfileScreen() {
   const router = useRouter()
@@ -104,23 +155,7 @@ export default function EditProfileScreen() {
                   />
                 </View>
               ))}
-              <View style={styles.inputWrap}>
-                <Users size={18} color={colors.textMuted} style={styles.inputIcon} />
-                <View style={styles.genderRow}>
-                  {GENDER_OPTIONS.map(g => (
-                    <TouchableOpacity
-                      key={g}
-                      style={[styles.genderBtn, values.gender === g && styles.genderBtnActive]}
-                      onPress={() => set('gender', g)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[styles.genderTxt, values.gender === g && styles.genderTxtActive]}>
-                        {g.charAt(0).toUpperCase() + g.slice(1)}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
+              <GenderDropdown value={values.gender} onChange={v => set('gender', v)} colors={colors} styles={styles} />
             </View>
           )}
 
@@ -156,15 +191,6 @@ function makeStyles(c: ThemeColors) {
       flex: 1, paddingVertical: 15,
       fontSize: 15, color: c.textPrimary,
     },
-    genderRow: { flex: 1, flexDirection: 'row', gap: 8, paddingVertical: 10 },
-    genderBtn: {
-      flex: 1, alignItems: 'center', paddingVertical: 8,
-      borderRadius: 8, borderWidth: 1, borderColor: c.border,
-      backgroundColor: c.elevated,
-    },
-    genderBtnActive: { backgroundColor: c.btnPrimary, borderColor: c.btnPrimary },
-    genderTxt: { fontSize: 13, fontWeight: '500', color: c.textSecondary },
-    genderTxtActive: { color: c.btnPrimaryText },
     saveBtn: {
       backgroundColor: c.btnPrimary, borderRadius: 12,
       paddingVertical: 16, alignItems: 'center',

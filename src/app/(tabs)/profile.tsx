@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
+import { useFocusEffect } from 'expo-router'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   Alert, ActivityIndicator, RefreshControl,
@@ -89,10 +90,10 @@ export default function ProfileScreen() {
     } catch {}
   }, [])
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     setLoading(true)
     load().finally(() => setLoading(false))
-  }, [load])
+  }, [load]))
 
   useEffect(() => {
     const ts = (user as any)?.createdAt

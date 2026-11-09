@@ -1,14 +1,15 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  Alert, ActivityIndicator, RefreshControl,
+  Alert, ActivityIndicator, RefreshControl, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Footprints, Plus, Check, Pencil, X, ChevronLeft } from 'lucide-react-native'
+import { Footprints, Plus, Check, Pencil, X, ChevronLeft, Smartphone } from 'lucide-react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { useRouter } from 'expo-router'
+import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
-import { useTheme, ThemeColors } from '@/context/theme'
+import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 
 function getToday() {
   return new Date().toISOString().split('T')[0]
@@ -43,8 +44,8 @@ const QUICK_ADDS = [1000, 2000, 5000]
 
 export default function StepsScreen() {
   const router = useRouter()
-  const { colors } = useTheme()
-  const styles = useMemo(() => makeStyles(colors), [colors])
+  const { colors, isDark } = useTheme()
+  const styles = isDark ? darkStyles : lightStyles
   const today = getToday()
   const [count, setCount] = useState(0)
   const [goal, setGoal] = useState(10000)
@@ -55,9 +56,30 @@ export default function StepsScreen() {
   const [editing, setEditing] = useState(false)
   const [inputVal, setInputVal] = useState('')
   const [dateLabel, setDateLabel] = useState('')
+  const [pedometerAvailable, setPedometerAvailable] = useState(false)
+  const subscriptionRef = useRef<any>(null)
 
   useEffect(() => {
     setDateLabel(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))
+  }, [])
+
+  // Start pedometer live subscription
+  useEffect(() => {
+    if (Platform.OS === 'web') return
+    let active = true
+    Pedometer.isAvailableAsync().then(available => {
+      if (!active || !available) return
+      setPedometerAvailable(true)
+      subscriptionRef.current = Pedometer.watchStepCount(result => {
+        setCount(result.steps)
+        // Sync to backend silently
+        api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+      })
+    })
+    return () => {
+      active = false
+      subscriptionRef.current?.remove()
+    }
   }, [])
 
   const load = useCallback(async () => {
@@ -66,10 +88,24 @@ export default function StepsScreen() {
         api.get(`/api/steps/${today}`),
         api.get('/api/profile'),
       ])
-      setCount(stepsRes.data.count ?? 0)
+      // Only use backend count if pedometer isn't available
+      if (!pedometerAvailable) setCount(stepsRes.data.count ?? 0)
       if (profileRes.data.targets?.stepsGoal) setGoal(profileRes.data.targets.stepsGoal)
     } catch {}
-  }, [today])
+  }, [today, pedometerAvailable])
+
+  // Also read today's total from pedometer on mount (catches steps before app opened)
+  useEffect(() => {
+    if (Platform.OS === 'web') return
+    Pedometer.isAvailableAsync().then(async available => {
+      if (!available) return
+      const start = new Date()
+      start.setHours(0, 0, 0, 0)
+      const result = await Pedometer.getStepCountAsync(start, new Date())
+      setCount(result.steps)
+      api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+    })
+  }, [])
 
   useEffect(() => {
     setLoading(true)
@@ -78,6 +114,17 @@ export default function StepsScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
+    // Re-read pedometer on pull-to-refresh
+    if (Platform.OS !== 'web') {
+      const available = await Pedometer.isAvailableAsync()
+      if (available) {
+        const start = new Date()
+        start.setHours(0, 0, 0, 0)
+        const result = await Pedometer.getStepCountAsync(start, new Date())
+        setCount(result.steps)
+        api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+      }
+    }
     await load()
     setRefreshing(false)
   }, [load])
@@ -122,7 +169,15 @@ export default function StepsScreen() {
           >
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.title}>Steps</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>Steps</Text>
+            {pedometerAvailable && (
+              <View style={styles.autoBadge}>
+                <Smartphone size={11} color={colors.neutral} />
+                <Text style={[styles.autoBadgeTxt, { color: colors.neutral }]}>Auto</Text>
+              </View>
+            )}
+          </View>
           <Text style={styles.subtitle}>{dateLabel}</Text>
         </View>
 
@@ -160,59 +215,70 @@ export default function StepsScreen() {
               )}
             </View>
 
-            {editing ? (
-              <View style={styles.editRow}>
-                <TextInput
-                  style={styles.editInput}
-                  value={inputVal}
-                  onChangeText={v => setInputVal(v.replace(/[^0-9]/g, ''))}
-                  keyboardType="number-pad"
-                  autoFocus
-                  maxLength={6}
-                  returnKeyType="done"
-                  onSubmitEditing={confirmEdit}
-                  placeholder="Enter steps"
-                  placeholderTextColor={colors.borderMuted}
-                />
-                <TouchableOpacity style={styles.editConfirm} onPress={confirmEdit}>
-                  <Check size={18} color="#000" strokeWidth={3} />
+            {!pedometerAvailable && (
+              editing ? (
+                <View style={styles.editRow}>
+                  <TextInput
+                    style={styles.editInput}
+                    value={inputVal}
+                    onChangeText={v => setInputVal(v.replace(/[^0-9]/g, ''))}
+                    keyboardType="number-pad"
+                    autoFocus
+                    maxLength={6}
+                    returnKeyType="done"
+                    onSubmitEditing={confirmEdit}
+                    placeholder="Enter steps"
+                    placeholderTextColor={colors.borderMuted}
+                  />
+                  <TouchableOpacity style={styles.editConfirm} onPress={confirmEdit}>
+                    <Check size={18} color="#000" strokeWidth={3} />
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.editCancel} onPress={() => setEditing(false)}>
+                    <X size={18} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity style={styles.setManualBtn} onPress={() => { setInputVal(String(count)); setEditing(true) }} activeOpacity={0.7}>
+                  <Pencil size={15} color={colors.textMuted} />
+                  <Text style={styles.setManualTxt}>Set exact count</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.editCancel} onPress={() => setEditing(false)}>
-                  <X size={18} color={colors.textMuted} />
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <TouchableOpacity style={styles.setManualBtn} onPress={() => { setInputVal(String(count)); setEditing(true) }} activeOpacity={0.7}>
-                <Pencil size={15} color={colors.textMuted} />
-                <Text style={styles.setManualTxt}>Set exact count</Text>
-              </TouchableOpacity>
+              )
             )}
 
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Quick add</Text>
-            </View>
-            <View style={styles.quickRow}>
-              {QUICK_ADDS.map(amount => (
-                <TouchableOpacity
-                  key={amount}
-                  style={[styles.quickBtn, saving && styles.quickBtnDisabled]}
-                  onPress={() => updateSteps(count + amount)}
-                  disabled={saving}
-                  activeOpacity={0.75}
-                >
-                  {saving ? (
-                    <ActivityIndicator size="small" color={colors.neutral} />
-                  ) : saved ? (
-                    <Check size={16} color={colors.accent} strokeWidth={3} />
-                  ) : (
-                    <>
-                      <Plus size={14} color={colors.neutral} />
-                      <Text style={styles.quickBtnTxt}>{amount >= 1000 ? `${amount / 1000}k` : amount}</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
+            {pedometerAvailable ? (
+              <View style={styles.autoNote}>
+                <Smartphone size={14} color={colors.textMuted} />
+                <Text style={styles.autoNoteTxt}>Steps are tracked automatically from your device</Text>
+              </View>
+            ) : (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Quick add</Text>
+                </View>
+                <View style={styles.quickRow}>
+                  {QUICK_ADDS.map(amount => (
+                    <TouchableOpacity
+                      key={amount}
+                      style={[styles.quickBtn, saving && styles.quickBtnDisabled]}
+                      onPress={() => updateSteps(count + amount)}
+                      disabled={saving}
+                      activeOpacity={0.75}
+                    >
+                      {saving ? (
+                        <ActivityIndicator size="small" color={colors.neutral} />
+                      ) : saved ? (
+                        <Check size={16} color={colors.accent} strokeWidth={3} />
+                      ) : (
+                        <>
+                          <Plus size={14} color={colors.neutral} />
+                          <Text style={styles.quickBtnTxt}>{amount >= 1000 ? `${amount / 1000}k` : amount}</Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            )}
           </>
         )}
       </ScrollView>
@@ -226,8 +292,21 @@ function makeStyles(c: ThemeColors) {
     scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 16 },
     header: { gap: 4 },
     backBtn: { marginBottom: 4 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     title: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
+    autoBadge: {
+      flexDirection: 'row', alignItems: 'center', gap: 4,
+      backgroundColor: c.elevated, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,
+      borderWidth: 1, borderColor: c.border,
+    },
+    autoBadgeTxt: { fontSize: 11, fontWeight: '500' },
     subtitle: { fontSize: 13, color: c.textMuted },
+    autoNote: {
+      flexDirection: 'row', alignItems: 'center', gap: 8,
+      backgroundColor: c.surface, borderRadius: 10, padding: 14,
+      borderWidth: 1, borderColor: c.border,
+    },
+    autoNoteTxt: { fontSize: 13, color: c.textMuted, flex: 1 },
     card: {
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border,
@@ -280,3 +359,6 @@ function makeStyles(c: ThemeColors) {
     quickBtnTxt: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
   })
 }
+
+const darkStyles = makeStyles(darkColors)
+const lightStyles = makeStyles(lightColors)

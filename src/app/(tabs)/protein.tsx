@@ -115,11 +115,11 @@ function AddEntrySheet({
             onSubmitEditing={handleAdd}
           />
           <TouchableOpacity
-            style={{ backgroundColor: colors.warning, borderRadius: 12, paddingVertical: 15, alignItems: 'center', marginTop: 4 }}
+            style={{ backgroundColor: colors.btnPrimary, borderRadius: 12, paddingVertical: 15, alignItems: 'center', marginTop: 4 }}
             onPress={handleAdd}
             activeOpacity={0.85}
           >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#000' }}>Add meal</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.btnPrimaryText }}>Add meal</Text>
           </TouchableOpacity>
         </KeyboardAvoidingView>
       </Animated.View>
@@ -242,8 +242,8 @@ export default function ProteinScreen() {
 
         <View style={styles.actions}>
           <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
-            <Plus size={16} color="#000" />
-            <Text style={[styles.actionTxt, { color: '#000' }]}>Log meal</Text>
+            <Plus size={16} color={colors.btnPrimaryText} />
+            <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Log meal</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.actionBtn} onPress={() => { setSheetInitial({ mealName: 'Quick meal', grams: '30' }); setSheetVisible(true) }} activeOpacity={0.8}>
             <Zap size={16} color={colors.warning} />
@@ -328,7 +328,7 @@ function makeStyles(c: ThemeColors) {
       gap: 6, backgroundColor: c.surface, borderRadius: 10,
       padding: 13, borderWidth: 1, borderColor: c.border,
     },
-    actionBtnPrimary: { backgroundColor: c.warning, borderColor: c.warning },
+    actionBtnPrimary: { backgroundColor: c.btnPrimary, borderColor: c.btnPrimary },
     actionTxt: { color: c.textPrimary, fontWeight: '500', fontSize: 13 },
     empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
     emptyTxt: { fontSize: 15, color: c.textMuted, fontWeight: '500' },

@@ -18,6 +18,8 @@ export type ThemeColors = {
   warningBg: string
   error: string
   neutral: string
+  btnPrimary: string
+  btnPrimaryText: string
 }
 
 export const darkColors: ThemeColors = {
@@ -36,6 +38,8 @@ export const darkColors: ThemeColors = {
   warningBg: '#2E2200',
   error: '#EF4444',
   neutral: '#A1A1AA',
+  btnPrimary: '#E4E4E7',
+  btnPrimaryText: '#18181B',
 }
 
 export const lightColors: ThemeColors = {
@@ -54,6 +58,8 @@ export const lightColors: ThemeColors = {
   warningBg: '#FFFBEB',
   error: '#DC2626',
   neutral: '#71717A',
+  btnPrimary: '#09090B',
+  btnPrimaryText: '#FAFAFA',
 }
 
 type ThemeContextType = {

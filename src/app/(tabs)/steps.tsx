@@ -57,35 +57,34 @@ export default function StepsScreen() {
   const [dateLabel, setDateLabel] = useState('')
   const [pedometerAvailable, setPedometerAvailable] = useState(false)
   const subscriptionRef = useRef<any>(null)
-  const baseStepsRef = useRef(0)
 
   useEffect(() => {
     setDateLabel(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))
   }, [])
 
-  // Request permission, read today's base, then start live subscription
+  // Request permission, read today's total, then start live subscription
   useEffect(() => {
     if (Platform.OS === 'web') return
     let active = true
+
+    async function readAndSync() {
+      const start = new Date()
+      start.setHours(0, 0, 0, 0)
+      const result = await Pedometer.getStepCountAsync(start, new Date())
+      if (!active) return
+      setCount(result.steps)
+      api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+    }
+
     async function setup() {
       const { granted } = await Pedometer.requestPermissionsAsync()
       if (!granted || !active) return
       const available = await Pedometer.isAvailableAsync()
       if (!available || !active) return
       setPedometerAvailable(true)
-      // Read today's total as base (includes steps before app opened)
-      const start = new Date()
-      start.setHours(0, 0, 0, 0)
-      const initial = await Pedometer.getStepCountAsync(start, new Date())
-      baseStepsRef.current = initial.steps
-      setCount(initial.steps)
-      api.put(`/api/steps/${getToday()}`, { count: initial.steps }).catch(() => {})
-      // Live subscription adds new steps on top of the base
-      subscriptionRef.current = Pedometer.watchStepCount(result => {
-        const total = baseStepsRef.current + result.steps
-        setCount(total)
-        api.put(`/api/steps/${getToday()}`, { count: total }).catch(() => {})
-      })
+      await readAndSync()
+      // On each live update, re-read full day total — always accurate, no base math needed
+      subscriptionRef.current = Pedometer.watchStepCount(() => { readAndSync() })
     }
     setup()
     return () => {

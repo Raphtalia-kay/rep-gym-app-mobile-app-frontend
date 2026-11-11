@@ -57,24 +57,37 @@ export default function StepsScreen() {
   const [dateLabel, setDateLabel] = useState('')
   const [pedometerAvailable, setPedometerAvailable] = useState(false)
   const subscriptionRef = useRef<any>(null)
+  const baseStepsRef = useRef(0)
 
   useEffect(() => {
     setDateLabel(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))
   }, [])
 
-  // Start pedometer live subscription
+  // Request permission, read today's base, then start live subscription
   useEffect(() => {
     if (Platform.OS === 'web') return
     let active = true
-    Pedometer.isAvailableAsync().then(available => {
-      if (!active || !available) return
+    async function setup() {
+      const { granted } = await Pedometer.requestPermissionsAsync()
+      if (!granted || !active) return
+      const available = await Pedometer.isAvailableAsync()
+      if (!available || !active) return
       setPedometerAvailable(true)
+      // Read today's total as base (includes steps before app opened)
+      const start = new Date()
+      start.setHours(0, 0, 0, 0)
+      const initial = await Pedometer.getStepCountAsync(start, new Date())
+      baseStepsRef.current = initial.steps
+      setCount(initial.steps)
+      api.put(`/api/steps/${getToday()}`, { count: initial.steps }).catch(() => {})
+      // Live subscription adds new steps on top of the base
       subscriptionRef.current = Pedometer.watchStepCount(result => {
-        setCount(result.steps)
-        // Sync to backend silently
-        api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+        const total = baseStepsRef.current + result.steps
+        setCount(total)
+        api.put(`/api/steps/${getToday()}`, { count: total }).catch(() => {})
       })
-    })
+    }
+    setup()
     return () => {
       active = false
       subscriptionRef.current?.remove()
@@ -92,23 +105,6 @@ export default function StepsScreen() {
       if (profileRes.data.targets?.stepsGoal) setGoal(profileRes.data.targets.stepsGoal)
     } catch {}
   }, [today, pedometerAvailable])
-
-  // Also read today's total from pedometer on mount (catches steps before app opened)
-  useEffect(() => {
-    if (Platform.OS === 'web') return
-    async function readTodaySteps() {
-      const { granted } = await Pedometer.requestPermissionsAsync()
-      if (!granted) return
-      const available = await Pedometer.isAvailableAsync()
-      if (!available) return
-      const start = new Date()
-      start.setHours(0, 0, 0, 0)
-      const result = await Pedometer.getStepCountAsync(start, new Date())
-      setCount(result.steps)
-      api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
-    }
-    readTodaySteps()
-  }, [])
 
   useEffect(() => {
     setLoading(true)

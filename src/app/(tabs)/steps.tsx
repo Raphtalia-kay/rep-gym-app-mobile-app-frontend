@@ -96,14 +96,18 @@ export default function StepsScreen() {
   // Also read today's total from pedometer on mount (catches steps before app opened)
   useEffect(() => {
     if (Platform.OS === 'web') return
-    Pedometer.isAvailableAsync().then(async available => {
+    async function readTodaySteps() {
+      const { granted } = await Pedometer.requestPermissionsAsync()
+      if (!granted) return
+      const available = await Pedometer.isAvailableAsync()
       if (!available) return
       const start = new Date()
       start.setHours(0, 0, 0, 0)
       const result = await Pedometer.getStepCountAsync(start, new Date())
       setCount(result.steps)
       api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
-    })
+    }
+    readTodaySteps()
   }, [])
 
   useEffect(() => {

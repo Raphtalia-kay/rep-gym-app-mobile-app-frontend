@@ -40,11 +40,14 @@ function AuthGuard() {
 
     const inAuthGroup = segments[0] === '(auth)'
     const inProfileSetup = segments[1] === 'profile-setup'
+    const inVerifyEmail = segments[1] === 'verify-email'
 
     if (!user && !inAuthGroup) {
       router.replace(onboardingSeen ? '/(auth)/sign-in' : '/(auth)/splash')
-    } else if (user && inAuthGroup && !inProfileSetup) {
+    } else if (user && inAuthGroup && !inProfileSetup && !inVerifyEmail) {
       router.replace('/(tabs)')
+    } else if (user && !inAuthGroup && user.emailVerified === false) {
+      router.replace(`/(auth)/verify-email?email=${encodeURIComponent(user.email)}`)
     }
   }, [user, isLoading, segments, onboardingChecked, onboardingSeen])
 

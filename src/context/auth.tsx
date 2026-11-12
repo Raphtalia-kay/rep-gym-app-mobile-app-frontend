@@ -9,6 +9,7 @@ type User = {
   id: string
   name: string
   email: string
+  emailVerified?: boolean
 }
 
 type AuthContextType = {
@@ -94,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function verifyEmail(email: string, otp: string) {
     await axios.post(`${BASE_URL}/api/auth/email-otp/verify-email`, { email, otp }, H)
+    setUser(prev => prev ? { ...prev, emailVerified: true } : prev)
   }
 
   async function resendOTP(email: string) {

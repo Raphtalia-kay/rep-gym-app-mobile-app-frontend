@@ -57,7 +57,12 @@ export default function SignUpScreen() {
       setGoogleLoading(true)
       try {
         const tokenRes = await exchangeCodeAsync(
-          { clientId: IOS_CLIENT_ID, code, redirectUri: REDIRECT_URI, codeVerifier: request.codeVerifier },
+          {
+            clientId: IOS_CLIENT_ID,
+            code,
+            redirectUri: REDIRECT_URI,
+            extraParams: { code_verifier: request.codeVerifier ?? '' },
+          },
           { tokenEndpoint: 'https://oauth2.googleapis.com/token' }
         )
         if (!tokenRes.idToken) throw new Error('no id token')

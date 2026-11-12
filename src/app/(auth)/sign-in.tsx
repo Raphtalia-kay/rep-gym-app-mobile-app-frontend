@@ -60,8 +60,9 @@ export default function SignInScreen() {
         )
         if (!tokenRes.idToken) throw new Error('no id token')
         await signInWithGoogle(tokenRes.idToken)
-      } catch {
-        setPasswordError('Google sign-in failed')
+      } catch (e: any) {
+        const msg = e?.response?.data?.message || e?.message || String(e)
+        setPasswordError(`Google sign-in failed: ${msg}`)
       } finally {
         setGoogleLoading(false)
       }

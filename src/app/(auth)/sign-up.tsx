@@ -7,15 +7,14 @@ import { Link, useRouter } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
 import * as Google from 'expo-auth-session/providers/google'
 import * as WebBrowser from 'expo-web-browser'
-import { makeRedirectUri } from 'expo-auth-session'
+import { ResponseType, exchangeCodeAsync } from 'expo-auth-session'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 
 WebBrowser.maybeCompleteAuthSession()
 
 const IOS_CLIENT_ID = '291467032812-puq72led37g81n7p3jfc5mu6rd7a92gs.apps.googleusercontent.com'
-const WEB_CLIENT_ID = '291467032812-oj1cqve691lg5mo2v4qu0ajmjplimvjn.apps.googleusercontent.com'
-const REDIRECT_URI = makeRedirectUri({ useProxy: true })
+const REDIRECT_URI = 'com.googleusercontent.apps.291467032812-puq72led37g81n7p3jfc5mu6rd7a92gs:/oauth2redirect/google'
 
 function RepLogo() {
   return (
@@ -42,22 +41,34 @@ export default function SignUpScreen() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
-  const [, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
-    iosClientId: IOS_CLIENT_ID,
-    webClientId: WEB_CLIENT_ID,
+  const [request, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
+    clientId: IOS_CLIENT_ID,
     redirectUri: REDIRECT_URI,
+    responseType: ResponseType.Code,
+    usePKCE: true,
+    scopes: ['openid', 'profile', 'email'],
   })
 
   useEffect(() => {
-    if (googleResponse?.type === 'success') {
-      const idToken = googleResponse.authentication?.idToken
-      if (idToken) {
-        setGoogleLoading(true)
-        signInWithGoogle(idToken)
-          .catch(() => setPasswordError('Google sign-in failed'))
-          .finally(() => setGoogleLoading(false))
+    async function handleGoogleResponse() {
+      if (googleResponse?.type !== 'success') return
+      const code = googleResponse.params?.code
+      if (!code || !request?.codeVerifier) return
+      setGoogleLoading(true)
+      try {
+        const tokenRes = await exchangeCodeAsync(
+          { clientId: IOS_CLIENT_ID, code, redirectUri: REDIRECT_URI, codeVerifier: request.codeVerifier },
+          { tokenEndpoint: 'https://oauth2.googleapis.com/token' }
+        )
+        if (!tokenRes.idToken) throw new Error('no id token')
+        await signInWithGoogle(tokenRes.idToken)
+      } catch {
+        setPasswordError('Google sign-in failed')
+      } finally {
+        setGoogleLoading(false)
       }
     }
+    handleGoogleResponse()
   }, [googleResponse])
 
   async function handleSignUp() {

@@ -9,6 +9,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
+      "bundleIdentifier": "xyz.rep-gym.app",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "NSMotionUsageDescription": "Used to count your daily steps automatically",
         "CFBundleURLTypes": [

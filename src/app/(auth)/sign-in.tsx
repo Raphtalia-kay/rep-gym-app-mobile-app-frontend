@@ -8,6 +8,7 @@ import { Eye, EyeOff } from 'lucide-react-native'
 import * as Google from 'expo-auth-session/providers/google'
 import * as WebBrowser from 'expo-web-browser'
 import { ResponseType, exchangeCodeAsync } from 'expo-auth-session'
+import * as AppleAuthentication from 'expo-apple-authentication'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 
@@ -28,7 +29,7 @@ function RepLogo() {
 }
 
 export default function SignInScreen() {
-  const { signIn, signInWithGoogle } = useAuth()
+  const { signIn, signInWithGoogle, signInWithApple } = useAuth()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [email, setEmail] = useState('')
@@ -162,9 +163,30 @@ export default function SignInScreen() {
                 : <Text style={styles.socialText}>Continue with Google</Text>
               }
             </TouchableOpacity>
-            <TouchableOpacity style={styles.socialButton}>
-              <Text style={styles.socialText}>Continue with Apple</Text>
-            </TouchableOpacity>
+            {Platform.OS === 'ios' && (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                cornerRadius={10}
+                style={styles.appleButton}
+                onPress={async () => {
+                  try {
+                    const credential = await AppleAuthentication.signInAsync({
+                      requestedScopes: [
+                        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+                        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+                      ],
+                    })
+                    if (!credential.identityToken) throw new Error('no identity token')
+                    await signInWithApple(credential.identityToken)
+                  } catch (e: any) {
+                    if (e.code !== 'ERR_REQUEST_CANCELED') {
+                      setPasswordError('Apple sign-in failed')
+                    }
+                  }
+                }}
+              />
+            )}
           </View>
         </View>
 
@@ -209,6 +231,7 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center', borderWidth: 1, borderColor: c.border,
     },
     socialText: { color: c.textPrimary, fontWeight: '500', fontSize: 15 },
+    appleButton: { height: 48, width: '100%' },
     footer: { flexDirection: 'row', justifyContent: 'center' },
     footerText: { color: c.textSecondary, fontSize: 14 },
     footerLink: { color: c.accent, fontWeight: '600', fontSize: 14 },

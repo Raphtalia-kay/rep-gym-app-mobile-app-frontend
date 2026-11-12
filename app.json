@@ -10,7 +10,14 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "NSMotionUsageDescription": "Used to count your daily steps automatically"
+        "NSMotionUsageDescription": "Used to count your daily steps automatically",
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": [
+              "com.googleusercontent.apps.291467032812-puq72led37g81n7p3jfc5mu6rd7a92gs"
+            ]
+          }
+        ]
       }
     },
     "android": {

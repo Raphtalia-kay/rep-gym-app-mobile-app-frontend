@@ -15,6 +15,7 @@ type AuthContextType = {
   isLoading: boolean
   signIn: (email: string, password: string) => Promise<void>
   signUp: (name: string, email: string, password: string) => Promise<void>
+  signInWithGoogle: (idToken: string) => Promise<void>
   signOut: () => Promise<void>
   forgotPassword: (email: string) => Promise<void>
 }
@@ -59,6 +60,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(res.data.user)
   }
 
+  async function signInWithGoogle(idToken: string) {
+    const res = await axios.post(`${BASE_URL}/api/auth/sign-in/social`, {
+      provider: 'google',
+      idToken: { token: idToken },
+    })
+    const token = res.data.token
+    await saveSession(token)
+    setUser(res.data.user)
+  }
+
   async function signOut() {
     try {
       await api.post('/api/auth/sign-out')
@@ -75,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signOut, forgotPassword }}>
+    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signOut, forgotPassword }}>
       {children}
     </AuthContext.Provider>
   )

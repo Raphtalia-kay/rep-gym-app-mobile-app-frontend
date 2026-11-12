@@ -1,12 +1,16 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
 import { Link } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
+import * as Google from 'expo-auth-session/providers/google'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
+
+const IOS_CLIENT_ID = '291467032812-puq72led37g81n7p3jfc5mu6rd7a92gs.apps.googleusercontent.com'
+const WEB_CLIENT_ID = '291467032812-oj1cqve691lg5mo2v4qu0ajmjplimvjn.apps.googleusercontent.com'
 
 function RepLogo() {
   return (
@@ -19,7 +23,7 @@ function RepLogo() {
 }
 
 export default function SignInScreen() {
-  const { signIn } = useAuth()
+  const { signIn, signInWithGoogle } = useAuth()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [email, setEmail] = useState('')
@@ -27,7 +31,25 @@ export default function SignInScreen() {
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+
+  const [, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
+    iosClientId: IOS_CLIENT_ID,
+    webClientId: WEB_CLIENT_ID,
+  })
+
+  useEffect(() => {
+    if (googleResponse?.type === 'success') {
+      const idToken = googleResponse.authentication?.idToken
+      if (idToken) {
+        setGoogleLoading(true)
+        signInWithGoogle(idToken)
+          .catch(() => setPasswordError('Google sign-in failed'))
+          .finally(() => setGoogleLoading(false))
+      }
+    }
+  }, [googleResponse])
 
   async function handleSignIn() {
     setEmailError('')
@@ -105,8 +127,16 @@ export default function SignInScreen() {
           </View>
 
           <View style={styles.socialRow}>
-            <TouchableOpacity style={styles.socialButton}>
-              <Text style={styles.socialText}>Continue with Google</Text>
+            <TouchableOpacity
+              style={styles.socialButton}
+              onPress={() => promptGoogleAsync()}
+              disabled={googleLoading}
+              activeOpacity={0.8}
+            >
+              {googleLoading
+                ? <ActivityIndicator color={colors.textPrimary} />
+                : <Text style={styles.socialText}>Continue with Google</Text>
+              }
             </TouchableOpacity>
             <TouchableOpacity style={styles.socialButton}>
               <Text style={styles.socialText}>Continue with Apple</Text>

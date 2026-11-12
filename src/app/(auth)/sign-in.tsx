@@ -6,11 +6,16 @@ import {
 import { Link } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
 import * as Google from 'expo-auth-session/providers/google'
+import * as WebBrowser from 'expo-web-browser'
+import { makeRedirectUri } from 'expo-auth-session'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 
+WebBrowser.maybeCompleteAuthSession()
+
 const IOS_CLIENT_ID = '291467032812-puq72led37g81n7p3jfc5mu6rd7a92gs.apps.googleusercontent.com'
 const WEB_CLIENT_ID = '291467032812-oj1cqve691lg5mo2v4qu0ajmjplimvjn.apps.googleusercontent.com'
+const REDIRECT_URI = makeRedirectUri({ useProxy: true })
 
 function RepLogo() {
   return (
@@ -37,6 +42,7 @@ export default function SignInScreen() {
   const [, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
     iosClientId: IOS_CLIENT_ID,
     webClientId: WEB_CLIENT_ID,
+    redirectUri: REDIRECT_URI,
   })
 
   useEffect(() => {

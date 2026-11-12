@@ -3,6 +3,7 @@ import axios from 'axios'
 import { api, saveSession, clearSession, getSession } from '@/lib/api'
 
 const BASE_URL = 'https://rep_gym_app.rep-gym-app.workers.dev'
+const H = { headers: { Origin: BASE_URL } }
 
 type User = {
   id: string
@@ -50,14 +51,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   async function signIn(email: string, password: string) {
-    const res = await axios.post(`${BASE_URL}/api/auth/sign-in/email`, { email, password })
+    const res = await axios.post(`${BASE_URL}/api/auth/sign-in/email`, { email, password }, H)
     const token = res.data.token
     await saveSession(token)
     setUser(res.data.user)
   }
 
   async function signUp(name: string, email: string, password: string) {
-    const res = await axios.post(`${BASE_URL}/api/auth/sign-up/email`, { name, email, password })
+    const res = await axios.post(`${BASE_URL}/api/auth/sign-up/email`, { name, email, password }, H)
     const token = res.data.token
     await saveSession(token)
     setUser(res.data.user)
@@ -92,18 +93,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function verifyEmail(email: string, otp: string) {
-    await axios.post(`${BASE_URL}/api/auth/email-otp/verify-email`, { email, otp })
+    await axios.post(`${BASE_URL}/api/auth/email-otp/verify-email`, { email, otp }, H)
   }
 
   async function resendOTP(email: string) {
-    await axios.post(`${BASE_URL}/api/auth/email-otp/send-verification-otp`, { email, type: 'email-verification' })
+    await axios.post(`${BASE_URL}/api/auth/email-otp/send-verification-otp`, { email, type: 'email-verification' }, H)
   }
 
   async function forgotPassword(email: string) {
     await axios.post(`${BASE_URL}/api/auth/request-password-reset`, {
       email,
       redirectTo: 'https://rep_gym_app.rep-gym-app.workers.dev/reset-password',
-    })
+    }, H)
   }
 
   return (

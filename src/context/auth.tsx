@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await axios.post(`${BASE_URL}/api/auth/sign-in/social`, {
       provider: 'google',
       idToken: { token: idToken },
-    })
+    }, { headers: { Origin: BASE_URL } })
     const token = res.data.token
     await saveSession(token)
     setUser(res.data.user)

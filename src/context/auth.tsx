@@ -17,6 +17,8 @@ type AuthContextType = {
   signUp: (name: string, email: string, password: string) => Promise<void>
   signInWithGoogle: (idToken: string) => Promise<void>
   signInWithApple: (identityToken: string) => Promise<void>
+  verifyEmail: (email: string, otp: string) => Promise<void>
+  resendOTP: (email: string) => Promise<void>
   signOut: () => Promise<void>
   forgotPassword: (email: string) => Promise<void>
 }
@@ -89,6 +91,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null)
   }
 
+  async function verifyEmail(email: string, otp: string) {
+    await axios.post(`${BASE_URL}/api/auth/email-otp/verify-email`, { email, otp })
+  }
+
+  async function resendOTP(email: string) {
+    await axios.post(`${BASE_URL}/api/auth/email-otp/send-verification-otp`, { email, type: 'email-verification' })
+  }
+
   async function forgotPassword(email: string) {
     await axios.post(`${BASE_URL}/api/auth/request-password-reset`, {
       email,
@@ -97,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, signOut, forgotPassword }}>
+    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, verifyEmail, resendOTP, signOut, forgotPassword }}>
       {children}
     </AuthContext.Provider>
   )

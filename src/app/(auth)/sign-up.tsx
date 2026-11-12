@@ -82,7 +82,7 @@ export default function SignUpScreen() {
     setLoading(true)
     try {
       await signUp(name, email, password)
-      router.replace('/(auth)/profile-setup')
+      router.replace(`/(auth)/verify-email?email=${encodeURIComponent(email)}`)
       return
     } catch (e: any) {
       const msg = e?.response?.data?.error || e?.response?.data?.message || ''

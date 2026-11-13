@@ -26,10 +26,12 @@ type Props = {
 export default function GymCat({ size = 120, pose = 'default', isDark = true }: Props) {
   const c = isDark ? LIGHT_CAT : DARK_CAT
   const bounceY = useSharedValue(0)
+  const bounceX = useSharedValue(0)
   const rotate = useSharedValue(0)
 
   useEffect(() => {
     bounceY.value = 0
+    bounceX.value = 0
     rotate.value = 0
 
     if (pose === 'workout') {
@@ -56,10 +58,32 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
         -1, false
       )
     } else {
+      // Breathing float — gentle up/down
       bounceY.value = withRepeat(
         withSequence(
-          withTiming(-8, { duration: 900 }),
-          withTiming(0, { duration: 900 }),
+          withTiming(-5, { duration: 1400 }),
+          withTiming(0, { duration: 1400 }),
+        ),
+        -1, false
+      )
+      // Look around — tilt left, pause, tilt right, pause looking forward
+      rotate.value = withRepeat(
+        withSequence(
+          withTiming(0, { duration: 600 }),
+          withTiming(-3, { duration: 1100 }),
+          withTiming(0, { duration: 700 }),
+          withTiming(2.5, { duration: 1000 }),
+          withTiming(0, { duration: 700 }),
+          withTiming(0, { duration: 1800 }), // pause — staring forward
+        ),
+        -1, false
+      )
+      // Weight shift — sway left and right slowly
+      bounceX.value = withRepeat(
+        withSequence(
+          withTiming(-3, { duration: 2200 }),
+          withTiming(2, { duration: 2400 }),
+          withTiming(0, { duration: 1800 }),
         ),
         -1, false
       )
@@ -69,6 +93,7 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
   const animStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: bounceY.value },
+      { translateX: bounceX.value },
       { rotate: `${rotate.value}deg` },
     ],
   }))

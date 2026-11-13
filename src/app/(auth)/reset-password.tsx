@@ -4,7 +4,6 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Eye, EyeOff } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 
@@ -47,21 +46,15 @@ function OTPBoxes({ value, colors }: { value: string; colors: ThemeColors }) {
 
 export default function ResetPasswordScreen() {
   const { email } = useLocalSearchParams<{ email: string }>()
-  const { resetPasswordWithOTP, resendOTP } = useAuth()
+  const { resendOTP } = useAuth()
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const [otp, setOtp] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [cooldown, setCooldown] = useState(0)
-  const [success, setSuccess] = useState(false)
   const otpInputRef = useRef<TextInput>(null)
 
   useEffect(() => {
@@ -69,24 +62,6 @@ export default function ResetPasswordScreen() {
     const id = setInterval(() => setCooldown(c => c - 1), 1000)
     return () => clearInterval(id)
   }, [cooldown])
-
-  async function handleReset() {
-    setError('')
-    if (otp.length !== 6) { setError('Enter the full 6-digit code'); return }
-    if (password.length < 8) { setError('Password must be at least 8 characters'); return }
-    if (password !== confirmPassword) { setError('Passwords do not match'); return }
-    setLoading(true)
-    try {
-      await resetPasswordWithOTP(email, otp, password)
-      setSuccess(true)
-    } catch (e: any) {
-      const msg = e?.response?.data?.message || e?.response?.data?.error || 'Invalid code or request expired'
-      setError(msg)
-      setOtp('')
-    } finally {
-      setLoading(false)
-    }
-  }
 
   async function handleResend() {
     setResending(true)
@@ -102,21 +77,9 @@ export default function ResetPasswordScreen() {
     }
   }
 
-  if (success) {
-    return (
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.inner}>
-          <View style={styles.header}>
-            <RepLogo />
-            <Text style={styles.title}>Password reset!</Text>
-            <Text style={styles.subtitle}>Your password has been updated. You can now log in.</Text>
-          </View>
-          <TouchableOpacity style={styles.button} onPress={() => router.replace('/(auth)/sign-in')}>
-            <Text style={styles.buttonText}>Go to log in</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    )
+  function handleContinue() {
+    if (otp.length !== 6) { setError('Enter the full 6-digit code'); return }
+    router.push(`/(auth)/new-password?email=${encodeURIComponent(email)}&otp=${otp}`)
   }
 
   return (
@@ -124,7 +87,7 @@ export default function ResetPasswordScreen() {
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <RepLogo />
-          <Text style={styles.title}>Reset password</Text>
+          <Text style={styles.title}>Check your email</Text>
           <Text style={styles.subtitle}>Enter the code sent to</Text>
           <Text style={styles.email}>{email}</Text>
         </View>
@@ -158,44 +121,14 @@ export default function ResetPasswordScreen() {
             )}
           </View>
 
-          <Text style={styles.sectionLabel}>New password</Text>
-          <View style={[styles.inputWrapper, error && password.length < 8 ? styles.inputError : null]}>
-            <TextInput
-              style={styles.inputFlex}
-              placeholder="••••••••"
-              placeholderTextColor={colors.textMuted}
-              secureTextEntry={!showPassword}
-              value={password}
-              onChangeText={v => { setError(''); setPassword(v) }}
-            />
-            <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowPassword(v => !v)}>
-              {showPassword ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.sectionLabel}>Confirm password</Text>
-          <View style={[styles.inputWrapper, error && password !== confirmPassword ? styles.inputError : null]}>
-            <TextInput
-              style={styles.inputFlex}
-              placeholder="••••••••"
-              placeholderTextColor={colors.textMuted}
-              secureTextEntry={!showConfirm}
-              value={confirmPassword}
-              onChangeText={v => { setError(''); setConfirmPassword(v) }}
-            />
-            <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowConfirm(v => !v)}>
-              {showConfirm ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
-            </TouchableOpacity>
-          </View>
-
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <TouchableOpacity
-            style={[styles.button, (otp.length !== 6 || !password || !confirmPassword) && styles.buttonDisabled]}
-            onPress={handleReset}
-            disabled={loading || otp.length !== 6 || !password || !confirmPassword}
+            style={[styles.button, otp.length !== 6 && styles.buttonDisabled]}
+            onPress={handleContinue}
+            disabled={otp.length !== 6}
           >
-            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>Reset password</Text>}
+            <Text style={styles.buttonText}>Continue</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -213,12 +146,6 @@ function makeStyles(c: ThemeColors) {
     email: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
     form: { gap: 12 },
     sectionLabel: { fontSize: 13, fontWeight: '500', color: c.textSecondary },
-    inputWrapper: {
-      flexDirection: 'row', alignItems: 'center',
-      backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-    },
-    inputFlex: { flex: 1, padding: 14, color: c.textPrimary, fontSize: 15 },
-    inputError: { borderColor: c.error },
     errorText: { color: c.error, fontSize: 13 },
     button: { backgroundColor: c.accent, borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 4 },
     buttonDisabled: { opacity: 0.4 },

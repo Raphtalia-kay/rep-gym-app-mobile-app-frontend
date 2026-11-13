@@ -1,0 +1,151 @@
+import { useState, useRef, useMemo } from 'react'
+import {
+  View, Text, TextInput, TouchableOpacity, StyleSheet,
+  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+} from 'react-native'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Eye, EyeOff } from 'lucide-react-native'
+import { useAuth } from '@/context/auth'
+import { useTheme, ThemeColors } from '@/context/theme'
+
+function RepLogo() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, justifyContent: 'center' }}>
+      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#65A30D', height: 24 }} />
+      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#84CC16', height: 32 }} />
+      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#A3E635', height: 20 }} />
+    </View>
+  )
+}
+
+export default function NewPasswordScreen() {
+  const { email, otp } = useLocalSearchParams<{ email: string; otp: string }>()
+  const { resetPasswordWithOTP } = useAuth()
+  const router = useRouter()
+  const { colors } = useTheme()
+  const styles = useMemo(() => makeStyles(colors), [colors])
+
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [success, setSuccess] = useState(false)
+  const confirmRef = useRef<TextInput>(null)
+
+  async function handleReset() {
+    setError('')
+    if (password.length < 8) { setError('Password must be at least 8 characters'); return }
+    if (password !== confirmPassword) { setError('Passwords do not match'); return }
+    setLoading(true)
+    try {
+      await resetPasswordWithOTP(email, otp, password)
+      setSuccess(true)
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || e?.response?.data?.error || 'Invalid code or request expired'
+      setError(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (success) {
+    return (
+      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.inner}>
+          <View style={styles.header}>
+            <RepLogo />
+            <Text style={styles.title}>Password reset!</Text>
+            <Text style={styles.subtitle}>Your password has been updated. You can now log in.</Text>
+          </View>
+          <TouchableOpacity style={styles.button} onPress={() => router.replace('/(auth)/sign-in')}>
+            <Text style={styles.buttonText}>Go to log in</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    )
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
+        <View style={styles.header}>
+          <RepLogo />
+          <Text style={styles.title}>New password</Text>
+          <Text style={styles.subtitle}>Choose a strong password for your account</Text>
+        </View>
+
+        <View style={styles.form}>
+          <Text style={styles.sectionLabel}>New password</Text>
+          <View style={[styles.inputWrapper, error && password.length < 8 ? styles.inputError : null]}>
+            <TextInput
+              style={styles.inputFlex}
+              placeholder="••••••••"
+              placeholderTextColor={colors.textMuted}
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={v => { setError(''); setPassword(v) }}
+              autoFocus
+              returnKeyType="next"
+              onSubmitEditing={() => confirmRef.current?.focus()}
+            />
+            <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowPassword(v => !v)}>
+              {showPassword ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.sectionLabel}>Confirm password</Text>
+          <View style={[styles.inputWrapper, error && password !== confirmPassword ? styles.inputError : null]}>
+            <TextInput
+              ref={confirmRef}
+              style={styles.inputFlex}
+              placeholder="••••••••"
+              placeholderTextColor={colors.textMuted}
+              secureTextEntry={!showConfirm}
+              value={confirmPassword}
+              onChangeText={v => { setError(''); setConfirmPassword(v) }}
+              returnKeyType="done"
+              onSubmitEditing={handleReset}
+            />
+            <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowConfirm(v => !v)}>
+              {showConfirm ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+            </TouchableOpacity>
+          </View>
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+          <TouchableOpacity
+            style={[styles.button, (!password || !confirmPassword) && styles.buttonDisabled]}
+            onPress={handleReset}
+            disabled={loading || !password || !confirmPassword}
+          >
+            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>Reset password</Text>}
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  )
+}
+
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    inner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 48, gap: 28 },
+    header: { alignItems: 'center', gap: 8 },
+    title: { fontSize: 26, fontWeight: '700', color: c.textPrimary, marginTop: 4 },
+    subtitle: { fontSize: 14, color: c.textSecondary, textAlign: 'center' },
+    form: { gap: 12 },
+    sectionLabel: { fontSize: 13, fontWeight: '500', color: c.textSecondary },
+    inputWrapper: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
+    },
+    inputFlex: { flex: 1, padding: 14, color: c.textPrimary, fontSize: 15 },
+    inputError: { borderColor: c.error },
+    errorText: { color: c.error, fontSize: 13 },
+    button: { backgroundColor: c.accent, borderRadius: 10, padding: 15, alignItems: 'center', marginTop: 4 },
+    buttonDisabled: { opacity: 0.4 },
+    buttonText: { color: c.accentText, fontWeight: '700', fontSize: 15 },
+  })
+}

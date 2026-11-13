@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import { api } from '@/lib/api'
+import CatAvatar from '@/components/CatAvatar'
 
 type ProfileData = {
   targets?: { proteinGoal: number; stepsGoal: number }
@@ -75,10 +76,6 @@ export default function ProfileScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [joinLabel, setJoinLabel] = useState('')
 
-  const initials = user?.name
-    ? user.name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()
-    : '?'
-
   const load = useCallback(async () => {
     try {
       const [profileRes, workoutsRes] = await Promise.all([
@@ -128,9 +125,7 @@ export default function ProfileScreen() {
         <Text style={styles.title}>Profile</Text>
 
         <View style={styles.profileHeader}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
+          <CatAvatar seed={user?.id ?? user?.name ?? ''} size={72} />
           <Text style={styles.name}>{user?.name ?? '—'}</Text>
           {!!joinLabel && <Text style={styles.joinedTxt}>{joinLabel}</Text>}
         </View>
@@ -236,12 +231,6 @@ function makeStyles(c: ThemeColors) {
     scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 120, gap: 14 },
     title: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
     profileHeader: { alignItems: 'center', gap: 6, paddingVertical: 4 },
-    avatar: {
-      width: 64, height: 64, borderRadius: 32,
-      backgroundColor: c.accent,
-      alignItems: 'center', justifyContent: 'center',
-    },
-    avatarText: { fontSize: 22, fontWeight: '700', color: c.accentText },
     name: { fontSize: 20, fontWeight: '700', color: c.textPrimary },
     joinedTxt: { fontSize: 12, color: c.textSecondary },
     streakCard: {

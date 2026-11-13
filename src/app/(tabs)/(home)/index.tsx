@@ -32,46 +32,45 @@ function formatSteps(n: number) {
   return `${n}`
 }
 
-function ProgressRing({ progress, size, color, children }: {
-  progress: number; size: number; color: string; children: React.ReactNode
+function ProgressRing({ progress, size, color, trackColor, children }: {
+  progress: number; size: number; color: string; trackColor: string; children: React.ReactNode
 }) {
-  const sw = 7
+  const sw = 8
   const r = (size - sw) / 2
   const circ = 2 * Math.PI * r
   const offset = circ - Math.min(1, Math.max(0, progress)) * circ
+  const filled = progress > 0
 
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ position: 'absolute', pointerEvents: 'none' } as any}>
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#2A2A2E" strokeWidth={sw} fill="none" />
-        <Circle
-          cx={size / 2} cy={size / 2} r={r}
-          stroke={color} strokeWidth={sw} fill="none"
-          strokeDasharray={`${circ} ${circ}`}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
+        <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          {filled && (
+            <Circle cx={size / 2} cy={size / 2} r={r - sw / 2} fill={color} opacity={0.1} />
+          )}
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={trackColor} strokeWidth={sw} fill="none" />
+          <Circle
+            cx={size / 2} cy={size / 2} r={r}
+            stroke={color} strokeWidth={sw} fill="none"
+            strokeDasharray={`${circ} ${circ}`}
+            strokeDashoffset={offset}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        </Svg>
       </View>
       {children}
     </View>
   )
 }
 
-function ProgressBar({ progress, color }: { progress: number; color: string }) {
+function ProgressBar({ progress, color, trackColor }: { progress: number; color: string; trackColor: string }) {
   return (
-    <View style={bar.track}>
-      <View style={[bar.fill, { width: `${Math.min(100, progress * 100)}%` as any, backgroundColor: color }]} />
+    <View style={{ height: 6, backgroundColor: trackColor, borderRadius: 3, width: '100%', overflow: 'hidden' }}>
+      <View style={{ height: 6, borderRadius: 3, width: `${Math.min(100, progress * 100)}%` as any, backgroundColor: color }} />
     </View>
   )
 }
-
-const bar = StyleSheet.create({
-  track: { height: 4, backgroundColor: '#2A2A2E', borderRadius: 2, width: '100%', overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
-})
 
 export default function HomeScreen() {
   const { user } = useAuth()
@@ -171,7 +170,7 @@ export default function HomeScreen() {
 
         <View style={styles.ringsCard}>
           <TouchableOpacity style={styles.ringItem} onPress={() => router.push('/(tabs)/(home)/workout')} activeOpacity={0.7}>
-            <ProgressRing progress={workoutDone ? 1 : 0} size={72} color={colors.accent}>
+            <ProgressRing progress={workoutDone ? 1 : 0} size={72} color={colors.accent} trackColor={colors.border}>
               {workoutDone
                 ? <View style={styles.checkBadge}><Check size={14} color="#000" strokeWidth={3} /></View>
                 : <Dumbbell size={20} color={colors.textMuted} />
@@ -181,14 +180,14 @@ export default function HomeScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.ringItem} onPress={() => router.navigate('/(tabs)/protein')} activeOpacity={0.7}>
-            <ProgressRing progress={proteinProgress} size={72} color={colors.warning}>
+            <ProgressRing progress={proteinProgress} size={72} color={colors.warning} trackColor={colors.border}>
               <Text style={styles.ringValue}>{protein.total}g</Text>
             </ProgressRing>
             <Text style={styles.ringLabel}>Protein</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.ringItem} onPress={() => router.navigate('/(tabs)/steps')} activeOpacity={0.7}>
-            <ProgressRing progress={stepsProgress} size={72} color={colors.neutral}>
+            <ProgressRing progress={stepsProgress} size={72} color={colors.neutral} trackColor={colors.border}>
               <Text style={styles.ringValue}>{formatSteps(steps.count)}</Text>
             </ProgressRing>
             <Text style={styles.ringLabel}>Steps</Text>
@@ -226,7 +225,7 @@ export default function HomeScreen() {
               </View>
               <Text style={[styles.pct, { color: colors.warning }]}>{proteinPct}%</Text>
             </View>
-            <ProgressBar progress={proteinProgress} color={colors.warning} />
+            <ProgressBar progress={proteinProgress} color={colors.warning} trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -242,7 +241,7 @@ export default function HomeScreen() {
               </View>
               <Text style={[styles.pct, { color: colors.textSecondary }]}>{stepsPct}%</Text>
             </View>
-            <ProgressBar progress={stepsProgress} color={colors.neutral} />
+            <ProgressBar progress={stepsProgress} color={colors.neutral} trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 

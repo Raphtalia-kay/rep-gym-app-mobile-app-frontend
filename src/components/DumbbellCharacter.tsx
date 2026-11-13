@@ -24,7 +24,7 @@ type Props = {
 }
 
 export default function GymCat({ size = 120, pose = 'default', isDark = true }: Props) {
-  const c = isDark ? DARK_CAT : LIGHT_CAT
+  const c = isDark ? LIGHT_CAT : DARK_CAT
   const bounceY = useSharedValue(0)
   const rotate = useSharedValue(0)
 

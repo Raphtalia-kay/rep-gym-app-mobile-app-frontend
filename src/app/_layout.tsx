@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Platform } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { AppState, AppStateStatus, Platform } from 'react-native'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import * as SecureStore from 'expo-secure-store'
 import { AuthProvider, useAuth } from '@/context/auth'
 import { ThemeProvider } from '@/context/theme'
+import { requestNotificationPermissions, scheduleDailyNotifications, registerPushToken } from '@/lib/notifications'
+import { api } from '@/lib/api'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -25,6 +27,27 @@ function AuthGuard() {
   const router = useRouter()
   const [onboardingChecked, setOnboardingChecked] = useState(false)
   const [onboardingSeen, setOnboardingSeen] = useState(false)
+  const appState = useRef(AppState.currentState)
+
+  async function fetchAndSchedule() {
+    if (!user) return
+    try {
+      const today = new Date().toISOString().split('T')[0]
+      const [stepsRes, proteinRes, workoutsRes, profileRes] = await Promise.all([
+        api.get(`/api/steps/${today}`),
+        api.get(`/api/protein/${today}`),
+        api.get(`/api/workouts?date=${today}`),
+        api.get('/api/profile'),
+      ])
+      await scheduleDailyNotifications({
+        proteinTotal: proteinRes.data.total ?? 0,
+        proteinGoal: profileRes.data.targets?.proteinGoal ?? 120,
+        steps: stepsRes.data.count ?? 0,
+        stepsGoal: profileRes.data.targets?.stepsGoal ?? 10000,
+        workoutLogged: (workoutsRes.data?.length ?? 0) > 0,
+      })
+    } catch {}
+  }
 
   useEffect(() => {
     getOnboardingSeen().then(seen => {
@@ -32,6 +55,28 @@ function AuthGuard() {
       setOnboardingChecked(true)
     })
   }, [])
+
+  // Schedule notifications + register push token once user is authenticated
+  useEffect(() => {
+    if (!user || isLoading) return
+    requestNotificationPermissions().then(granted => {
+      if (granted) {
+        fetchAndSchedule()
+        registerPushToken()
+      }
+    })
+  }, [user, isLoading])
+
+  // Re-schedule when app comes back to foreground
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
+      if (appState.current.match(/inactive|background/) && next === 'active') {
+        fetchAndSchedule()
+      }
+      appState.current = next
+    })
+    return () => sub.remove()
+  }, [user])
 
   useEffect(() => {
     if (isLoading || !onboardingChecked) return

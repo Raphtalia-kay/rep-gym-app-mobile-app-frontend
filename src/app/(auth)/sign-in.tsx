@@ -79,9 +79,29 @@ export default function SignInScreen() {
   async function handleSignIn() {
     setEmailError('')
     setPasswordError('')
+
+    const trimmedEmail = email.trim()
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    let valid = true
+
+    if (!trimmedEmail) {
+      setEmailError('Email is required')
+      valid = false
+    } else if (!emailRegex.test(trimmedEmail)) {
+      setEmailError('Enter a valid email address')
+      valid = false
+    }
+
+    if (!password) {
+      setPasswordError('Password is required')
+      valid = false
+    }
+
+    if (!valid) return
+
     setLoading(true)
     try {
-      await signIn(email, password)
+      await signIn(trimmedEmail, password)
     } catch (e: any) {
       const msg = e?.response?.data?.error || e?.response?.data?.message || ''
       if (msg.toLowerCase().includes('email')) {

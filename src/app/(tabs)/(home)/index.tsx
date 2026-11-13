@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
 } from 'react-native'
@@ -9,6 +9,8 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated'
+import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 
 function getGreeting() {
   const h = new Date().getHours()
@@ -115,6 +117,31 @@ export default function HomeScreen() {
   const proteinPct = Math.round(proteinProgress * 100)
   const stepsPct = Math.round(stepsProgress * 100)
 
+  // Cat pose reacts to daily progress
+  const catPose = useMemo((): GymCatPose => {
+    if (workoutDone) return 'workout'
+    if (stepsProgress >= 1) return 'steps'
+    if (proteinProgress >= 1) return 'protein'
+    return 'default'
+  }, [workoutDone, stepsProgress, proteinProgress])
+
+  const catScale = useSharedValue(1)
+  const prevPose = useRef<GymCatPose>('default')
+
+  useEffect(() => {
+    if (prevPose.current !== catPose) {
+      prevPose.current = catPose
+      catScale.value = withSequence(
+        withSpring(1.25, { damping: 5, stiffness: 300 }),
+        withSpring(1, { damping: 10, stiffness: 200 }),
+      )
+    }
+  }, [catPose])
+
+  const catAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: catScale.value }],
+  }))
+
   const exerciseCount = useMemo(() => {
     const names = new Set(workouts.flatMap((w: any) => w.sets?.map((s: any) => s.exerciseName) ?? []))
     return names.size
@@ -133,8 +160,13 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.date}>{dateLabel}</Text>
-          <Text style={styles.greeting}>{greeting}</Text>
+          <View style={styles.headerText}>
+            <Text style={styles.date}>{dateLabel}</Text>
+            <Text style={styles.greeting}>{greeting}</Text>
+          </View>
+          <Animated.View style={catAnimStyle}>
+            <GymCat size={88} pose={catPose} />
+          </Animated.View>
         </View>
 
         <View style={styles.ringsCard}>
@@ -233,7 +265,8 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
-    header: { gap: 4 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    headerText: { gap: 4, flex: 1 },
     date: { fontSize: 13, color: c.textSecondary },
     greeting: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
     ringsCard: {

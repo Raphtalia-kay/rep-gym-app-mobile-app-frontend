@@ -1,10 +1,14 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Dumbbell, Beef, Footprints } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { useTheme, ThemeColors } from '@/context/theme'
+import Animated, {
+  useSharedValue, useAnimatedStyle,
+  withSpring, withTiming,
+} from 'react-native-reanimated'
+import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 
 async function markOnboardingSeen() {
   if (Platform.OS === 'web') {
@@ -14,26 +18,23 @@ async function markOnboardingSeen() {
   }
 }
 
-const SLIDES = [
+const SLIDES: { pose: GymCatPose; title: string; subtitle: string; body: string; btn: string }[] = [
   {
-    iconBg: '#1A2E0A',
-    icon: <Dumbbell size={36} color="#A3E635" />,
+    pose: 'workout',
     title: 'Log your workouts',
     subtitle: 'Track every set, rep, and weight',
     body: 'Add exercises manually or paste your notes — our AI parses them instantly.',
     btn: 'Next',
   },
   {
-    iconBg: '#2E2200',
-    icon: <Beef size={36} color="#FBBF24" />,
+    pose: 'protein',
     title: 'Track your protein',
     subtitle: 'Hit your daily target',
     body: 'Quick-add common amounts or log custom meals. See your progress in real time.',
     btn: 'Next',
   },
   {
-    iconBg: '#1E1E21',
-    icon: <Footprints size={36} color="#A1A1AA" />,
+    pose: 'steps',
     title: 'Count your steps',
     subtitle: 'Stay active every day',
     body: 'Automatic step tracking from your phone. See morning, afternoon, and evening breakdown.',
@@ -47,6 +48,40 @@ export default function OnboardingScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const slide = SLIDES[step]
+  const isFirstRender = useRef(true)
+
+  const slideOpacity = useSharedValue(1)
+  const slideX = useSharedValue(0)
+  const iconScale = useSharedValue(1)
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+
+    // Fade out current slide
+    slideOpacity.value = withTiming(0, { duration: 160 }, (finished) => {
+      'worklet'
+      if (finished) {
+        // Reset to entry position (slightly right), then spring to center
+        slideX.value = 60
+        iconScale.value = 0.65
+        slideOpacity.value = withTiming(1, { duration: 280 })
+        slideX.value = withSpring(0, { damping: 18, stiffness: 200 })
+        iconScale.value = withSpring(1, { damping: 8, stiffness: 250 })
+      }
+    })
+  }, [step])
+
+  const slideStyle = useAnimatedStyle(() => ({
+    opacity: slideOpacity.value,
+    transform: [{ translateX: slideX.value }],
+  }))
+
+  const iconAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: iconScale.value }],
+  }))
 
   async function advance() {
     if (step < SLIDES.length - 1) {
@@ -65,16 +100,20 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.spacer} />
-      <View style={[styles.iconCircle, { backgroundColor: slide.iconBg }]}>
-        {slide.icon}
-      </View>
-      <View style={{ height: 28 }} />
-      <View style={styles.textGroup}>
-        <Text style={styles.title}>{slide.title}</Text>
-        <Text style={styles.subtitle}>{slide.subtitle}</Text>
-      </View>
-      <View style={{ height: 16 }} />
-      <Text style={styles.body}>{slide.body}</Text>
+
+      <Animated.View style={[{ alignItems: 'center', width: '100%' }, slideStyle]}>
+        <Animated.View style={iconAnimStyle}>
+          <GymCat size={150} pose={slide.pose} />
+        </Animated.View>
+        <View style={{ height: 20 }} />
+        <View style={styles.textGroup}>
+          <Text style={styles.title}>{slide.title}</Text>
+          <Text style={styles.subtitle}>{slide.subtitle}</Text>
+        </View>
+        <View style={{ height: 16 }} />
+        <Text style={styles.body}>{slide.body}</Text>
+      </Animated.View>
+
       <View style={styles.spacer} />
 
       {/* Dots */}

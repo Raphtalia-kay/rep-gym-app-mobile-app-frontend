@@ -29,7 +29,7 @@ function Dots({ active }: { active: number }) {
 
 export default function SplashScreen() {
   const router = useRouter()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const charOpacity = useSharedValue(0)
@@ -72,7 +72,7 @@ export default function SplashScreen() {
 
       <View style={styles.heroSection}>
         <Animated.View style={charStyle}>
-          <GymCat size={140} />
+          <GymCat size={140} isDark={isDark} />
         </Animated.View>
         <Animated.View style={[{ alignItems: 'center', gap: 10 }, textStyle]}>
           <Text style={styles.rep}>REP</Text>

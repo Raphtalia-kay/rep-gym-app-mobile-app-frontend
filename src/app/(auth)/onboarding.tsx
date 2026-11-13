@@ -45,7 +45,7 @@ const SLIDES: { pose: GymCatPose; title: string; subtitle: string; body: string;
 export default function OnboardingScreen() {
   const [step, setStep] = useState(0)
   const router = useRouter()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const slide = SLIDES[step]
   const isFirstRender = useRef(true)
@@ -103,7 +103,7 @@ export default function OnboardingScreen() {
 
       <Animated.View style={[{ alignItems: 'center', width: '100%' }, slideStyle]}>
         <Animated.View style={iconAnimStyle}>
-          <GymCat size={150} pose={slide.pose} />
+          <GymCat size={150} pose={slide.pose} isDark={isDark} />
         </Animated.View>
         <View style={{ height: 20 }} />
         <View style={styles.textGroup}>

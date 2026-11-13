@@ -165,7 +165,7 @@ export default function HomeScreen() {
             <Text style={styles.greeting}>{greeting}</Text>
           </View>
           <Animated.View style={catAnimStyle}>
-            <GymCat size={88} pose={catPose} />
+            <GymCat size={88} pose={catPose} isDark={isDark} />
           </Animated.View>
         </View>
 

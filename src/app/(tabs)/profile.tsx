@@ -2,18 +2,22 @@ import { useState, useCallback, useEffect } from 'react'
 import { useFocusEffect } from 'expo-router'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Alert, ActivityIndicator, RefreshControl,
+  Alert, ActivityIndicator, RefreshControl, Modal, Pressable, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   Flame, ChevronRight, Sun, LogOut,
-  Target, Dumbbell, Download,
+  Target, Dumbbell, Download, Check, Pencil,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
+import * as SecureStore from 'expo-secure-store'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import { api } from '@/lib/api'
-import CatAvatar from '@/components/CatAvatar'
+import CatAvatar, { VARIANT_COUNT } from '@/components/CatAvatar'
+import Animated, {
+  useSharedValue, useAnimatedStyle, withSpring, withTiming,
+} from 'react-native-reanimated'
 
 type ProfileData = {
   targets?: { proteinGoal: number; stepsGoal: number }
@@ -75,6 +79,67 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [joinLabel, setJoinLabel] = useState('')
+  const [avatarVariant, setAvatarVariant] = useState<number | undefined>(undefined)
+  const [pickerVisible, setPickerVisible] = useState(false)
+  const [pendingVariant, setPendingVariant] = useState<number | undefined>(undefined)
+  const sheetY = useSharedValue(400)
+  const backdropOpacity = useSharedValue(0)
+
+  const avatarKey = `avatar_variant_${user?.id ?? 'guest'}`
+
+  useEffect(() => {
+    async function loadVariant() {
+      try {
+        const saved = Platform.OS === 'web'
+          ? localStorage.getItem(avatarKey)
+          : await SecureStore.getItemAsync(avatarKey)
+        if (saved !== null && saved !== undefined) setAvatarVariant(Number(saved))
+      } catch {}
+    }
+    loadVariant()
+  }, [avatarKey])
+
+  function openPicker() {
+    setPendingVariant(avatarVariant)
+    setPickerVisible(true)
+    sheetY.value = 400
+    backdropOpacity.value = 0
+    sheetY.value = withSpring(0, { damping: 20, stiffness: 220 })
+    backdropOpacity.value = withTiming(1, { duration: 250 })
+  }
+
+  function closePicker() {
+    sheetY.value = withSpring(400, { damping: 20, stiffness: 220 })
+    backdropOpacity.value = withTiming(0, { duration: 200 }, (done) => {
+      'worklet'
+      if (done) {
+        // hide modal after animation — handled via onRequestClose
+      }
+    })
+    setTimeout(() => setPickerVisible(false), 240)
+  }
+
+  async function confirmVariant() {
+    if (pendingVariant !== undefined) {
+      setAvatarVariant(pendingVariant)
+      try {
+        if (Platform.OS === 'web') {
+          localStorage.setItem(avatarKey, String(pendingVariant))
+        } else {
+          await SecureStore.setItemAsync(avatarKey, String(pendingVariant))
+        }
+      } catch {}
+    }
+    closePicker()
+  }
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: sheetY.value }],
+  }))
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value,
+  }))
 
   const load = useCallback(async () => {
     try {
@@ -125,10 +190,55 @@ export default function ProfileScreen() {
         <Text style={styles.title}>Profile</Text>
 
         <View style={styles.profileHeader}>
-          <CatAvatar seed={user?.id ?? user?.name ?? ''} size={72} />
+          <TouchableOpacity onPress={openPicker} activeOpacity={0.8} style={{ position: 'relative' }}>
+            <CatAvatar seed={user?.id ?? user?.name ?? ''} size={72} variantIndex={avatarVariant} />
+            <View style={styles.editBadge}>
+              <Pencil size={10} color="#fff" strokeWidth={2.5} />
+            </View>
+          </TouchableOpacity>
           <Text style={styles.name}>{user?.name ?? '—'}</Text>
           {!!joinLabel && <Text style={styles.joinedTxt}>{joinLabel}</Text>}
         </View>
+
+        {/* Avatar picker modal */}
+        <Modal
+          visible={pickerVisible}
+          transparent
+          animationType="none"
+          onRequestClose={closePicker}
+          statusBarTranslucent
+        >
+          <Animated.View style={[{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }, backdropStyle]}>
+            <Pressable style={{ flex: 1 }} onPress={closePicker} />
+            <Animated.View style={[pickerSheet.sheet, sheetStyle]}>
+              <View style={pickerSheet.handle} />
+              <Text style={pickerSheet.title}>Choose your avatar</Text>
+              <View style={pickerSheet.grid}>
+                {Array.from({ length: VARIANT_COUNT }).map((_, i) => {
+                  const selected = pendingVariant !== undefined ? pendingVariant === i : false
+                  return (
+                    <TouchableOpacity
+                      key={i}
+                      onPress={() => setPendingVariant(i)}
+                      activeOpacity={0.75}
+                      style={[pickerSheet.cell, selected && pickerSheet.cellSelected]}
+                    >
+                      <CatAvatar seed="" variantIndex={i} size={68} />
+                      {selected && (
+                        <View style={pickerSheet.checkBadge}>
+                          <Check size={10} color="#000" strokeWidth={3} />
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+              <TouchableOpacity style={pickerSheet.doneBtn} onPress={confirmVariant} activeOpacity={0.9}>
+                <Text style={pickerSheet.doneTxt}>Done</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          </Animated.View>
+        </Modal>
 
         {loading ? (
           <ActivityIndicator color={colors.textSecondary} style={{ paddingVertical: 24 }} />
@@ -231,6 +341,13 @@ function makeStyles(c: ThemeColors) {
     scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 120, gap: 14 },
     title: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
     profileHeader: { alignItems: 'center', gap: 6, paddingVertical: 4 },
+    editBadge: {
+      position: 'absolute', bottom: 0, right: 0,
+      width: 22, height: 22, borderRadius: 11,
+      backgroundColor: '#A3E635',
+      alignItems: 'center', justifyContent: 'center',
+      borderWidth: 2, borderColor: c.bg,
+    },
     name: { fontSize: 20, fontWeight: '700', color: c.textPrimary },
     joinedTxt: { fontSize: 12, color: c.textSecondary },
     streakCard: {
@@ -287,3 +404,47 @@ function makeStyles(c: ThemeColors) {
 
 const darkStyles = makeStyles(darkColors)
 const lightStyles = makeStyles(lightColors)
+
+const pickerSheet = StyleSheet.create({
+  sheet: {
+    backgroundColor: '#1C1C1E',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingBottom: 48,
+    paddingTop: 12,
+    alignItems: 'center',
+  },
+  handle: {
+    width: 36, height: 4, borderRadius: 2,
+    backgroundColor: '#3A3A3C', marginBottom: 20,
+  },
+  title: {
+    fontSize: 17, fontWeight: '600', color: '#FFFFFF',
+    marginBottom: 24,
+  },
+  grid: {
+    flexDirection: 'row', flexWrap: 'wrap',
+    justifyContent: 'center', gap: 16,
+    marginBottom: 28,
+  },
+  cell: {
+    borderRadius: 40, overflow: 'hidden',
+    borderWidth: 3, borderColor: 'transparent',
+    position: 'relative',
+  },
+  cellSelected: {
+    borderColor: '#A3E635',
+  },
+  checkBadge: {
+    position: 'absolute', bottom: 2, right: 2,
+    width: 20, height: 20, borderRadius: 10,
+    backgroundColor: '#A3E635',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  doneBtn: {
+    width: '100%', backgroundColor: '#FFFFFF',
+    borderRadius: 14, paddingVertical: 15, alignItems: 'center',
+  },
+  doneTxt: { fontSize: 16, fontWeight: '600', color: '#000000' },
+})

@@ -108,13 +108,16 @@ function Mouth({ expression }: { expression: Expression }) {
   return null
 }
 
+export const VARIANT_COUNT = VARIANTS.length
+
 type Props = {
   seed: string
   size?: number
+  variantIndex?: number
 }
 
-export default function CatAvatar({ seed, size = 64 }: Props) {
-  const variant = VARIANTS[getVariantIndex(seed)]
+export default function CatAvatar({ seed, size = 64, variantIndex }: Props) {
+  const variant = VARIANTS[variantIndex !== undefined ? variantIndex % VARIANTS.length : getVariantIndex(seed)]
 
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }}>

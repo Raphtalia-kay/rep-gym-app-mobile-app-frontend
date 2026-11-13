@@ -23,6 +23,7 @@ type AuthContextType = {
   resendOTP: (email: string) => Promise<void>
   signOut: () => Promise<void>
   forgotPassword: (email: string) => Promise<void>
+  resetPasswordWithOTP: (email: string, otp: string, password: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -103,14 +104,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function forgotPassword(email: string) {
-    await axios.post(`${BASE_URL}/api/auth/request-password-reset`, {
+    await axios.post(`${BASE_URL}/api/auth/email-otp/send-verification-otp`, {
       email,
-      redirectTo: 'https://rep_gym_app.rep-gym-app.workers.dev/reset-password',
+      type: 'forget-password',
+    }, H)
+  }
+
+  async function resetPasswordWithOTP(email: string, otp: string, password: string) {
+    await axios.post(`${BASE_URL}/api/auth/email-otp/reset-password`, {
+      email, otp, password,
     }, H)
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, verifyEmail, resendOTP, signOut, forgotPassword }}>
+    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, verifyEmail, resendOTP, signOut, forgotPassword, resetPasswordWithOTP }}>
       {children}
     </AuthContext.Provider>
   )

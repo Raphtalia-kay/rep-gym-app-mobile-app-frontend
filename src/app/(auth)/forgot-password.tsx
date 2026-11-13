@@ -32,7 +32,6 @@ export default function ForgotPasswordScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState(false)
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit() {
@@ -40,7 +39,7 @@ export default function ForgotPasswordScreen() {
     setLoading(true)
     try {
       await forgotPassword(email)
-      setSuccess(true)
+      router.push(`/(auth)/reset-password?email=${encodeURIComponent(email)}`)
     } catch (e: any) {
       setError(e?.response?.data?.error || 'Something went wrong')
     } finally {
@@ -65,39 +64,33 @@ export default function ForgotPasswordScreen() {
           <RepLogo />
           <Text style={styles.title}>Forgot password?</Text>
           <Text style={styles.subtitle}>
-            Enter your email and we'll send you a reset link
+            Enter your email and we'll send you a reset code
           </Text>
         </View>
 
-        {success ? (
-          <View style={styles.successBox}>
-            <Text style={styles.successText}>Check your email for the reset link.</Text>
+        <View style={styles.form}>
+          <View>
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={[styles.input, error ? styles.inputError : null]}
+              placeholder="you@example.com"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={email}
+              onChangeText={setEmail}
+            />
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </View>
-        ) : (
-          <View style={styles.form}>
-            <View>
-              <Text style={styles.label}>Email</Text>
-              <TextInput
-                style={[styles.input, error ? styles.inputError : null]}
-                placeholder="you@example.com"
-                placeholderTextColor={colors.textMuted}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                value={email}
-                onChangeText={setEmail}
-              />
-              {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            </View>
 
-            <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
-              {loading ? (
-                <ActivityIndicator color={colors.bg} />
-              ) : (
-                <Text style={styles.buttonText}>Send reset link</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        )}
+          <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
+            {loading ? (
+              <ActivityIndicator color={colors.bg} />
+            ) : (
+              <Text style={styles.buttonText}>Send reset code</Text>
+            )}
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>Remember your password? </Text>
@@ -131,11 +124,6 @@ function makeStyles(c: ThemeColors) {
     errorText: { color: c.error, fontSize: 13, marginTop: 4 },
     button: { backgroundColor: c.accent, borderRadius: 10, padding: 15, alignItems: 'center' },
     buttonText: { color: c.accentText, fontWeight: '700', fontSize: 15 },
-    successBox: {
-      backgroundColor: c.elevated, borderRadius: 10, padding: 16,
-      borderWidth: 1, borderColor: c.border,
-    },
-    successText: { color: c.accent, textAlign: 'center', fontSize: 15 },
     footer: { flexDirection: 'row', justifyContent: 'center' },
     footerText: { color: c.textSecondary, fontSize: 14 },
     footerLink: { color: c.accent, fontWeight: '600', fontSize: 14 },

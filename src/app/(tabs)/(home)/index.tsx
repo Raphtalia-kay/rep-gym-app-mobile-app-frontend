@@ -3,11 +3,9 @@ import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import Svg, { Circle } from 'react-native-svg'
 import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
-import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
@@ -32,48 +30,15 @@ function formatSteps(n: number) {
   return `${n}`
 }
 
-function ProgressRing({ progress, size, color, trackColor, children }: {
-  progress: number; size: number; color: string; trackColor: string; children: React.ReactNode
-}) {
-  const sw = 8
-  const r = (size - sw) / 2
-  const circ = 2 * Math.PI * r
-  const offset = circ - Math.min(1, Math.max(0, progress)) * circ
-  const filled = progress > 0
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', pointerEvents: 'none' } as any}>
-        <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          {filled && (
-            <Circle cx={size / 2} cy={size / 2} r={r - sw / 2} fill={color} opacity={0.1} />
-          )}
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={trackColor} strokeWidth={sw} fill="none" />
-          <Circle
-            cx={size / 2} cy={size / 2} r={r}
-            stroke={color} strokeWidth={sw} fill="none"
-            strokeDasharray={`${circ} ${circ}`}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          />
-        </Svg>
-      </View>
-      {children}
-    </View>
-  )
-}
-
 function ProgressBar({ progress, color, trackColor }: { progress: number; color: string; trackColor: string }) {
   return (
-    <View style={{ height: 6, backgroundColor: trackColor, borderRadius: 3, width: '100%', overflow: 'hidden' }}>
-      <View style={{ height: 6, borderRadius: 3, width: `${Math.min(100, progress * 100)}%` as any, backgroundColor: color }} />
+    <View style={{ height: 5, backgroundColor: trackColor, borderRadius: 3, width: '100%', overflow: 'hidden' }}>
+      <View style={{ height: 5, borderRadius: 3, width: `${Math.min(100, progress * 100)}%` as any, backgroundColor: color }} />
     </View>
   )
 }
 
 export default function HomeScreen() {
-  const { user } = useAuth()
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
@@ -121,12 +86,7 @@ export default function HomeScreen() {
   const stepsProgress = steps.count / targets.stepsGoal
   const caloriesProgress = calories.total / targets.caloriesGoal
   const waterProgress = water.total / targets.waterGoal
-  const proteinPct = Math.round(proteinProgress * 100)
-  const stepsPct = Math.round(stepsProgress * 100)
-  const caloriesPct = Math.round(caloriesProgress * 100)
-  const waterPct = Math.round(waterProgress * 100)
 
-  // Cat pose reacts to daily progress
   const catPose = useMemo((): GymCatPose => {
     if (workoutDone) return 'workout'
     if (stepsProgress >= 1) return 'steps'
@@ -168,132 +128,145 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
+        {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.date}>{dateLabel}</Text>
             <Text style={styles.greeting}>{greeting}</Text>
           </View>
           <Animated.View style={catAnimStyle}>
-            <GymCat size={88} pose={catPose} isDark={isDark} />
+            <GymCat size={80} pose={catPose} isDark={isDark} />
           </Animated.View>
         </View>
 
-        <View style={styles.ringsCard}>
-          <TouchableOpacity style={styles.ringItem} onPress={() => router.push('/(tabs)/(home)/workout')} activeOpacity={0.7}>
-            <ProgressRing progress={workoutDone ? 1 : 0} size={72} color={colors.accent} trackColor={colors.border}>
-              {workoutDone
-                ? <View style={styles.checkBadge}><Check size={14} color="#000" strokeWidth={3} /></View>
-                : <Dumbbell size={20} color={colors.textMuted} />
-              }
-            </ProgressRing>
-            <Text style={styles.ringLabel}>Workout</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.ringItem} onPress={() => router.navigate('/(tabs)/protein')} activeOpacity={0.7}>
-            <ProgressRing progress={proteinProgress} size={72} color={colors.warning} trackColor={colors.border}>
-              <Text style={styles.ringValue}>{protein.total}g</Text>
-            </ProgressRing>
-            <Text style={styles.ringLabel}>Protein</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.ringItem} onPress={() => router.navigate('/(tabs)/steps')} activeOpacity={0.7}>
-            <ProgressRing progress={stepsProgress} size={72} color={colors.neutral} trackColor={colors.border}>
-              <Text style={styles.ringValue}>{formatSteps(steps.count)}</Text>
-            </ProgressRing>
-            <Text style={styles.ringLabel}>Steps</Text>
-          </TouchableOpacity>
-        </View>
-
+        {/* ── ACTIVITY ── */}
+        <Text style={styles.sectionLabel}>ACTIVITY</Text>
         <View style={styles.card}>
-          <View style={[styles.statRow, { paddingVertical: 14 }]}>
-            <View style={styles.statLeft}>
-              <Dumbbell size={18} color={colors.accent} />
+          {/* Workout row */}
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => router.push('/(tabs)/(home)/workout')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconBox, { backgroundColor: colors.accentBg }]}>
+                <Dumbbell size={16} color={colors.accent} />
+              </View>
               <View>
-                <Text style={styles.statTitle}>Workout</Text>
-                <Text style={styles.statSub}>
-                  {workoutDone ? `${exerciseCount} exercises · ${totalSets} sets` : 'No workout today'}
+                <Text style={styles.rowTitle}>Workout</Text>
+                <Text style={styles.rowSub}>
+                  {workoutDone ? `${exerciseCount} exercises · ${totalSets} sets` : 'Tap to log workout'}
                 </Text>
               </View>
             </View>
-            {workoutDone && (
-              <View style={styles.checkBadge}>
-                <Check size={12} color="#000" strokeWidth={3} />
-              </View>
-            )}
-          </View>
+            {workoutDone
+              ? <View style={styles.checkBadge}><Check size={12} color="#000" strokeWidth={3} /></View>
+              : <Plus size={18} color={colors.textMuted} />
+            }
+          </TouchableOpacity>
 
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/protein')}>
-            <View style={styles.statRow}>
-              <View style={styles.statLeft}>
-                <Beef size={18} color={colors.warning} />
+          {/* Steps row */}
+          <TouchableOpacity
+            style={styles.rowWithBar}
+            onPress={() => router.navigate('/(tabs)/steps')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowTop}>
+              <View style={styles.rowLeft}>
+                <View style={[styles.iconBox, { backgroundColor: colors.elevated }]}>
+                  <Footprints size={16} color={colors.neutral} />
+                </View>
                 <View>
-                  <Text style={styles.statTitle}>Protein</Text>
-                  <Text style={styles.statSub}>{protein.total} of {targets.proteinGoal}g</Text>
+                  <Text style={styles.rowTitle}>Steps</Text>
+                  <Text style={styles.rowSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: colors.warning }]}>{proteinPct}%</Text>
+              <Text style={[styles.pct, { color: colors.neutral }]}>{Math.round(stepsProgress * 100)}%</Text>
+            </View>
+            <ProgressBar progress={stepsProgress} color={colors.neutral} trackColor={colors.border} />
+          </TouchableOpacity>
+        </View>
+
+        {/* ── NUTRITION ── */}
+        <Text style={styles.sectionLabel}>NUTRITION</Text>
+        <View style={styles.card}>
+          {/* Protein */}
+          <TouchableOpacity
+            style={styles.rowWithBar}
+            onPress={() => router.navigate('/(tabs)/protein')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowTop}>
+              <View style={styles.rowLeft}>
+                <View style={[styles.iconBox, { backgroundColor: colors.warningBg }]}>
+                  <Beef size={16} color={colors.warning} />
+                </View>
+                <View>
+                  <Text style={styles.rowTitle}>Protein</Text>
+                  <Text style={styles.rowSub}>{protein.total}g of {targets.proteinGoal}g</Text>
+                </View>
+              </View>
+              <Text style={[styles.pct, { color: colors.warning }]}>{Math.round(proteinProgress * 100)}%</Text>
             </View>
             <ProgressBar progress={proteinProgress} color={colors.warning} trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/steps')}>
-            <View style={styles.statRow}>
-              <View style={styles.statLeft}>
-                <Footprints size={18} color={colors.neutral} />
+          {/* Calories */}
+          <TouchableOpacity
+            style={styles.rowWithBar}
+            onPress={() => router.navigate('/(tabs)/calories')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowTop}>
+              <View style={styles.rowLeft}>
+                <View style={[styles.iconBox, { backgroundColor: '#431407' }]}>
+                  <Flame size={16} color="#F97316" />
+                </View>
                 <View>
-                  <Text style={styles.statTitle}>Steps</Text>
-                  <Text style={styles.statSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
+                  <Text style={styles.rowTitle}>Calories</Text>
+                  <Text style={styles.rowSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: colors.textSecondary }]}>{stepsPct}%</Text>
-            </View>
-            <ProgressBar progress={stepsProgress} color={colors.neutral} trackColor={colors.border} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Calories + Water card */}
-        <View style={styles.card}>
-          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/calories')}>
-            <View style={styles.statRow}>
-              <View style={styles.statLeft}>
-                <Flame size={18} color="#F97316" />
-                <View>
-                  <Text style={styles.statTitle}>Calories</Text>
-                  <Text style={styles.statSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
-                </View>
-              </View>
-              <Text style={[styles.pct, { color: '#F97316' }]}>{caloriesPct}%</Text>
+              <Text style={[styles.pct, { color: '#F97316' }]}>{Math.round(caloriesProgress * 100)}%</Text>
             </View>
             <ProgressBar progress={caloriesProgress} color="#F97316" trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/water')}>
-            <View style={styles.statRow}>
-              <View style={styles.statLeft}>
-                <Droplets size={18} color="#60A5FA" />
+          {/* Water */}
+          <TouchableOpacity
+            style={styles.rowWithBar}
+            onPress={() => router.navigate('/(tabs)/water')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowTop}>
+              <View style={styles.rowLeft}>
+                <View style={[styles.iconBox, { backgroundColor: '#172554' }]}>
+                  <Droplets size={16} color="#60A5FA" />
+                </View>
                 <View>
-                  <Text style={styles.statTitle}>Water</Text>
-                  <Text style={styles.statSub}>{water.total} of {targets.waterGoal} ml</Text>
+                  <Text style={styles.rowTitle}>Water</Text>
+                  <Text style={styles.rowSub}>{water.total} of {targets.waterGoal} ml</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#60A5FA' }]}>{waterPct}%</Text>
+              <Text style={[styles.pct, { color: '#60A5FA' }]}>{Math.round(waterProgress * 100)}%</Text>
             </View>
             <ProgressBar progress={waterProgress} color="#60A5FA" trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
+        {/* Quick actions */}
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => router.push('/(tabs)/(home)/workout')}>
+          <TouchableOpacity style={styles.actionBtn} onPress={() => router.push('/(tabs)/(home)/workout')} activeOpacity={0.8}>
             <Plus size={16} color={colors.textPrimary} />
             <Text style={styles.actionText}>Log workout</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => router.navigate('/(tabs)/protein?quick=1')}>
+          <TouchableOpacity style={styles.actionBtn} onPress={() => router.navigate('/(tabs)/protein?quick=1')} activeOpacity={0.8}>
             <Plus size={16} color={colors.textPrimary} />
             <Text style={styles.actionText}>Quick +30g</Text>
           </TouchableOpacity>
@@ -306,61 +279,46 @@ export default function HomeScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 12 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
     headerText: { gap: 4, flex: 1 },
     date: { fontSize: 13, color: c.textSecondary },
-    greeting: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
-    ringsCard: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+    greeting: { fontSize: 26, fontWeight: '700', color: c.textPrimary },
+    sectionLabel: {
+      fontSize: 11, fontWeight: '700', color: c.textMuted,
+      letterSpacing: 1.2, marginTop: 8, marginBottom: 4,
+    },
+    card: {
       backgroundColor: c.surface,
       borderRadius: 16,
       borderWidth: 1,
       borderColor: c.border,
-      padding: 20,
+      overflow: 'hidden',
     },
-    ringItem: { alignItems: 'center', gap: 8, flex: 1 },
-    ringLabel: { fontSize: 12, color: c.textSecondary },
-    ringValue: { fontSize: 16, fontWeight: '700', color: c.textPrimary },
+    row: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: 16, paddingVertical: 14,
+    },
+    rowWithBar: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
+    rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    iconBox: {
+      width: 36, height: 36, borderRadius: 10,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    rowTitle: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    rowSub: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
+    pct: { fontSize: 13, fontWeight: '700' },
     checkBadge: {
-      backgroundColor: c.accent,
-      borderRadius: 11,
-      width: 22,
-      height: 22,
-      alignItems: 'center',
-      justifyContent: 'center',
+      backgroundColor: c.accent, borderRadius: 11,
+      width: 24, height: 24, alignItems: 'center', justifyContent: 'center',
     },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 16,
-    },
-    statRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    statRowCol: { paddingVertical: 14, gap: 10 },
-    statLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    statTitle: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
-    statSub: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
-    pct: { fontSize: 14, fontWeight: '600' },
-    divider: { height: 1, backgroundColor: c.border },
-    actions: { flexDirection: 'row', gap: 12 },
+    divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
+    actions: { flexDirection: 'row', gap: 12, marginTop: 4 },
     actionBtn: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-      backgroundColor: c.surface,
-      borderRadius: 10,
-      padding: 13,
-      borderWidth: 1,
-      borderColor: c.border,
+      flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      gap: 6, backgroundColor: c.surface, borderRadius: 12,
+      padding: 14, borderWidth: 1, borderColor: c.border,
     },
     actionText: { color: c.textPrimary, fontWeight: '500', fontSize: 13 },
   })

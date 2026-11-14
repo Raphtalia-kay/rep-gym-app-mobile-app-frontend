@@ -6,7 +6,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter, useFocusEffect } from 'expo-router'
-import { Plus, ChevronLeft, CalendarDays, Trash2, Check, X, LayoutTemplate } from 'lucide-react-native'
+import { Plus, ChevronLeft, CalendarDays, Trash2, Check, X, LayoutTemplate, Trophy } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { WORKOUT_TEMPLATES, templateSelection } from '@/data/templates'
@@ -238,8 +238,35 @@ export default function WorkoutScreen() {
   const [saved, setSaved] = useState(false)
   const [longPressIdx, setLongPressIdx] = useState<number | null>(null)
   const [sheetVisible, setSheetVisible] = useState(false)
+  const [prMap, setPrMap] = useState<Record<string, number>>({})
+  const [prBanner, setPrBanner] = useState<string[]>([])
+  const prBannerY = useRef(new Animated.Value(120)).current
 
   useEffect(() => { setDateLabel(formatDate(date)) }, [date])
+
+  // Build historical PR map (best weight per exercise, excluding today)
+  useEffect(() => {
+    api.get('/api/workouts').then(res => {
+      const map: Record<string, number> = {}
+      for (const w of res.data as Workout[]) {
+        if (w.date === today) continue
+        for (const s of w.sets) {
+          const key = s.exerciseName.trim().toLowerCase()
+          if (s.weight > 0 && (map[key] === undefined || s.weight > map[key])) {
+            map[key] = s.weight
+          }
+        }
+      }
+      setPrMap(map)
+    }).catch(() => {})
+  }, [today])
+
+  function isPR(exerciseName: string, weight: number) {
+    if (weight <= 0) return false
+    const key = exerciseName.trim().toLowerCase()
+    const prev = prMap[key]
+    return prev === undefined || weight > prev
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -315,6 +342,19 @@ export default function WorkoutScreen() {
       }
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
+      // Detect new PRs
+      const prNames = [...new Set(
+        rows.filter(r => isPR(r.exerciseName, r.weight)).map(r => r.exerciseName)
+      )]
+      if (prNames.length > 0) {
+        setPrBanner(prNames)
+        Animated.spring(prBannerY, { toValue: 0, useNativeDriver: true, bounciness: 5 }).start()
+        setTimeout(() => {
+          Animated.timing(prBannerY, { toValue: 120, duration: 280, useNativeDriver: true }).start(
+            () => setPrBanner([])
+          )
+        }, 3500)
+      }
     } catch (e: any) {
       Alert.alert('Error', e?.response?.data?.error ?? 'Failed to save workout')
     }
@@ -405,7 +445,15 @@ export default function WorkoutScreen() {
                       onLongPress={() => setLongPressIdx(longPressIdx === idx ? null : idx)}
                       style={[styles.tableRow, longPressIdx === idx && styles.tableRowActive]}
                     >
-                      <Text style={[styles.exTxt, { flex: 1 }]} numberOfLines={1}>{row.exerciseName}</Text>
+                      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={styles.exTxt} numberOfLines={1}>{row.exerciseName}</Text>
+                        {isPR(row.exerciseName, row.weight) && (
+                          <View style={styles.prChip}>
+                            <Trophy size={9} color="#FBBF24" />
+                            <Text style={styles.prChipTxt}>PR</Text>
+                          </View>
+                        )}
+                      </View>
                       <Text style={[styles.setNum, styles.setCol]}>{getSetNumber(rows, idx)}</Text>
                       <Text style={[styles.repsTxt, styles.repsCol]}>{row.reps}</Text>
                       <Text style={[styles.weightTxt, styles.weightCol]}>
@@ -459,6 +507,19 @@ export default function WorkoutScreen() {
         onAdd={handleAdd}
         colors={colors}
       />
+
+      {/* PR celebration banner */}
+      {prBanner.length > 0 && (
+        <Animated.View style={[styles.prBanner, { transform: [{ translateY: prBannerY }] }]}>
+          <View style={styles.prBannerIcon}>
+            <Trophy size={20} color="#FBBF24" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.prBannerTitle}>New personal record{prBanner.length > 1 ? 's' : ''}!</Text>
+            <Text style={styles.prBannerSub} numberOfLines={1}>{prBanner.join(' · ')}</Text>
+          </View>
+        </Animated.View>
+      )}
     </SafeAreaView>
   )
 }
@@ -521,6 +582,24 @@ function makeStyles(c: ThemeColors) {
       gap: 5, paddingVertical: 16,
     },
     addRowTxt: { fontSize: 13, color: c.textMuted, fontWeight: '500' },
+    prChip: {
+      flexDirection: 'row', alignItems: 'center', gap: 3,
+      backgroundColor: '#854D0E44', borderRadius: 4,
+      paddingHorizontal: 5, paddingVertical: 2,
+    },
+    prChipTxt: { fontSize: 9, fontWeight: '800', color: '#FBBF24', letterSpacing: 0.3 },
+    prBanner: {
+      position: 'absolute', bottom: 100, left: 20, right: 20,
+      flexDirection: 'row', alignItems: 'center', gap: 12,
+      backgroundColor: '#1C1917', borderRadius: 16,
+      padding: 16, borderWidth: 1, borderColor: '#854D0E',
+    },
+    prBannerIcon: {
+      width: 40, height: 40, borderRadius: 10,
+      backgroundColor: '#854D0E44', alignItems: 'center', justifyContent: 'center',
+    },
+    prBannerTitle: { fontSize: 14, fontWeight: '700', color: '#FBBF24' },
+    prBannerSub: { fontSize: 12, color: '#D97706', marginTop: 2 },
     footer: {
       paddingHorizontal: 20,
       paddingBottom: Platform.OS === 'ios' ? 32 : 20,

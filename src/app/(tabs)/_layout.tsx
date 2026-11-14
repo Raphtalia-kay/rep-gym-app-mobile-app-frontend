@@ -36,7 +36,6 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <User color={color} size={20} />,
         }}
       />
-      <Tabs.Screen name="workout-log" />
       <Tabs.Screen name="history" />
       <Tabs.Screen name="protein" />
       <Tabs.Screen name="steps" />

@@ -121,7 +121,7 @@ export default function TemplatesScreen() {
     setPreview(null)
     setTimeout(() => {
       templateSelection.pending = id
-      router.navigate('/(tabs)/workout-log')
+      router.navigate('/(tabs)/workout')
     }, 150)
   }
 

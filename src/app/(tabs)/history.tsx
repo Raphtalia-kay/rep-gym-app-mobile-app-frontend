@@ -102,7 +102,7 @@ export default function HistoryScreen() {
           <View style={styles.empty}>
             <ClipboardList size={40} color={colors.border} />
             <Text style={styles.emptyTxt}>No workouts yet</Text>
-            <Text style={styles.emptyHint}>Log your first workout to see it here</Text>
+            <Text style={styles.emptyHint}>Add your first workout to see it here</Text>
           </View>
         ) : (
           <View style={styles.card}>

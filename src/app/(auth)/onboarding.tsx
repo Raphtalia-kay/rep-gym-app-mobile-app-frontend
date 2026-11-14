@@ -12,7 +12,7 @@ import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 const SLIDES: { pose: GymCatPose; title: string; subtitle: string; body: string; btn: string }[] = [
   {
     pose: 'workout',
-    title: 'Log your workouts',
+    title: 'Track your workouts',
     subtitle: 'Track every set, rep, and weight',
     body: 'Add exercises manually or paste your notes — our AI parses them instantly.',
     btn: 'Next',

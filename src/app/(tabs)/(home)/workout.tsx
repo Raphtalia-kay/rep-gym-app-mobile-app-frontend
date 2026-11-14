@@ -386,7 +386,7 @@ export default function WorkoutScreen() {
         <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} hitSlop={8}>
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Log Workout</Text>
+        <Text style={styles.title}>Workout</Text>
         {existingWorkout ? (
           <TouchableOpacity onPress={deleteWorkout} hitSlop={8}>
             <Trash2 size={18} color={colors.error} />

@@ -5,7 +5,7 @@ import {
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus, Beef, Trash2, X, Check, Zap, ChevronLeft } from 'lucide-react-native'
+import { Plus, Beef, Trash2, X, Check, ChevronLeft } from 'lucide-react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -287,23 +287,17 @@ export default function ProteinScreen() {
           )}
         </View>
 
-        <View style={styles.actions}>
-          <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
-            <Plus size={16} color={colors.btnPrimaryText} />
-            <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Log meal</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => { setSheetInitial({ mealName: 'Quick meal', grams: '30' }); setSheetVisible(true) }} activeOpacity={0.8}>
-            <Zap size={16} color={colors.warning} />
-            <Text style={styles.actionTxt}>Quick +30g</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
+          <Plus size={16} color={colors.btnPrimaryText} />
+          <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Add meal</Text>
+        </TouchableOpacity>
 
         {loading ? (
           <ActivityIndicator color={colors.warning} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTxt}>No meals logged today</Text>
-            <Text style={styles.emptyHint}>Tap "Log meal" to add your first entry</Text>
+            <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>
           </View>
         ) : (
           <View style={styles.list}>
@@ -374,7 +368,6 @@ function makeStyles(c: ThemeColors) {
     barFill: { height: 6, borderRadius: 3 },
     goalReached: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     goalReachedTxt: { fontSize: 13, color: c.accent, fontWeight: '500' },
-    actions: { flexDirection: 'row', gap: 12 },
     actionBtn: {
       flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
       gap: 6, backgroundColor: c.surface, borderRadius: 10,

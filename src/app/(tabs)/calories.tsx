@@ -7,6 +7,7 @@ import {
 
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, X, ChevronLeft, Zap, Settings2 } from 'lucide-react-native'
+import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -17,11 +18,11 @@ type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 type Entry = { id: string; mealName: string; calories: number; mealType: MealType | null }
 type CalData = { date: string; entries: Entry[]; total: number }
 
-const MEAL_TYPES: { key: MealType; label: string; emoji: string }[] = [
-  { key: 'breakfast', label: 'Breakfast', emoji: '🌅' },
-  { key: 'lunch',     label: 'Lunch',     emoji: '☀️' },
-  { key: 'dinner',    label: 'Dinner',    emoji: '🌙' },
-  { key: 'snack',     label: 'Snack',     emoji: '🍎' },
+const MEAL_TYPES: { key: MealType; label: string; pose: GymCatPose }[] = [
+  { key: 'breakfast', label: 'Breakfast', pose: 'default'  },
+  { key: 'lunch',     label: 'Lunch',     pose: 'protein'  },
+  { key: 'dinner',    label: 'Dinner',    pose: 'workout'  },
+  { key: 'snack',     label: 'Snack',     pose: 'steps'    },
 ]
 
 function getToday() { return new Date().toISOString().split('T')[0] }
@@ -137,25 +138,25 @@ function AddEntrySheet({ visible, onClose, onAdd, colors }: {
 
         {/* Header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Log meal</Text>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Add meal</Text>
           <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
         </View>
 
         {/* Meal type pills */}
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
-          {MEAL_TYPES.map(({ key, label, emoji }) => (
+          {MEAL_TYPES.map(({ key, label, pose }) => (
             <TouchableOpacity
               key={key}
               onPress={() => setMealType(key)}
               style={{
-                flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10,
+                flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12,
                 borderWidth: 1.5,
                 borderColor: mealType === key ? CAL_COLOR : colors.border,
                 backgroundColor: mealType === key ? '#431407' : colors.elevated,
               }}
               activeOpacity={0.7}
             >
-              <Text style={{ fontSize: 14 }}>{emoji}</Text>
+              <GymCat size={44} pose={pose} isDark={true} />
               <Text style={{ fontSize: 10, fontWeight: '600', color: mealType === key ? CAL_COLOR : colors.textMuted, marginTop: 2 }}>{label}</Text>
             </TouchableOpacity>
           ))}
@@ -283,7 +284,7 @@ export default function CaloriesScreen() {
     return order.filter(k => groups[k]?.length > 0).map(k => ({
       key: k,
       label: MEAL_TYPES.find(m => m.key === k)?.label ?? 'Other',
-      emoji: MEAL_TYPES.find(m => m.key === k)?.emoji ?? '🍽️',
+      pose: (MEAL_TYPES.find(m => m.key === k)?.pose ?? 'default') as GymCatPose,
       entries: groups[k],
       subtotal: groups[k].reduce((s, e) => s + e.calories, 0),
     }))
@@ -332,7 +333,7 @@ export default function CaloriesScreen() {
           activeOpacity={0.85}
         >
           <Plus size={18} color="#fff" />
-          <Text style={styles.addBtnTxt}>Log meal</Text>
+          <Text style={styles.addBtnTxt}>Add meal</Text>
         </TouchableOpacity>
 
         {/* Grouped entries */}
@@ -341,14 +342,17 @@ export default function CaloriesScreen() {
         ) : grouped.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTxt}>No meals logged today</Text>
-            <Text style={styles.emptyHint}>Tap "Log meal" to add your first entry</Text>
+            <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>
           </View>
         ) : (
           grouped.map(group => (
             <View key={group.key}>
               {/* Section header */}
               <View style={styles.groupHeader}>
-                <Text style={styles.groupLabel}>{group.emoji}  {group.label}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <GymCat size={24} pose={group.pose} isDark={true} />
+                  <Text style={styles.groupLabel}>{group.label}</Text>
+                </View>
                 <Text style={[styles.groupSubtotal, { color: CAL_COLOR }]}>{group.subtotal} kcal</Text>
               </View>
               <View style={styles.list}>

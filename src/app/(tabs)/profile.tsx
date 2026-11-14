@@ -7,7 +7,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   Flame, ChevronRight, Sun, LogOut,
-  Target, Dumbbell, Download, Check, Pencil,
+  Target, Dumbbell, Settings2, Check, Pencil,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
@@ -298,7 +298,7 @@ export default function ProfileScreen() {
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
-                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/settings')}>
+                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/my-exercises')}>
                   <Dumbbell size={16} color="#FBBF24" />
                   <Text style={[styles.settingsRowTxt, { color: '#FBBF24' }]}>My exercises</Text>
                   <View style={styles.spacer} />
@@ -306,8 +306,8 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/settings')}>
-                  <Download size={16} color="#F97316" />
-                  <Text style={[styles.settingsRowTxt, { color: '#F97316' }]}>Export data</Text>
+                  <Settings2 size={16} color="#60A5FA" />
+                  <Text style={[styles.settingsRowTxt, { color: '#60A5FA' }]}>Settings</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>

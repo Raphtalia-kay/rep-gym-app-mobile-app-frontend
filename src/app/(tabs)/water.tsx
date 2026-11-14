@@ -9,6 +9,7 @@ import { Droplets, Trash2, X, ChevronLeft, Plus, Settings2 } from 'lucide-react-
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import WaterCat from '@/components/WaterCat'
 
 const WATER_COLOR = '#60A5FA'
 
@@ -234,27 +235,31 @@ export default function WaterScreen() {
           <Text style={styles.title}>Water</Text>
         </View>
 
-        {/* Progress card */}
-        <View style={styles.progressCard}>
-          <View style={styles.progressTop}>
-            <View style={styles.progressLeft}>
-              <Droplets size={18} color={WATER_COLOR} />
-              <Text style={styles.progressLabel}>Today's intake</Text>
-            </View>
-            <Text style={[styles.progressPct, { color: pct >= 100 ? colors.accent : WATER_COLOR }]}>{pct}%</Text>
-          </View>
-          <View style={styles.progressNumbers}>
+        {/* Cat hero */}
+        <View style={styles.catHero}>
+          <WaterCat size={180} fillProgress={progress} />
+          <View style={styles.statsRow}>
             <Text style={styles.totalVal}>{data.total}</Text>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/edit-targets')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <TouchableOpacity
+              onPress={() => router.push('/(tabs)/edit-targets')}
+              hitSlop={8}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
               <Text style={styles.goalVal}>of {goal} ml</Text>
               <Settings2 size={13} color={colors.textMuted} />
             </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.pctBadge, { color: pct >= 100 ? colors.accent : WATER_COLOR }]}>
+              {pct}%
+            </Text>
           </View>
           <View style={styles.barTrack}>
             <View style={[styles.barFill, { width: `${pct}%` as any }]} />
           </View>
           {pct >= 100 && (
-            <Text style={{ fontSize: 13, color: colors.accent, fontWeight: '500' }}>Daily goal reached!</Text>
+            <Text style={{ fontSize: 13, color: colors.accent, fontWeight: '600', textAlign: 'center' }}>
+              Daily goal reached!
+            </Text>
           )}
         </View>
 
@@ -335,22 +340,19 @@ export default function WaterScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
+    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
-    progressCard: {
-      backgroundColor: c.surface, borderRadius: 16,
-      borderWidth: 1, borderColor: c.border, padding: 20, gap: 12,
+    catHero: {
+      alignItems: 'center', gap: 12,
+      paddingVertical: 8,
     },
-    progressTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    progressLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    progressLabel: { fontSize: 14, fontWeight: '500', color: c.textSecondary },
-    progressPct: { fontSize: 14, fontWeight: '700' },
-    progressNumbers: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-    totalVal: { fontSize: 36, fontWeight: '700', color: c.textPrimary },
-    goalVal: { fontSize: 15, color: c.textMuted },
-    barTrack: { height: 8, backgroundColor: c.border, borderRadius: 4, overflow: 'hidden' },
+    statsRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, width: '100%', paddingHorizontal: 4 },
+    totalVal: { fontSize: 32, fontWeight: '700', color: c.textPrimary },
+    goalVal: { fontSize: 14, color: c.textMuted },
+    pctBadge: { fontSize: 16, fontWeight: '700' },
+    barTrack: { height: 8, backgroundColor: c.border, borderRadius: 4, overflow: 'hidden', width: '100%' },
     barFill: { height: 8, borderRadius: 4, backgroundColor: WATER_COLOR },
     quickRow: { flexDirection: 'row', gap: 10 },
     quickBtn: {

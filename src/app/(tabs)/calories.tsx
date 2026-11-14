@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
+
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, X, ChevronLeft, Zap, Settings2 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -31,6 +32,57 @@ function getDefaultMealType(): MealType {
   if (h >= 11 && h < 15) return 'lunch'
   if (h >= 15 && h < 18) return 'snack'
   return 'dinner'
+}
+
+function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
+  visible: boolean
+  onCancel: () => void
+  onConfirm: () => void
+  colors: ThemeColors
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+        <View style={{
+          backgroundColor: colors.surface, borderRadius: 20, padding: 24,
+          width: '100%', alignItems: 'center', gap: 8,
+          borderWidth: 1, borderColor: colors.border,
+        }}>
+          <View style={{
+            width: 52, height: 52, borderRadius: 26,
+            backgroundColor: '#431407', alignItems: 'center', justifyContent: 'center', marginBottom: 4,
+          }}>
+            <Trash2 size={24} color={CAL_COLOR} />
+          </View>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete meal?</Text>
+          <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
+            This action cannot be undone.
+          </Text>
+          <TouchableOpacity
+            style={{
+              width: '100%', backgroundColor: '#DC2626', borderRadius: 12,
+              paddingVertical: 14, alignItems: 'center',
+            }}
+            onPress={onConfirm}
+            activeOpacity={0.85}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              width: '100%', backgroundColor: colors.elevated, borderRadius: 12,
+              paddingVertical: 14, alignItems: 'center',
+              borderWidth: 1, borderColor: colors.border,
+            }}
+            onPress={onCancel}
+            activeOpacity={0.7}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  )
 }
 
 function AddEntrySheet({ visible, onClose, onAdd, colors }: {
@@ -167,6 +219,7 @@ export default function CaloriesScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; calories: number } | null>(null)
   const [dateLabel, setDateLabel] = useState('')
 
   useEffect(() => {
@@ -204,8 +257,14 @@ export default function CaloriesScreen() {
     }
   }
 
-  async function handleDelete(id: string, calories: number) {
-    setLongPressId(null)
+  function handleDelete(id: string, calories: number) {
+    setDeleteTarget({ id, calories })
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    const { id, calories } = deleteTarget
+    setDeleteTarget(null)
     try {
       await api.delete(`/api/calories/${id}`)
       setData(d => ({ ...d, entries: d.entries.filter(e => e.id !== id), total: Math.max(0, d.total - calories) }))
@@ -309,8 +368,13 @@ export default function CaloriesScreen() {
                       </View>
                       <View style={styles.entryRight}>
                         <Text style={[styles.entryVal, { color: CAL_COLOR }]}>{entry.calories} kcal</Text>
-                        <TouchableOpacity onPress={() => handleDelete(entry.id, entry.calories)} hitSlop={10} style={styles.deleteBtn}>
-                          <Trash2 size={14} color={colors.textMuted} />
+                        <TouchableOpacity
+                          onPress={() => handleDelete(entry.id, entry.calories)}
+                          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                          style={styles.deleteBtn}
+                          activeOpacity={0.5}
+                        >
+                          <Trash2 size={16} color={colors.textMuted} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -322,10 +386,19 @@ export default function CaloriesScreen() {
         )}
       </ScrollView>
 
-      <AddEntrySheet
-        visible={sheetVisible}
-        onClose={() => setSheetVisible(false)}
-        onAdd={handleAdd}
+      {sheetVisible && (
+        <AddEntrySheet
+          visible={sheetVisible}
+          onClose={() => setSheetVisible(false)}
+          onAdd={handleAdd}
+          colors={colors}
+        />
+      )}
+
+      <DeleteConfirmModal
+        visible={!!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
         colors={colors}
       />
     </SafeAreaView>

@@ -118,7 +118,6 @@ export default function OnboardingScreen() {
 
       {/* Dots */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border }} />
         {[0, 1, 2].map(i => (
           <View
             key={i}

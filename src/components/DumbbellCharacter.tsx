@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import Svg, { Defs, RadialGradient, LinearGradient, Stop, Rect, Circle, Path, Ellipse } from 'react-native-svg'
 import Animated, {
   useSharedValue, useAnimatedStyle,
@@ -30,6 +30,7 @@ type Props = {
 }
 
 export default function GymCat({ size = 120, pose = 'default', isDark = true }: Props) {
+  const uid = useId().replace(/:/g, '')
   const c = isDark ? LIGHT_CAT : DARK_CAT
   const bounceY = useSharedValue(0)
   const bounceX = useSharedValue(0)
@@ -110,90 +111,90 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
         {/* ── GRADIENTS ── */}
         <Defs>
           {/* Head — radial, light source top-left */}
-          <RadialGradient id="headGrad" cx="36" cy="37" r="34" fx="36" fy="37" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}headGrad`} cx="36" cy="37" r="34" fx="36" fy="37" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="0.55" stopColor={c.body} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </RadialGradient>
           {/* Body */}
-          <RadialGradient id="bodyGrad" cx="38" cy="77" r="26" fx="38" fy="77" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}bodyGrad`} cx="38" cy="77" r="26" fx="38" fy="77" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="0.5" stopColor={c.body} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </RadialGradient>
           {/* Belly */}
-          <RadialGradient id="bellyGrad" cx="43" cy="83" r="17" fx="43" fy="83" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}bellyGrad`} cx="43" cy="83" r="17" fx="43" fy="83" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bellyHi} />
             <Stop offset="0.5" stopColor={c.belly} />
             <Stop offset="1" stopColor={c.bellyShadow} />
           </RadialGradient>
           {/* Left paw */}
-          <RadialGradient id="pawLGrad" cx="35" cy="100" r="12" fx="35" fy="100" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}pawLGrad`} cx="35" cy="100" r="12" fx="35" fy="100" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </RadialGradient>
           {/* Right paw */}
-          <RadialGradient id="pawRGrad" cx="55" cy="100" r="12" fx="55" fy="100" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}pawRGrad`} cx="55" cy="100" r="12" fx="55" fy="100" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </RadialGradient>
           {/* Left ear */}
-          <LinearGradient id="earLGrad" x1="18" y1="17" x2="40" y2="44" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={`${uid}earLGrad`} x1="18" y1="17" x2="40" y2="44" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </LinearGradient>
           {/* Right ear */}
-          <LinearGradient id="earRGrad" x1="82" y1="17" x2="60" y2="44" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={`${uid}earRGrad`} x1="82" y1="17" x2="60" y2="44" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </LinearGradient>
           {/* Left ear inner */}
-          <LinearGradient id="earInnerLGrad" x1="23" y1="22" x2="38" y2="40" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={`${uid}earInnerLGrad`} x1="23" y1="22" x2="38" y2="40" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#FFDDE6" />
             <Stop offset="1" stopColor={c.earInner} />
           </LinearGradient>
           {/* Right ear inner */}
-          <LinearGradient id="earInnerRGrad" x1="77" y1="22" x2="62" y2="40" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={`${uid}earInnerRGrad`} x1="77" y1="22" x2="62" y2="40" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#FFDDE6" />
             <Stop offset="1" stopColor={c.earInner} />
           </LinearGradient>
           {/* Left iris */}
-          <RadialGradient id="irisLGrad" cx="38" cy="47" r="7" fx="38" fy="47" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}irisLGrad`} cx="38" cy="47" r="7" fx="38" fy="47" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#FDE68A" />
             <Stop offset="1" stopColor="#D97706" />
           </RadialGradient>
           {/* Right iris */}
-          <RadialGradient id="irisRGrad" cx="58" cy="47" r="7" fx="58" fy="47" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}irisRGrad`} cx="58" cy="47" r="7" fx="58" fy="47" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#FDE68A" />
             <Stop offset="1" stopColor="#D97706" />
           </RadialGradient>
           {/* Nose */}
-          <RadialGradient id="noseGrad" cx="49" cy="60" r="4" fx="49" fy="60" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}noseGrad`} cx="49" cy="60" r="4" fx="49" fy="60" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#FFCECE" />
             <Stop offset="1" stopColor="#FF7B7B" />
           </RadialGradient>
           {/* Collar tag */}
-          <RadialGradient id="tagGrad" cx="48" cy="78" r="7" fx="48" fy="78" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}tagGrad`} cx="48" cy="78" r="7" fx="48" fy="78" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#C8FF50" />
             <Stop offset="1" stopColor="#3F6212" />
           </RadialGradient>
           {/* Left barbell weight */}
-          <RadialGradient id="weightLGrad" cx="7" cy="11" r="9" fx="7" fy="11" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}weightLGrad`} cx="7" cy="11" r="9" fx="7" fy="11" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </RadialGradient>
           {/* Right barbell weight */}
-          <RadialGradient id="weightRGrad" cx="87" cy="11" r="9" fx="87" fy="11" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${uid}weightRGrad`} cx="87" cy="11" r="9" fx="87" fy="11" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={c.bodyHi} />
             <Stop offset="1" stopColor={c.bodyShadow} />
           </RadialGradient>
           {/* Protein shaker */}
-          <LinearGradient id="shakerGrad" x1="84" y1="68" x2="97" y2="68" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={`${uid}shakerGrad`} x1="84" y1="68" x2="97" y2="68" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#BEF264" />
             <Stop offset="0.45" stopColor="#84CC16" />
             <Stop offset="1" stopColor="#365314" />
           </LinearGradient>
-          <LinearGradient id="shakerLidGrad" x1="85" y1="54" x2="96" y2="54" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={`${uid}shakerLidGrad`} x1="85" y1="54" x2="96" y2="54" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#A3E635" />
             <Stop offset="1" stopColor="#365314" />
           </LinearGradient>
@@ -230,15 +231,15 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
         )}
 
         {/* ── 5. BODY ── */}
-        <Ellipse cx="50" cy="90" rx="20" ry="18" fill="url(#bodyGrad)" />
+        <Ellipse cx="50" cy="90" rx="20" ry="18" fill={`url(#${uid}bodyGrad)`} />
         {/* body highlight */}
         <Ellipse cx="42" cy="82" rx="7" ry="5" fill="white" opacity="0.18" />
 
         {/* ── 6. BELLY ── */}
-        <Ellipse cx="50" cy="91" rx="12" ry="11" fill="url(#bellyGrad)" />
+        <Ellipse cx="50" cy="91" rx="12" ry="11" fill={`url(#${uid}bellyGrad)`} />
 
         {/* ── 7. HEAD ── */}
-        <Circle cx="50" cy="52" r="25" fill="url(#headGrad)" />
+        <Circle cx="50" cy="52" r="25" fill={`url(#${uid}headGrad)`} />
         {/* head highlight */}
         <Ellipse cx="39" cy="41" rx="9" ry="6.5" fill="white" opacity="0.22" />
 
@@ -246,14 +247,14 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
         <Path d="M 29 76 Q 50 83 71 76" stroke="#A3E635" strokeWidth="9" strokeLinecap="round" fill="none" />
         <Path d="M 29 76 Q 50 83 71 76" stroke="#65A30D" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.5" />
         {/* tag */}
-        <Circle cx="50" cy="80" r="5" fill="url(#tagGrad)" />
+        <Circle cx="50" cy="80" r="5" fill={`url(#${uid}tagGrad)`} />
         <Circle cx="51.5" cy="78.5" r="1.3" fill="white" opacity="0.7" />
 
         {/* ── 9. EARS ── */}
-        <Path d="M 26 42 L 18 17 L 43 34 Z" fill="url(#earLGrad)" />
-        <Path d="M 74 42 L 82 17 L 57 34 Z" fill="url(#earRGrad)" />
-        <Path d="M 29 40 L 23 22 L 41 33 Z" fill="url(#earInnerLGrad)" />
-        <Path d="M 71 40 L 77 22 L 59 33 Z" fill="url(#earInnerRGrad)" />
+        <Path d="M 26 42 L 18 17 L 43 34 Z" fill={`url(#${uid}earLGrad)`} />
+        <Path d="M 74 42 L 82 17 L 57 34 Z" fill={`url(#${uid}earRGrad)`} />
+        <Path d="M 29 40 L 23 22 L 41 33 Z" fill={`url(#${uid}earInnerLGrad)`} />
+        <Path d="M 71 40 L 77 22 L 59 33 Z" fill={`url(#${uid}earInnerRGrad)`} />
 
         {/* ── 10. EYES ── */}
         {pose === 'protein' ? (
@@ -265,12 +266,12 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
           <>
             {/* left eye */}
             <Circle cx="40" cy="49" r={pose === 'workout' ? 8 : 7.5} fill="white" />
-            <Circle cx="40" cy="49" r={pose === 'workout' ? 6 : 5.5} fill="url(#irisLGrad)" />
+            <Circle cx="40" cy="49" r={pose === 'workout' ? 6 : 5.5} fill={`url(#${uid}irisLGrad)`} />
             <Ellipse cx="40.5" cy="49" rx={pose === 'workout' ? 2.5 : 2} ry={pose === 'workout' ? 5 : 4.5} fill="#1C1C1E" />
             <Circle cx="43" cy="46" r="1.5" fill="white" />
             {/* right eye */}
             <Circle cx="60" cy="49" r={pose === 'workout' ? 8 : 7.5} fill="white" />
-            <Circle cx="60" cy="49" r={pose === 'workout' ? 6 : 5.5} fill="url(#irisRGrad)" />
+            <Circle cx="60" cy="49" r={pose === 'workout' ? 6 : 5.5} fill={`url(#${uid}irisRGrad)`} />
             <Ellipse cx="60.5" cy="49" rx={pose === 'workout' ? 2.5 : 2} ry={pose === 'workout' ? 5 : 4.5} fill="#1C1C1E" />
             <Circle cx="63" cy="46" r="1.5" fill="white" />
           </>
@@ -285,7 +286,7 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
         <Path d="M 64 65 L 81 70" stroke={c.whisker} strokeWidth="1" strokeLinecap="round" />
 
         {/* ── 12. NOSE ── */}
-        <Ellipse cx="50" cy="61" rx="3" ry="2.5" fill="url(#noseGrad)" />
+        <Ellipse cx="50" cy="61" rx="3" ry="2.5" fill={`url(#${uid}noseGrad)`} />
 
         {/* ── 13. MOUTH ── */}
         {(pose === 'default' || pose === 'steps') && (
@@ -301,8 +302,8 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
         {/* ── 14. FRONT PAWS ── */}
         {(pose === 'default' || pose === 'protein') && (
           <>
-            <Ellipse cx="40" cy="104" rx="9" ry="6" fill="url(#pawLGrad)" />
-            <Ellipse cx="60" cy="104" rx="9" ry="6" fill="url(#pawRGrad)" />
+            <Ellipse cx="40" cy="104" rx="9" ry="6" fill={`url(#${uid}pawLGrad)`} />
+            <Ellipse cx="60" cy="104" rx="9" ry="6" fill={`url(#${uid}pawRGrad)`} />
             {/* paw toe lines */}
             <Path d="M 37 107 Q 40 109 43 107" stroke={c.bodyShadow} strokeWidth="0.8" strokeLinecap="round" fill="none" opacity="0.5" />
             <Path d="M 57 107 Q 60 109 63 107" stroke={c.bodyShadow} strokeWidth="0.8" strokeLinecap="round" fill="none" opacity="0.5" />
@@ -315,15 +316,15 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
             <Path d="M 14 15 L 86 15" stroke={c.mouth} strokeWidth="4" strokeLinecap="round" />
             {/* left weight */}
             <Circle cx="10" cy="15" r="8" fill={c.shadow} />
-            <Circle cx="10" cy="15" r="5.5" fill="url(#weightLGrad)" />
+            <Circle cx="10" cy="15" r="5.5" fill={`url(#${uid}weightLGrad)`} />
             <Ellipse cx="8" cy="12" rx="2" ry="1.5" fill="white" opacity="0.3" />
             {/* right weight */}
             <Circle cx="90" cy="15" r="8" fill={c.shadow} />
-            <Circle cx="90" cy="15" r="5.5" fill="url(#weightRGrad)" />
+            <Circle cx="90" cy="15" r="5.5" fill={`url(#${uid}weightRGrad)`} />
             <Ellipse cx="88" cy="12" rx="2" ry="1.5" fill="white" opacity="0.3" />
             {/* paws */}
-            <Circle cx="14" cy="21" r="6" fill="url(#pawLGrad)" />
-            <Circle cx="86" cy="21" r="6" fill="url(#pawRGrad)" />
+            <Circle cx="14" cy="21" r="6" fill={`url(#${uid}pawLGrad)`} />
+            <Circle cx="86" cy="21" r="6" fill={`url(#${uid}pawRGrad)`} />
           </>
         )}
 
@@ -331,10 +332,10 @@ export default function GymCat({ size = 120, pose = 'default', isDark = true }: 
         {pose === 'protein' && (
           <>
             <Path d="M 68 82 Q 82 75 87 67" stroke={c.body} strokeWidth="9" strokeLinecap="round" fill="none" />
-            <Rect x="84" y="56" width="13" height="24" rx="4" fill="url(#shakerGrad)" />
+            <Rect x="84" y="56" width="13" height="24" rx="4" fill={`url(#${uid}shakerGrad)`} />
             {/* shaker shine */}
             <Rect x="86" y="58" width="3" height="18" rx="1.5" fill="white" opacity="0.25" />
-            <Rect x="85" y="51" width="11" height="7" rx="3" fill="url(#shakerLidGrad)" />
+            <Rect x="85" y="51" width="11" height="7" rx="3" fill={`url(#${uid}shakerLidGrad)`} />
             <Path d="M 91 51 L 95 41" stroke="#374151" strokeWidth="2" strokeLinecap="round" />
           </>
         )}

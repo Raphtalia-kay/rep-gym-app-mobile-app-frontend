@@ -54,13 +54,9 @@ export default function StepsScreen() {
   const [saved, setSaved] = useState(false)
   const [editing, setEditing] = useState(false)
   const [inputVal, setInputVal] = useState('')
-  const [dateLabel, setDateLabel] = useState('')
   const [pedometerAvailable, setPedometerAvailable] = useState(false)
   const subscriptionRef = useRef<any>(null)
 
-  useEffect(() => {
-    setDateLabel(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))
-  }, [])
 
   // Request permission, read today's total, then start live subscription
   useEffect(() => {
@@ -167,16 +163,13 @@ export default function StepsScreen() {
           >
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <View style={styles.titleRow}>
-            <Text style={styles.title}>Steps</Text>
-            {pedometerAvailable && (
-              <View style={styles.autoBadge}>
-                <Smartphone size={11} color={colors.neutral} />
-                <Text style={[styles.autoBadgeTxt, { color: colors.neutral }]}>Auto</Text>
-              </View>
-            )}
-          </View>
-          <Text style={styles.subtitle}>{dateLabel}</Text>
+          <Text style={styles.title}>Steps</Text>
+          {pedometerAvailable && (
+            <View style={styles.autoBadge}>
+              <Smartphone size={11} color={colors.neutral} />
+              <Text style={[styles.autoBadgeTxt, { color: colors.neutral }]}>Auto</Text>
+            </View>
+          )}
         </View>
 
         {loading ? (
@@ -288,17 +281,15 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 16 },
-    header: { gap: 4 },
-    backBtn: { marginBottom: 4 },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    title: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    backBtn: {},
+    title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
     autoBadge: {
       flexDirection: 'row', alignItems: 'center', gap: 4,
       backgroundColor: c.elevated, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,
       borderWidth: 1, borderColor: c.border,
     },
     autoBadgeTxt: { fontSize: 11, fontWeight: '500' },
-    subtitle: { fontSize: 13, color: c.textMuted },
     autoNote: {
       flexDirection: 'row', alignItems: 'center', gap: 8,
       backgroundColor: c.surface, borderRadius: 10, padding: 14,

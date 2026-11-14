@@ -166,11 +166,6 @@ export default function WaterScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; ml: number } | null>(null)
   const [customVisible, setCustomVisible] = useState(false)
-  const [dateLabel, setDateLabel] = useState('')
-
-  useEffect(() => {
-    setDateLabel(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))
-  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -237,7 +232,6 @@ export default function WaterScreen() {
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Water</Text>
-          <Text style={styles.subtitle}>{dateLabel}</Text>
         </View>
 
         {/* Progress card */}
@@ -342,10 +336,9 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
-    header: { gap: 4 },
-    backBtn: { marginBottom: 4 },
-    title: { fontSize: 28, fontWeight: '700', color: c.textPrimary },
-    subtitle: { fontSize: 13, color: c.textMuted },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    backBtn: {},
+    title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
     progressCard: {
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border, padding: 20, gap: 12,

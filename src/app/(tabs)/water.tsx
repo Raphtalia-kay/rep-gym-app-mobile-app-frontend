@@ -5,7 +5,7 @@ import {
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Droplets, Trash2, X, ChevronLeft, Plus } from 'lucide-react-native'
+import { Droplets, Trash2, X, ChevronLeft, Plus, Settings2 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -198,7 +198,10 @@ export default function WaterScreen() {
           </View>
           <View style={styles.progressNumbers}>
             <Text style={styles.totalVal}>{data.total}</Text>
-            <Text style={styles.goalVal}>of {goal} ml</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/edit-targets')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={styles.goalVal}>of {goal} ml</Text>
+              <Settings2 size={13} color={colors.textMuted} />
+            </TouchableOpacity>
           </View>
           <View style={styles.barTrack}>
             <View style={[styles.barFill, { width: `${pct}%` as any }]} />

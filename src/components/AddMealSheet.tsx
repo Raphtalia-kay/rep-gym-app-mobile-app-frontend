@@ -76,47 +76,52 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
         <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' }} />
       </TouchableWithoutFeedback>
 
-      <Animated.View style={[styles.sheet, {
-        backgroundColor: colors.surface,
-        paddingBottom: insets.bottom + 16,
-        transform: [{ translateY }],
-      }]}>
-        {/* Handle */}
-        <View style={[styles.handle, { backgroundColor: colors.borderMuted }]} />
+      {/* KAV wraps the whole sheet so it lifts when keyboard opens */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.kavWrapper}
+        pointerEvents="box-none"
+      >
+        <Animated.View style={[styles.sheet, {
+          backgroundColor: colors.surface,
+          paddingBottom: insets.bottom + 16,
+          transform: [{ translateY }],
+        }]}>
+          {/* Handle */}
+          <View style={[styles.handle, { backgroundColor: colors.borderMuted }]} />
 
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <Text style={[styles.headerTxt, { color: colors.textPrimary }]}>Add meal</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={8}>
-            <X size={20} color={colors.textMuted} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Meal type pills */}
-        <View style={styles.pillsRow}>
-          {MEAL_TYPES.map(({ key, label, pose }) => (
-            <TouchableOpacity
-              key={key}
-              onPress={() => setMealType(key)}
-              style={[styles.pill, {
-                borderColor: mealType === key ? colors.textPrimary : colors.border,
-                backgroundColor: mealType === key ? colors.elevated : colors.elevated,
-                borderWidth: mealType === key ? 2 : 1,
-              }]}
-              activeOpacity={0.7}
-            >
-              <GymCat size={40} pose={pose} isDark={true} />
-              <Text style={[styles.pillTxt, {
-                color: mealType === key ? colors.textPrimary : colors.textMuted,
-                fontWeight: mealType === key ? '700' : '500',
-              }]}>
-                {label}
-              </Text>
+          {/* Header */}
+          <View style={styles.headerRow}>
+            <Text style={[styles.headerTxt, { color: colors.textPrimary }]}>Add meal</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={8}>
+              <X size={20} color={colors.textMuted} />
             </TouchableOpacity>
-          ))}
-        </View>
+          </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          {/* Meal type pills */}
+          <View style={styles.pillsRow}>
+            {MEAL_TYPES.map(({ key, label, pose }) => (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setMealType(key)}
+                style={[styles.pill, {
+                  borderColor: mealType === key ? colors.textPrimary : colors.border,
+                  backgroundColor: mealType === key ? colors.elevated : colors.elevated,
+                  borderWidth: mealType === key ? 2 : 1,
+                }]}
+                activeOpacity={0.7}
+              >
+                <GymCat size={40} pose={pose} isDark={true} />
+                <Text style={[styles.pillTxt, {
+                  color: mealType === key ? colors.textPrimary : colors.textMuted,
+                  fontWeight: mealType === key ? '700' : '500',
+                }]}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           {/* Meal name */}
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Meal name</Text>
           <TextInput
@@ -189,15 +194,18 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
           >
             <Text style={[styles.addBtnTxt, { color: colors.bg }]}>Add meal</Text>
           </TouchableOpacity>
-        </KeyboardAvoidingView>
-      </Animated.View>
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   )
 }
 
 const styles = StyleSheet.create({
+  kavWrapper: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
   sheet: {
-    position: 'absolute', bottom: 0, left: 0, right: 0,
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 20, paddingTop: 12,
   },

@@ -116,7 +116,7 @@ export default function HistoryScreen() {
                 <TouchableOpacity
                   style={styles.row}
                   activeOpacity={0.7}
-                  onPress={() => router.push(`/(tabs)/(home)/workout?date=${g.date}`)}
+                  onPress={() => router.push(`/(tabs)/(home)/workout-detail?date=${g.date}`)}
                 >
                   <View style={styles.rowLeft}>
                     <Text style={styles.rowDate}>{g.dateLabel}</Text>

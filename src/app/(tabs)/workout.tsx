@@ -244,6 +244,20 @@ export default function WorkoutScreen() {
   const [prBanner, setPrBanner] = useState<string[]>([])
   const prBannerY = useRef(new Animated.Value(120)).current
 
+  // Group consecutive rows by exercise name for display
+  const displayGroups = useMemo(() => {
+    const groups: { name: string; startIdx: number; count: number }[] = []
+    for (let i = 0; i < rows.length; i++) {
+      const name = rows[i].exerciseName
+      if (groups.length === 0 || groups[groups.length - 1].name !== name) {
+        groups.push({ name, startIdx: i, count: 1 })
+      } else {
+        groups[groups.length - 1].count++
+      }
+    }
+    return groups
+  }, [rows])
+
   useEffect(() => { setDateLabel(formatDate(date)) }, [date])
 
   // Build historical PR map (best weight per exercise, excluding today)
@@ -420,15 +434,8 @@ export default function WorkoutScreen() {
             showsVerticalScrollIndicator={false}
             onScrollBeginDrag={() => setLongPressIdx(null)}
           >
-            <View style={styles.table}>
-              <View style={styles.tableHead}>
-                <Text style={[styles.colLabel, { flex: 1 }]}>Exercise</Text>
-                <Text style={[styles.colLabel, styles.setCol]}>Set</Text>
-                <Text style={[styles.colLabel, styles.repsCol]}>Reps</Text>
-                <Text style={[styles.colLabel, styles.weightCol]}>Weight</Text>
-              </View>
-
-              {rows.length === 0 ? (
+            {rows.length === 0 ? (
+              <View style={styles.emptyCard}>
                 <View style={styles.emptyRow}>
                   <Text style={styles.emptyTxt}>No exercises yet</Text>
                   <TouchableOpacity
@@ -440,40 +447,60 @@ export default function WorkoutScreen() {
                     <Text style={styles.templateLinkTxt}>Use a template</Text>
                   </TouchableOpacity>
                 </View>
-              ) : (
-                rows.map((row, idx) => (
-                  <View key={row.key}>
-                    <View style={styles.rowDivider} />
-                    <TouchableOpacity
-                      activeOpacity={1}
-                      onLongPress={() => setLongPressIdx(longPressIdx === idx ? null : idx)}
-                      style={[styles.tableRow, longPressIdx === idx && styles.tableRowActive]}
-                    >
-                      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={styles.exTxt} numberOfLines={1}>{row.exerciseName}</Text>
-                        {isPR(row.exerciseName, row.weight) && (
-                          <View style={styles.prChip}>
-                            <Trophy size={9} color="#FBBF24" />
-                            <Text style={styles.prChipTxt}>PR</Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={[styles.setNum, styles.setCol]}>{getSetNumber(rows, idx)}</Text>
-                      <Text style={[styles.repsTxt, styles.repsCol]}>{row.reps}</Text>
-                      <Text style={[styles.weightTxt, styles.weightCol]}>
-                        {row.weight > 0 ? `${row.weight}` : '—'}
-                      </Text>
-                      {longPressIdx === idx && (
-                        <TouchableOpacity onPress={() => removeRow(idx)} hitSlop={6} style={{ marginLeft: 10 }}>
-                          <Trash2 size={15} color={colors.error} />
-                        </TouchableOpacity>
-                      )}
-                    </TouchableOpacity>
+              </View>
+            ) : (
+              displayGroups.map((group) => (
+                <View key={`${group.name}-${group.startIdx}`} style={styles.exGroup}>
+                  {/* Exercise name header */}
+                  <View style={styles.exGroupHeader}>
+                    <Text style={styles.exGroupName}>{group.name}</Text>
+                    <Text style={styles.exGroupCount}>{group.count} set{group.count !== 1 ? 's' : ''}</Text>
                   </View>
-                ))
-              )}
+                  {/* Column labels */}
+                  <View style={styles.tableHead}>
+                    <Text style={[styles.colLabel, styles.setCol]}>Set</Text>
+                    <Text style={[styles.colLabel, styles.repsCol]}>Reps</Text>
+                    <Text style={[styles.colLabel, styles.weightCol]}>Weight</Text>
+                  </View>
+                  {/* Set rows */}
+                  {Array.from({ length: group.count }, (_, i) => group.startIdx + i).map((idx, setIdx) => {
+                    const row = rows[idx]
+                    return (
+                      <View key={row.key}>
+                        <View style={styles.rowDivider} />
+                        <TouchableOpacity
+                          activeOpacity={1}
+                          onLongPress={() => setLongPressIdx(longPressIdx === idx ? null : idx)}
+                          style={[styles.tableRow, longPressIdx === idx && styles.tableRowActive]}
+                        >
+                          <Text style={[styles.setNum, styles.setCol]}>{setIdx + 1}</Text>
+                          <View style={[styles.repsCol, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
+                            <Text style={styles.repsTxt}>{row.reps}</Text>
+                            {isPR(row.exerciseName, row.weight) && (
+                              <View style={styles.prChip}>
+                                <Trophy size={9} color="#FBBF24" />
+                                <Text style={styles.prChipTxt}>PR</Text>
+                              </View>
+                            )}
+                          </View>
+                          <Text style={[styles.weightTxt, styles.weightCol]}>
+                            {row.weight > 0 ? `${row.weight}` : '—'}
+                          </Text>
+                          {longPressIdx === idx && (
+                            <TouchableOpacity onPress={() => removeRow(idx)} hitSlop={6} style={{ marginLeft: 10 }}>
+                              <Trash2 size={15} color={colors.error} />
+                            </TouchableOpacity>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    )
+                  })}
+                </View>
+              ))
+            )}
 
-              <View style={styles.rowDivider} />
+            {/* Add exercise row */}
+            <View style={styles.addCard}>
               <TouchableOpacity style={styles.addRow} onPress={() => { setLongPressIdx(null); setSheetVisible(true) }}>
                 <Plus size={13} color={colors.textMuted} />
                 <Text style={styles.addRowTxt}>Add exercise</Text>
@@ -585,33 +612,47 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 12, paddingVertical: 7,
     },
     templatesPillText: { fontSize: 13, color: c.textMuted, fontWeight: '500' },
-    scroll: { paddingHorizontal: 20, paddingBottom: 16 },
-    table: {
+    scroll: { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
+    emptyCard: {
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border, overflow: 'hidden',
     },
+    emptyRow: { paddingVertical: 32, alignItems: 'center', gap: 10 },
+    emptyTxt: { fontSize: 13, color: c.borderMuted },
+    templateLink: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    templateLinkTxt: { fontSize: 13, color: c.accent, fontWeight: '600' },
+    exGroup: {
+      backgroundColor: c.surface, borderRadius: 16,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden',
+    },
+    exGroupHeader: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: 16, paddingVertical: 12,
+      backgroundColor: c.elevated,
+    },
+    exGroupName: { fontSize: 14, fontWeight: '700', color: c.textPrimary },
+    exGroupCount: { fontSize: 12, color: c.textMuted },
     tableHead: {
       flexDirection: 'row', alignItems: 'center',
-      backgroundColor: c.elevated, paddingHorizontal: 16, paddingVertical: 12,
+      paddingHorizontal: 16, paddingVertical: 8,
     },
-    colLabel: { fontSize: 12, fontWeight: '600', color: c.textMuted, textAlign: 'center' },
+    colLabel: { fontSize: 11, fontWeight: '600', color: c.textMuted, textAlign: 'center' },
     setCol: { width: COL_SET, textAlign: 'center' },
     repsCol: { width: COL_REPS, textAlign: 'center' },
     weightCol: { width: COL_WEIGHT, textAlign: 'center' },
     rowDivider: { height: 1, backgroundColor: c.border },
-    emptyRow: { paddingVertical: 24, alignItems: 'center', gap: 10 },
-    emptyTxt: { fontSize: 13, color: c.borderMuted },
-    templateLink: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    templateLinkTxt: { fontSize: 13, color: c.accent, fontWeight: '600' },
     tableRow: {
       flexDirection: 'row', alignItems: 'center',
-      paddingHorizontal: 16, minHeight: 52,
+      paddingHorizontal: 16, minHeight: 48,
     },
     tableRowActive: { backgroundColor: c.elevated },
-    exTxt: { fontSize: 14, fontWeight: '500', color: c.textPrimary },
     setNum: { fontSize: 14, color: c.textMuted, textAlign: 'center' },
-    repsTxt: { fontSize: 14, fontWeight: '700', color: c.textPrimary, textAlign: 'center' },
+    repsTxt: { fontSize: 15, fontWeight: '700', color: c.textPrimary, textAlign: 'center' },
     weightTxt: { fontSize: 14, color: c.textMuted, textAlign: 'center' },
+    addCard: {
+      backgroundColor: c.surface, borderRadius: 16,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden',
+    },
     addRow: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
       gap: 5, paddingVertical: 16,

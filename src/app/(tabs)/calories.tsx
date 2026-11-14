@@ -8,6 +8,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, X, ChevronLeft, Zap, Settings2 } from 'lucide-react-native'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
+import CalorieCat from '@/components/CalorieCat'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -304,26 +305,32 @@ export default function CaloriesScreen() {
           <Text style={styles.title}>Calories</Text>
         </View>
 
-        {/* Progress card */}
-        <View style={styles.progressCard}>
-          <View style={styles.progressTop}>
-            <View style={styles.progressLeft}>
-              <Flame size={18} color={CAL_COLOR} />
-              <Text style={styles.progressLabel}>Today's calories</Text>
-            </View>
-            <Text style={[styles.progressPct, { color: pct >= 100 ? colors.error : CAL_COLOR }]}>{pct}%</Text>
-          </View>
-          <View style={styles.progressNumbers}>
+        {/* Cat hero */}
+        <View style={styles.catHero}>
+          <CalorieCat size={180} fillProgress={progress} />
+          <View style={styles.statsRow}>
             <Text style={styles.totalVal}>{data.total.toLocaleString()}</Text>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/edit-targets')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <TouchableOpacity
+              onPress={() => router.push('/(tabs)/edit-targets')}
+              hitSlop={8}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
               <Text style={styles.goalVal}>of {goal.toLocaleString()} kcal</Text>
               <Settings2 size={13} color={colors.textMuted} />
             </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.pctBadge, { color: pct >= 100 ? colors.error : CAL_COLOR }]}>
+              {pct}%
+            </Text>
           </View>
           <View style={styles.barTrack}>
             <View style={[styles.barFill, { width: `${pct}%` as any, backgroundColor: pct >= 100 ? colors.error : CAL_COLOR }]} />
           </View>
-          {pct >= 100 && <Text style={{ fontSize: 13, color: colors.error, fontWeight: '500' }}>Daily limit reached</Text>}
+          {pct >= 100 && (
+            <Text style={{ fontSize: 13, color: colors.error, fontWeight: '600', textAlign: 'center' }}>
+              Daily limit reached!
+            </Text>
+          )}
         </View>
 
         {/* Add button */}
@@ -406,23 +413,17 @@ export default function CaloriesScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 16 },
+    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
-    progressCard: {
-      backgroundColor: c.surface, borderRadius: 16,
-      borderWidth: 1, borderColor: c.border, padding: 20, gap: 12,
-    },
-    progressTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    progressLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    progressLabel: { fontSize: 14, fontWeight: '500', color: c.textSecondary },
-    progressPct: { fontSize: 14, fontWeight: '700' },
-    progressNumbers: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-    totalVal: { fontSize: 36, fontWeight: '700', color: c.textPrimary },
-    goalVal: { fontSize: 15, color: c.textMuted },
-    barTrack: { height: 6, backgroundColor: c.border, borderRadius: 3, overflow: 'hidden' },
-    barFill: { height: 6, borderRadius: 3 },
+    catHero: { alignItems: 'center', gap: 10, paddingVertical: 4 },
+    statsRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, width: '100%', paddingHorizontal: 4 },
+    totalVal: { fontSize: 32, fontWeight: '700', color: c.textPrimary },
+    goalVal: { fontSize: 14, color: c.textMuted },
+    pctBadge: { fontSize: 16, fontWeight: '700' },
+    barTrack: { height: 7, backgroundColor: c.border, borderRadius: 4, overflow: 'hidden', width: '100%' },
+    barFill: { height: 7, borderRadius: 4 },
     addBtn: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
       gap: 8, backgroundColor: CAL_COLOR, borderRadius: 12, paddingVertical: 14,

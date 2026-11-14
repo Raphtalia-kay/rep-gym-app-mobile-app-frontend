@@ -38,7 +38,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }} pointerEvents="box-none">
         <View style={{
           backgroundColor: colors.surface, borderRadius: 20, padding: 24,
           width: '100%', alignItems: 'center', gap: 8,

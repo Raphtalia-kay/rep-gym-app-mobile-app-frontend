@@ -541,7 +541,7 @@ export default function WorkoutScreen() {
 
       {/* Delete workout confirmation */}
       <Modal visible={deleteConfirmVisible} transparent animationType="fade" onRequestClose={() => setDeleteConfirmVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }} pointerEvents="box-none">
           <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: '100%', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border }}>
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#431407', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
               <Trash2 size={24} color={colors.error} />

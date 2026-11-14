@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router'
-import { Home, Clock, Sparkles, User } from 'lucide-react-native'
+import { Home, Dumbbell, Sparkles, User } from 'lucide-react-native'
 import FloatingTabBar from '@/components/floating-tab-bar'
 
 export default function TabsLayout() {
@@ -16,10 +16,10 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="history"
+        name="workout"
         options={{
-          title: 'History',
-          tabBarIcon: ({ color }) => <Clock color={color} size={20} />,
+          title: 'Workout',
+          tabBarIcon: ({ color }) => <Dumbbell color={color} size={20} />,
         }}
       />
       <Tabs.Screen
@@ -36,6 +36,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <User color={color} size={20} />,
         }}
       />
+      <Tabs.Screen name="history" />
       <Tabs.Screen name="protein" />
       <Tabs.Screen name="steps" />
       <Tabs.Screen name="calories" />

@@ -90,7 +90,7 @@ export default function WorkoutDetailScreen() {
         <Text style={styles.title} numberOfLines={1}>{date ? formatDate(date) : 'Workout'}</Text>
         <TouchableOpacity
           hitSlop={8}
-          onPress={() => router.push(`/(tabs)/(home)/workout?date=${date}`)}
+          onPress={() => router.push(`/(tabs)/workout?date=${date}`)}
         >
           <Pencil size={18} color={colors.textMuted} />
         </TouchableOpacity>

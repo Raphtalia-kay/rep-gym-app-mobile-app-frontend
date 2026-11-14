@@ -4,12 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 
-const VISIBLE_TABS = ['(home)', 'history', 'ai', 'profile']
+const VISIBLE_TABS = ['(home)', 'workout', 'ai', 'profile']
 const HIDDEN_SCREENS = ['edit-profile', 'edit-targets', 'settings', 'protein', 'steps']
 
 const TAB_ROUTES: Record<string, string> = {
   '(home)': '/(tabs)/(home)/',
-  'history': '/(tabs)/history',
+  'workout': '/(tabs)/workout',
   'ai': '/(tabs)/ai',
   'profile': '/(tabs)/profile',
 }

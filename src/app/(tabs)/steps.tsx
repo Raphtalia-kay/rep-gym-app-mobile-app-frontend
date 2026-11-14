@@ -1,10 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  Alert, ActivityIndicator, RefreshControl, Platform,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Footprints, Plus, Check, Pencil, X, ChevronLeft, Smartphone } from 'lucide-react-native'
+import { Footprints, ChevronLeft, Smartphone, Settings2 } from 'lucide-react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
@@ -39,8 +38,6 @@ function ProgressRing({ progress, size, color, bgColor }: { progress: number; si
   )
 }
 
-const QUICK_ADDS = [1000, 2000, 5000]
-
 export default function StepsScreen() {
   const router = useRouter()
   const { colors, isDark } = useTheme()
@@ -50,10 +47,6 @@ export default function StepsScreen() {
   const [goal, setGoal] = useState(10000)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [inputVal, setInputVal] = useState('')
   const [pedometerAvailable, setPedometerAvailable] = useState(false)
   const subscriptionRef = useRef<any>(null)
 
@@ -123,30 +116,17 @@ export default function StepsScreen() {
     setRefreshing(false)
   }, [load])
 
-  async function updateSteps(newCount: number) {
-    const clamped = Math.max(0, newCount)
-    setSaving(true)
-    try {
-      await api.put(`/api/steps/${today}`, { count: clamped })
-      setCount(clamped)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
-    } catch {
-      Alert.alert('Error', 'Failed to update steps')
-    }
-    setSaving(false)
-  }
-
-  async function confirmEdit() {
-    const val = parseInt(inputVal)
-    if (isNaN(val) || val < 0) { Alert.alert('Invalid', 'Enter a valid step count'); return }
-    setEditing(false)
-    await updateSteps(val)
-  }
-
-  const progress = Math.min(1, count / goal)
+const progress = Math.min(1, count / goal)
   const pct = Math.round(progress * 100)
   const ringColor = pct >= 100 ? colors.accent : colors.neutral
+
+  function motivationalText() {
+    if (pct >= 100) return 'Daily goal reached!'
+    if (pct >= 75) return 'So close — keep going!'
+    if (pct >= 50) return 'Past halfway, push on!'
+    if (pct >= 25) return 'Nice start, keep moving!'
+    return "Let's get walking!"
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -177,99 +157,56 @@ export default function StepsScreen() {
         ) : (
           <>
             <View style={styles.card}>
-              <View style={styles.ringRow}>
-                <View style={styles.ringWrap}>
-                  <ProgressRing progress={progress} size={160} color={ringColor} bgColor={colors.border} />
-                  <View style={styles.ringCenter}>
-                    <Footprints size={20} color={ringColor} />
-                    <Text style={[styles.ringCount, { color: ringColor }]}>{formatCount(count)}</Text>
+              {/* Ring hero */}
+              <View style={styles.ringWrap}>
+                <ProgressRing progress={progress} size={200} color={ringColor} bgColor={colors.border} />
+                <View style={styles.ringCenter}>
+                  <Footprints size={22} color={ringColor} />
+                  <Text style={[styles.ringCount, { color: ringColor }]}>{formatCount(count)}</Text>
+                  <TouchableOpacity
+                    onPress={() => router.push('/(tabs)/edit-targets')}
+                    hitSlop={8}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
+                  >
                     <Text style={styles.ringGoal}>of {formatCount(goal)}</Text>
-                  </View>
-                </View>
-                <View style={styles.statsCol}>
-                  <View style={styles.statBox}>
-                    <Text style={styles.statVal}>{pct}%</Text>
-                    <Text style={styles.statLbl}>Progress</Text>
-                  </View>
-                  <View style={styles.statDivider} />
-                  <View style={styles.statBox}>
-                    <Text style={styles.statVal}>{Math.max(0, goal - count).toLocaleString()}</Text>
-                    <Text style={styles.statLbl}>Remaining</Text>
-                  </View>
+                    <Settings2 size={10} color={colors.borderMuted} />
+                  </TouchableOpacity>
                 </View>
               </View>
-              {pct >= 100 && (
-                <View style={styles.goalBadge}>
-                  <Check size={13} color={colors.accent} strokeWidth={3} />
-                  <Text style={styles.goalBadgeTxt}>Daily goal reached!</Text>
+
+              {/* Motivational text */}
+              <Text style={[styles.motive, pct >= 100 && { color: colors.accent }]}>
+                {motivationalText()}
+              </Text>
+
+              {/* Stats row */}
+              <View style={styles.statsRow}>
+                <View style={styles.statItem}>
+                  <Text style={[styles.statVal, { color: ringColor }]}>{pct}%</Text>
+                  <Text style={styles.statLbl}>Progress</Text>
                 </View>
-              )}
+                <View style={styles.statDivider} />
+                <View style={styles.statItem}>
+                  <Text style={styles.statVal}>{formatCount(count)}</Text>
+                  <Text style={styles.statLbl}>Steps</Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={styles.statItem}>
+                  <Text style={styles.statVal}>{Math.max(0, goal - count).toLocaleString()}</Text>
+                  <Text style={styles.statLbl}>Remaining</Text>
+                </View>
+              </View>
+
+              {/* Progress bar */}
+              <View style={styles.barTrack}>
+                <View style={[styles.barFill, { width: `${Math.min(100, pct)}%` as any, backgroundColor: ringColor }]} />
+              </View>
             </View>
 
-            {!pedometerAvailable && (
-              editing ? (
-                <View style={styles.editRow}>
-                  <TextInput
-                    style={styles.editInput}
-                    value={inputVal}
-                    onChangeText={v => setInputVal(v.replace(/[^0-9]/g, ''))}
-                    keyboardType="number-pad"
-                    autoFocus
-                    maxLength={6}
-                    returnKeyType="done"
-                    onSubmitEditing={confirmEdit}
-                    placeholder="Enter steps"
-                    placeholderTextColor={colors.borderMuted}
-                  />
-                  <TouchableOpacity style={styles.editConfirm} onPress={confirmEdit}>
-                    <Check size={18} color="#000" strokeWidth={3} />
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.editCancel} onPress={() => setEditing(false)}>
-                    <X size={18} color={colors.textMuted} />
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <TouchableOpacity style={styles.setManualBtn} onPress={() => { setInputVal(String(count)); setEditing(true) }} activeOpacity={0.7}>
-                  <Pencil size={15} color={colors.textMuted} />
-                  <Text style={styles.setManualTxt}>Set exact count</Text>
-                </TouchableOpacity>
-              )
-            )}
-
-            {pedometerAvailable ? (
-              <View style={styles.autoNote}>
-                <Smartphone size={14} color={colors.textMuted} />
-                <Text style={styles.autoNoteTxt}>Steps are tracked automatically from your device</Text>
-              </View>
-            ) : (
-              <>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>Quick add</Text>
-                </View>
-                <View style={styles.quickRow}>
-                  {QUICK_ADDS.map(amount => (
-                    <TouchableOpacity
-                      key={amount}
-                      style={[styles.quickBtn, saving && styles.quickBtnDisabled]}
-                      onPress={() => updateSteps(count + amount)}
-                      disabled={saving}
-                      activeOpacity={0.75}
-                    >
-                      {saving ? (
-                        <ActivityIndicator size="small" color={colors.neutral} />
-                      ) : saved ? (
-                        <Check size={16} color={colors.accent} strokeWidth={3} />
-                      ) : (
-                        <>
-                          <Plus size={14} color={colors.neutral} />
-                          <Text style={styles.quickBtnTxt}>{amount >= 1000 ? `${amount / 1000}k` : amount}</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </>
-            )}
+            <View style={styles.autoNote}>
+              <Smartphone size={14} color={colors.textMuted} />
+              <Text style={styles.autoNoteTxt}>Steps are tracked automatically from your device</Text>
+            </View>
           </>
         )}
       </ScrollView>
@@ -292,60 +229,34 @@ function makeStyles(c: ThemeColors) {
     autoBadgeTxt: { fontSize: 11, fontWeight: '500' },
     autoNote: {
       flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: c.surface, borderRadius: 10, padding: 14,
+      backgroundColor: c.surface, borderRadius: 12, padding: 16,
       borderWidth: 1, borderColor: c.border,
     },
     autoNoteTxt: { fontSize: 13, color: c.textMuted, flex: 1 },
     card: {
-      backgroundColor: c.surface, borderRadius: 16,
+      backgroundColor: c.surface, borderRadius: 20,
       borderWidth: 1, borderColor: c.border,
-      padding: 20, gap: 16,
+      padding: 24, gap: 20, alignItems: 'center',
     },
-    ringRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
     ringWrap: { alignItems: 'center', justifyContent: 'center' },
-    ringCenter: { position: 'absolute', alignItems: 'center', gap: 2 },
-    ringCount: { fontSize: 20, fontWeight: '800' },
-    ringGoal: { fontSize: 12, color: c.textMuted },
-    statsCol: { flex: 1, gap: 0 },
-    statBox: { paddingVertical: 14, alignItems: 'center' },
-    statDivider: { height: 1, backgroundColor: c.border },
-    statVal: { fontSize: 22, fontWeight: '700', color: c.textPrimary },
-    statLbl: { fontSize: 12, color: c.textMuted, marginTop: 2 },
-    goalBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    goalBadgeTxt: { fontSize: 13, color: c.accent, fontWeight: '500' },
-    editRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    editInput: {
-      flex: 1, backgroundColor: c.surface,
-      borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 14, paddingVertical: 12,
-      fontSize: 16, color: c.textPrimary,
+    ringCenter: { position: 'absolute', alignItems: 'center', gap: 4 },
+    ringCount: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+    ringGoal: { fontSize: 13, color: c.textMuted },
+    motive: { fontSize: 14, fontWeight: '500', color: c.textSecondary, textAlign: 'center' },
+    statsRow: {
+      flexDirection: 'row', alignSelf: 'stretch',
+      backgroundColor: c.elevated, borderRadius: 12,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden',
     },
-    editConfirm: {
-      backgroundColor: c.accent, borderRadius: 10,
-      width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
+    statItem: { flex: 1, alignItems: 'center', paddingVertical: 14, gap: 2 },
+    statDivider: { width: 1, backgroundColor: c.border },
+    statVal: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
+    statLbl: { fontSize: 11, color: c.textMuted },
+    barTrack: {
+      alignSelf: 'stretch', height: 6,
+      backgroundColor: c.border, borderRadius: 3, overflow: 'hidden',
     },
-    editCancel: {
-      backgroundColor: c.elevated, borderRadius: 10,
-      width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
-      borderWidth: 1, borderColor: c.border,
-    },
-    setManualBtn: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      gap: 8, backgroundColor: c.surface,
-      borderRadius: 10, padding: 13,
-      borderWidth: 1, borderColor: c.border,
-    },
-    setManualTxt: { fontSize: 13, color: c.textMuted, fontWeight: '500' },
-    sectionHeader: { marginTop: 4 },
-    sectionTitle: { fontSize: 13, color: c.textMuted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-    quickRow: { flexDirection: 'row', gap: 12 },
-    quickBtn: {
-      flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      gap: 5, backgroundColor: c.surface, borderRadius: 10,
-      paddingVertical: 14, borderWidth: 1, borderColor: c.border,
-    },
-    quickBtnDisabled: { opacity: 0.5 },
-    quickBtnTxt: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    barFill: { height: 6, borderRadius: 3 },
   })
 }
 

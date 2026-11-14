@@ -100,7 +100,6 @@ export default function SplashScreen() {
   const charScale = useSharedValue(0.7)
   const textOpacity = useSharedValue(0)
   const textY = useSharedValue(20)
-  const hintOpacity = useSharedValue(0)
 
   function goNext() {
     router.replace('/(auth)/onboarding')
@@ -111,7 +110,6 @@ export default function SplashScreen() {
     charScale.value = withSpring(1, { damping: 10, stiffness: 120 })
     textOpacity.value = withDelay(500, withTiming(1, { duration: 500 }))
     textY.value = withDelay(500, withSpring(0, { damping: 20, stiffness: 150 }))
-    hintOpacity.value = withDelay(1200, withTiming(1, { duration: 600 }))
 
     // Start cycling poses after entrance finishes
     const poseTimer = setInterval(() => {
@@ -140,9 +138,6 @@ export default function SplashScreen() {
     transform: [{ translateY: textY.value }],
   }))
 
-  const hintStyle = useAnimatedStyle(() => ({
-    opacity: hintOpacity.value,
-  }))
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']} onTouchEnd={goNext}>
@@ -210,8 +205,6 @@ export default function SplashScreen() {
       </Animated.Text>
 
       <View style={styles.spacer} />
-
-      <Animated.Text style={[styles.hint, hintStyle]}>Tap to continue</Animated.Text>
       <View style={{ height: 48 }} />
     </SafeAreaView>
   )
@@ -240,6 +233,5 @@ function makeStyles(c: ThemeColors) {
     rep: { fontSize: 40, fontWeight: '800', color: c.textPrimary },
     tagline: { fontSize: 16, fontWeight: '500', color: c.textSecondary },
     body: { fontSize: 14, color: c.textMuted, textAlign: 'center', width: 300, lineHeight: 20 },
-    hint: { fontSize: 13, color: c.textMuted, textAlign: 'center' },
   })
 }

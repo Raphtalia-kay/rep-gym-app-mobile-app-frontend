@@ -26,6 +26,54 @@ function getToday() {
   return new Date().toISOString().split('T')[0]
 }
 
+function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
+  visible: boolean
+  onCancel: () => void
+  onConfirm: () => void
+  colors: ThemeColors
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+        <View style={{
+          backgroundColor: colors.surface, borderRadius: 20, padding: 24,
+          width: '100%', alignItems: 'center', gap: 8,
+          borderWidth: 1, borderColor: colors.border,
+        }}>
+          <View style={{
+            width: 52, height: 52, borderRadius: 26,
+            backgroundColor: '#431407', alignItems: 'center', justifyContent: 'center', marginBottom: 4,
+          }}>
+            <Trash2 size={24} color={colors.warning} />
+          </View>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete entry?</Text>
+          <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
+            This action cannot be undone.
+          </Text>
+          <TouchableOpacity
+            style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
+            onPress={onConfirm}
+            activeOpacity={0.85}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              width: '100%', backgroundColor: colors.elevated, borderRadius: 12,
+              paddingVertical: 14, alignItems: 'center',
+              borderWidth: 1, borderColor: colors.border,
+            }}
+            onPress={onCancel}
+            activeOpacity={0.7}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  )
+}
+
 function AddEntrySheet({
   visible, initial, onClose, onAdd, colors,
 }: {
@@ -137,7 +185,7 @@ export default function ProteinScreen() {
   const [goal, setGoal] = useState(120)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [longPressId, setLongPressId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; grams: number } | null>(null)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [sheetInitial, setSheetInitial] = useState<{ mealName: string; grams: string } | undefined>()
   const [dateLabel, setDateLabel] = useState('')
@@ -184,8 +232,14 @@ export default function ProteinScreen() {
     }
   }
 
-  async function handleDelete(id: string, grams: number) {
-    setLongPressId(null)
+  function handleDelete(id: string, grams: number) {
+    setDeleteTarget({ id, grams })
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    const { id, grams } = deleteTarget
+    setDeleteTarget(null)
     try {
       await api.delete(`/api/protein/${id}`)
       setData(d => ({ ...d, entries: d.entries.filter(e => e.id !== id), total: Math.max(0, d.total - grams) }))
@@ -203,7 +257,6 @@ export default function ProteinScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.warning} />}
-        onScrollBeginDrag={() => setLongPressId(null)}
       >
         <View style={styles.header}>
           <TouchableOpacity
@@ -263,24 +316,23 @@ export default function ProteinScreen() {
             {data.entries.map((entry, idx) => (
               <View key={entry.id}>
                 {idx > 0 && <View style={styles.divider} />}
-                <TouchableOpacity
-                  activeOpacity={1}
-                  onLongPress={() => setLongPressId(longPressId === entry.id ? null : entry.id)}
-                  style={[styles.entryRow, longPressId === entry.id && styles.entryRowActive]}
-                >
+                <View style={styles.entryRow}>
                   <View style={styles.entryLeft}>
                     <View style={styles.entryDot} />
                     <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
                   </View>
                   <View style={styles.entryRight}>
                     <Text style={styles.entryGrams}>{entry.grams}g</Text>
-                    {longPressId === entry.id && (
-                      <TouchableOpacity onPress={() => handleDelete(entry.id, entry.grams)} hitSlop={6} style={{ padding: 2 }}>
-                        <Trash2 size={15} color={colors.error} />
-                      </TouchableOpacity>
-                    )}
+                    <TouchableOpacity
+                      onPress={() => handleDelete(entry.id, entry.grams)}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      style={{ padding: 4 }}
+                      activeOpacity={0.5}
+                    >
+                      <Trash2 size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
                   </View>
-                </TouchableOpacity>
+                </View>
               </View>
             ))}
           </View>
@@ -292,6 +344,13 @@ export default function ProteinScreen() {
         initial={sheetInitial}
         onClose={() => setSheetVisible(false)}
         onAdd={handleAdd}
+        colors={colors}
+      />
+
+      <DeleteConfirmModal
+        visible={!!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
         colors={colors}
       />
     </SafeAreaView>

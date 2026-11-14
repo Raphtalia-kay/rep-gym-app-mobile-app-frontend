@@ -29,6 +29,54 @@ function formatTime(val: string | number) {
   return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 }
 
+function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
+  visible: boolean
+  onCancel: () => void
+  onConfirm: () => void
+  colors: ThemeColors
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+        <View style={{
+          backgroundColor: colors.surface, borderRadius: 20, padding: 24,
+          width: '100%', alignItems: 'center', gap: 8,
+          borderWidth: 1, borderColor: colors.border,
+        }}>
+          <View style={{
+            width: 52, height: 52, borderRadius: 26,
+            backgroundColor: '#172554', alignItems: 'center', justifyContent: 'center', marginBottom: 4,
+          }}>
+            <Trash2 size={24} color={WATER_COLOR} />
+          </View>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete entry?</Text>
+          <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
+            This action cannot be undone.
+          </Text>
+          <TouchableOpacity
+            style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
+            onPress={onConfirm}
+            activeOpacity={0.85}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              width: '100%', backgroundColor: colors.elevated, borderRadius: 12,
+              paddingVertical: 14, alignItems: 'center',
+              borderWidth: 1, borderColor: colors.border,
+            }}
+            onPress={onCancel}
+            activeOpacity={0.7}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  )
+}
+
 function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
   visible: boolean
   onClose: () => void
@@ -116,7 +164,7 @@ export default function WaterScreen() {
   const [goal, setGoal] = useState(2000)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [longPressId, setLongPressId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; ml: number } | null>(null)
   const [customVisible, setCustomVisible] = useState(false)
   const [dateLabel, setDateLabel] = useState('')
 
@@ -155,8 +203,14 @@ export default function WaterScreen() {
     }
   }
 
-  async function handleDelete(id: string, ml: number) {
-    setLongPressId(null)
+  function handleDelete(id: string, ml: number) {
+    setDeleteTarget({ id, ml })
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    const { id, ml } = deleteTarget
+    setDeleteTarget(null)
     try {
       await api.delete(`/api/water/${id}`)
       setData(d => ({ ...d, entries: d.entries.filter(e => e.id !== id), total: Math.max(0, d.total - ml) }))
@@ -174,7 +228,6 @@ export default function WaterScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={WATER_COLOR} />}
-        onScrollBeginDrag={() => setLongPressId(null)}
       >
         <View style={styles.header}>
           <TouchableOpacity
@@ -245,11 +298,7 @@ export default function WaterScreen() {
             {data.entries.map((entry, idx) => (
               <View key={entry.id}>
                 {idx > 0 && <View style={styles.divider} />}
-                <TouchableOpacity
-                  activeOpacity={1}
-                  onLongPress={() => setLongPressId(longPressId === entry.id ? null : entry.id)}
-                  style={[styles.entryRow, longPressId === entry.id && styles.entryRowActive]}
-                >
+                <View style={styles.entryRow}>
                   <View style={styles.entryLeft}>
                     <View style={styles.entryDot} />
                     <View>
@@ -257,12 +306,15 @@ export default function WaterScreen() {
                       <Text style={styles.entryTime}>{formatTime(entry.createdAt)}</Text>
                     </View>
                   </View>
-                  {longPressId === entry.id && (
-                    <TouchableOpacity onPress={() => handleDelete(entry.id, entry.ml)} hitSlop={6} style={{ padding: 2 }}>
-                      <Trash2 size={15} color={colors.error} />
-                    </TouchableOpacity>
-                  )}
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleDelete(entry.id, entry.ml)}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    style={{ padding: 4 }}
+                    activeOpacity={0.5}
+                  >
+                    <Trash2 size={16} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
               </View>
             ))}
           </View>
@@ -273,6 +325,13 @@ export default function WaterScreen() {
         visible={customVisible}
         onClose={() => setCustomVisible(false)}
         onAdd={handleAdd}
+        colors={colors}
+      />
+
+      <DeleteConfirmModal
+        visible={!!deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
         colors={colors}
       />
     </SafeAreaView>

@@ -239,6 +239,7 @@ export default function WorkoutScreen() {
   const [saved, setSaved] = useState(false)
   const [longPressIdx, setLongPressIdx] = useState<number | null>(null)
   const [sheetVisible, setSheetVisible] = useState(false)
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
   const [prMap, setPrMap] = useState<Record<string, number>>({})
   const [prBanner, setPrBanner] = useState<string[]>([])
   const prBannerY = useRef(new Animated.Value(120)).current
@@ -362,23 +363,21 @@ export default function WorkoutScreen() {
     setSaving(false)
   }
 
-  async function deleteWorkout() {
+  function deleteWorkout() {
     if (!existingWorkout) return
-    Alert.alert('Delete workout?', 'This will remove all exercises for today.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete', style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.delete(`/api/workouts/${existingWorkout.id}`)
-            setExistingWorkout(null)
-            setRows([])
-          } catch {
-            Alert.alert('Error', 'Failed to delete workout')
-          }
-        },
-      },
-    ])
+    setDeleteConfirmVisible(true)
+  }
+
+  async function confirmDeleteWorkout() {
+    if (!existingWorkout) return
+    setDeleteConfirmVisible(false)
+    try {
+      await api.delete(`/api/workouts/${existingWorkout.id}`)
+      setExistingWorkout(null)
+      setRows([])
+    } catch {
+      Alert.alert('Error', 'Failed to delete workout')
+    }
   }
 
   return (
@@ -504,6 +503,35 @@ export default function WorkoutScreen() {
         onAdd={handleAdd}
         colors={colors}
       />
+
+      {/* Delete workout confirmation */}
+      <Modal visible={deleteConfirmVisible} transparent animationType="fade" onRequestClose={() => setDeleteConfirmVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: '100%', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border }}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#431407', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+              <Trash2 size={24} color={colors.error} />
+            </View>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete workout?</Text>
+            <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
+              This will remove all exercises logged for this session.
+            </Text>
+            <TouchableOpacity
+              style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
+              onPress={confirmDeleteWorkout}
+              activeOpacity={0.85}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={{ width: '100%', backgroundColor: colors.elevated, borderRadius: 12, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
+              onPress={() => setDeleteConfirmVisible(false)}
+              activeOpacity={0.7}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* PR celebration banner */}
       {prBanner.length > 0 && (

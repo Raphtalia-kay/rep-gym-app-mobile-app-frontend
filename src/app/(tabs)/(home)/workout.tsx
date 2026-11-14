@@ -5,10 +5,11 @@ import {
   Modal, Animated, TouchableWithoutFeedback,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
-import { Plus, ChevronLeft, CalendarDays, Trash2, Check, X } from 'lucide-react-native'
+import { useRouter, useFocusEffect } from 'expo-router'
+import { Plus, ChevronLeft, CalendarDays, Trash2, Check, X, LayoutTemplate } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { WORKOUT_TEMPLATES, templateSelection } from '@/data/templates'
 
 type SetRow = {
   key: string
@@ -265,6 +266,31 @@ export default function WorkoutScreen() {
 
   useEffect(() => { load() }, [load])
 
+  // Pick up template selected from templates screen
+  useFocusEffect(useCallback(() => {
+    if (!templateSelection.pending) return
+    const id = templateSelection.pending
+    templateSelection.pending = null
+    // Only apply if no existing workout is loaded yet
+    setRows(current => {
+      if (current.length > 0) return current
+      const tpl = WORKOUT_TEMPLATES.find(t => t.id === id)
+      if (!tpl) return current
+      const expanded: SetRow[] = []
+      for (const ex of tpl.exercises) {
+        for (let i = 0; i < ex.sets; i++) {
+          expanded.push({
+            key: Math.random().toString(36).slice(2),
+            exerciseName: ex.exerciseName,
+            reps: ex.reps,
+            weight: ex.weight,
+          })
+        }
+      }
+      return expanded
+    })
+  }, []))
+
   function handleAdd(exerciseName: string, reps: number, weight: number) {
     setRows(r => [...r, { key: Math.random().toString(36).slice(2), exerciseName, reps, weight }])
     setSaved(false)
@@ -334,6 +360,10 @@ export default function WorkoutScreen() {
         <TouchableOpacity style={styles.datePill} onPress={() => setPickerVisible(true)} activeOpacity={0.7}>
           <CalendarDays size={13} color={colors.accent} />
           <Text style={styles.datePillText}>{dateLabel}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.templatesPill} onPress={() => router.push('/(tabs)/templates')} activeOpacity={0.7}>
+          <LayoutTemplate size={13} color={colors.textMuted} />
+          <Text style={styles.templatesPillText}>Templates</Text>
         </TouchableOpacity>
       </View>
 
@@ -446,14 +476,21 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
     },
     title: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
-    datePillRow: { paddingHorizontal: 20, paddingBottom: 16 },
+    datePillRow: { paddingHorizontal: 20, paddingBottom: 16, flexDirection: 'row', gap: 8 },
     datePill: {
-      flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+      flexDirection: 'row', alignItems: 'center', gap: 6,
       backgroundColor: c.surface, borderRadius: 20,
       borderWidth: 1, borderColor: c.border,
       paddingHorizontal: 12, paddingVertical: 7,
     },
     datePillText: { fontSize: 13, color: c.textMuted, fontWeight: '500' },
+    templatesPill: {
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      backgroundColor: c.surface, borderRadius: 20,
+      borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 12, paddingVertical: 7,
+    },
+    templatesPillText: { fontSize: 13, color: c.textMuted, fontWeight: '500' },
     scroll: { paddingHorizontal: 20, paddingBottom: 16 },
     table: {
       backgroundColor: c.surface, borderRadius: 16,

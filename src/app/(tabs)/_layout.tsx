@@ -43,6 +43,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="settings" />
       <Tabs.Screen name="edit-profile" />
       <Tabs.Screen name="edit-targets" />
+      <Tabs.Screen name="templates" />
     </Tabs>
   )
 }

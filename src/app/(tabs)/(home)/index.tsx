@@ -4,7 +4,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
-import { Dumbbell, Check, Beef, Footprints, Plus } from 'lucide-react-native'
+import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/auth'
@@ -81,23 +81,29 @@ export default function HomeScreen() {
 
   const [steps, setSteps] = useState({ count: 0 })
   const [protein, setProtein] = useState({ total: 0 })
+  const [calories, setCalories] = useState({ total: 0 })
+  const [water, setWater] = useState({ total: 0 })
   const [workouts, setWorkouts] = useState<any[]>([])
-  const [targets, setTargets] = useState({ proteinGoal: 120, stepsGoal: 10000 })
+  const [targets, setTargets] = useState({ proteinGoal: 120, stepsGoal: 10000, caloriesGoal: 2000, waterGoal: 2000 })
   const [refreshing, setRefreshing] = useState(false)
   const [greeting] = useState(getGreeting())
   const [dateLabel] = useState(formatDate())
 
   const load = useCallback(async () => {
     try {
-      const [stepsRes, proteinRes, workoutsRes, profileRes] = await Promise.all([
+      const [stepsRes, proteinRes, workoutsRes, profileRes, calRes, waterRes] = await Promise.all([
         api.get(`/api/steps/${today}`),
         api.get(`/api/protein/${today}`),
         api.get(`/api/workouts?date=${today}`),
         api.get('/api/profile'),
+        api.get(`/api/calories/${today}`),
+        api.get(`/api/water/${today}`),
       ])
       setSteps(stepsRes.data)
       setProtein(proteinRes.data)
       setWorkouts(workoutsRes.data)
+      setCalories(calRes.data)
+      setWater(waterRes.data)
       if (profileRes.data.targets) setTargets(profileRes.data.targets)
     } catch {}
   }, [today])
@@ -113,8 +119,12 @@ export default function HomeScreen() {
   const workoutDone = workouts.length > 0
   const proteinProgress = protein.total / targets.proteinGoal
   const stepsProgress = steps.count / targets.stepsGoal
+  const caloriesProgress = calories.total / targets.caloriesGoal
+  const waterProgress = water.total / targets.waterGoal
   const proteinPct = Math.round(proteinProgress * 100)
   const stepsPct = Math.round(stepsProgress * 100)
+  const caloriesPct = Math.round(caloriesProgress * 100)
+  const waterPct = Math.round(waterProgress * 100)
 
   // Cat pose reacts to daily progress
   const catPose = useMemo((): GymCatPose => {
@@ -242,6 +252,39 @@ export default function HomeScreen() {
               <Text style={[styles.pct, { color: colors.textSecondary }]}>{stepsPct}%</Text>
             </View>
             <ProgressBar progress={stepsProgress} color={colors.neutral} trackColor={colors.border} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Calories + Water card */}
+        <View style={styles.card}>
+          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/calories')}>
+            <View style={styles.statRow}>
+              <View style={styles.statLeft}>
+                <Flame size={18} color="#F97316" />
+                <View>
+                  <Text style={styles.statTitle}>Calories</Text>
+                  <Text style={styles.statSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
+                </View>
+              </View>
+              <Text style={[styles.pct, { color: '#F97316' }]}>{caloriesPct}%</Text>
+            </View>
+            <ProgressBar progress={caloriesProgress} color="#F97316" trackColor={colors.border} />
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity style={styles.statRowCol} onPress={() => router.navigate('/(tabs)/water')}>
+            <View style={styles.statRow}>
+              <View style={styles.statLeft}>
+                <Droplets size={18} color="#60A5FA" />
+                <View>
+                  <Text style={styles.statTitle}>Water</Text>
+                  <Text style={styles.statSub}>{water.total} of {targets.waterGoal} ml</Text>
+                </View>
+              </View>
+              <Text style={[styles.pct, { color: '#60A5FA' }]}>{waterPct}%</Text>
+            </View>
+            <ProgressBar progress={waterProgress} color="#60A5FA" trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 

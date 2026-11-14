@@ -15,6 +15,8 @@ export default function EditTargetsScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [protein, setProtein] = useState('')
   const [steps, setSteps] = useState('')
+  const [cals, setCals] = useState('')
+  const [waterMl, setWaterMl] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -23,15 +25,19 @@ export default function EditTargetsScreen() {
       const t = res.data?.targets
       if (t?.proteinGoal) setProtein(String(t.proteinGoal))
       if (t?.stepsGoal) setSteps(String(t.stepsGoal))
+      if (t?.caloriesGoal) setCals(String(t.caloriesGoal))
+      if (t?.waterGoal) setWaterMl(String(t.waterGoal))
     }).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   async function handleSave() {
     setSaving(true)
     try {
-      await api.put('/api/profile', {
-        proteinGoal: parseFloat(protein) || 0,
-        stepsGoal: parseInt(steps) || 0,
+      await api.put('/api/profile/targets', {
+        proteinGoal: parseInt(protein) || 120,
+        stepsGoal: parseInt(steps) || 10000,
+        caloriesGoal: parseInt(cals) || 2000,
+        waterGoal: parseInt(waterMl) || 2000,
       })
       router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')
     } catch {
@@ -90,6 +96,34 @@ export default function EditTargetsScreen() {
                     placeholderTextColor={colors.textMuted}
                   />
                   <Text style={styles.unit}>steps / day</Text>
+                </View>
+              </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Calories goal</Text>
+                <View style={styles.inputRow}>
+                  <TextInput
+                    style={styles.input}
+                    value={cals}
+                    onChangeText={setCals}
+                    keyboardType="numeric"
+                    placeholder="2000"
+                    placeholderTextColor={colors.textMuted}
+                  />
+                  <Text style={styles.unit}>kcal / day</Text>
+                </View>
+              </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Water goal</Text>
+                <View style={styles.inputRow}>
+                  <TextInput
+                    style={styles.input}
+                    value={waterMl}
+                    onChangeText={setWaterMl}
+                    keyboardType="numeric"
+                    placeholder="2000"
+                    placeholderTextColor={colors.textMuted}
+                  />
+                  <Text style={styles.unit}>ml / day</Text>
                 </View>
               </View>
             </View>

@@ -38,6 +38,8 @@ export default function TabsLayout() {
       />
       <Tabs.Screen name="protein" />
       <Tabs.Screen name="steps" />
+      <Tabs.Screen name="calories" />
+      <Tabs.Screen name="water" />
       <Tabs.Screen name="settings" />
       <Tabs.Screen name="edit-profile" />
       <Tabs.Screen name="edit-targets" />

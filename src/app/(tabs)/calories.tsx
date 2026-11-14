@@ -166,7 +166,6 @@ export default function CaloriesScreen() {
   const [goal, setGoal] = useState(2000)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [longPressId, setLongPressId] = useState<string | null>(null)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [dateLabel, setDateLabel] = useState('')
 
@@ -242,7 +241,6 @@ export default function CaloriesScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CAL_COLOR} />}
-        onScrollBeginDrag={() => setLongPressId(null)}
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} hitSlop={8} style={styles.backBtn}>
@@ -304,24 +302,18 @@ export default function CaloriesScreen() {
                 {group.entries.map((entry, idx) => (
                   <View key={entry.id}>
                     {idx > 0 && <View style={styles.divider} />}
-                    <TouchableOpacity
-                      activeOpacity={1}
-                      onLongPress={() => setLongPressId(longPressId === entry.id ? null : entry.id)}
-                      style={[styles.entryRow, longPressId === entry.id && styles.entryRowActive]}
-                    >
+                    <View style={styles.entryRow}>
                       <View style={styles.entryLeft}>
                         <View style={[styles.entryDot, { backgroundColor: CAL_COLOR }]} />
                         <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
                       </View>
                       <View style={styles.entryRight}>
                         <Text style={[styles.entryVal, { color: CAL_COLOR }]}>{entry.calories} kcal</Text>
-                        {longPressId === entry.id && (
-                          <TouchableOpacity onPress={() => handleDelete(entry.id, entry.calories)} hitSlop={6} style={{ padding: 2 }}>
-                            <Trash2 size={15} color={colors.error} />
-                          </TouchableOpacity>
-                        )}
+                        <TouchableOpacity onPress={() => handleDelete(entry.id, entry.calories)} hitSlop={10} style={styles.deleteBtn}>
+                          <Trash2 size={14} color={colors.textMuted} />
+                        </TouchableOpacity>
                       </View>
-                    </TouchableOpacity>
+                    </View>
                   </View>
                 ))}
               </View>
@@ -385,7 +377,8 @@ function makeStyles(c: ThemeColors) {
     entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
     entryDot: { width: 7, height: 7, borderRadius: 3.5 },
     entryName: { fontSize: 14, fontWeight: '500', color: c.textPrimary, flex: 1 },
-    entryRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    entryRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    deleteBtn: { padding: 4 },
     entryVal: { fontSize: 14, fontWeight: '700' },
   })
 }

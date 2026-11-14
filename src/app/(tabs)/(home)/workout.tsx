@@ -5,7 +5,7 @@ import {
   Modal, Animated, TouchableWithoutFeedback,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useRouter, useFocusEffect } from 'expo-router'
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { Plus, ChevronLeft, CalendarDays, Trash2, Check, X, LayoutTemplate, Trophy } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -225,10 +225,11 @@ function AddExerciseSheet({
 
 export default function WorkoutScreen() {
   const router = useRouter()
+  const { date: dateParam } = useLocalSearchParams<{ date?: string }>()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
-  const [date, setDate] = useState(today)
+  const [date, setDate] = useState(() => dateParam ?? today)
   const [dateLabel, setDateLabel] = useState('')
   const [pickerVisible, setPickerVisible] = useState(false)
   const [existingWorkout, setExistingWorkout] = useState<Workout | null>(null)

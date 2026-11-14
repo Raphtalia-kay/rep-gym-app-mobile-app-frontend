@@ -1,13 +1,34 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  ScrollView, ActivityIndicator, Alert,
+  ScrollView, ActivityIndicator, Alert, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, Target, Download, Trash2, GripVertical } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
+import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+
+const HIDDEN_KEY = 'hidden_exercises'
+
+async function getHidden(): Promise<string[]> {
+  try {
+    const val = Platform.OS === 'web'
+      ? localStorage.getItem(HIDDEN_KEY)
+      : await SecureStore.getItemAsync(HIDDEN_KEY)
+    return val ? JSON.parse(val) : []
+  } catch { return [] }
+}
+
+async function saveHidden(list: string[]): Promise<void> {
+  try {
+    const val = JSON.stringify(list)
+    Platform.OS === 'web'
+      ? localStorage.setItem(HIDDEN_KEY, val)
+      : await SecureStore.setItemAsync(HIDDEN_KEY, val)
+  } catch {}
+}
 
 type Targets = { proteinGoal: number; stepsGoal: number }
 
@@ -22,9 +43,10 @@ export default function SettingsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [profileRes, workoutsRes] = await Promise.all([
+      const [profileRes, workoutsRes, hidden] = await Promise.all([
         api.get('/api/profile'),
         api.get('/api/workouts'),
+        getHidden(),
       ])
       setTargets(profileRes.data?.targets ?? null)
       const names = new Set<string>()
@@ -33,7 +55,7 @@ export default function SettingsScreen() {
           if (s.exerciseName) names.add(s.exerciseName)
         }
       }
-      setExercises([...names])
+      setExercises([...names].filter(n => !hidden.includes(n)))
     } catch {}
   }, [])
 
@@ -56,7 +78,13 @@ export default function SettingsScreen() {
   function removeExercise(name: string) {
     Alert.alert('Remove exercise', `Remove "${name}" from your list?`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => setExercises(prev => prev.filter(e => e !== name)) },
+      {
+        text: 'Remove', style: 'destructive', onPress: async () => {
+          setExercises(prev => prev.filter(e => e !== name))
+          const hidden = await getHidden()
+          if (!hidden.includes(name)) await saveHidden([...hidden, name])
+        },
+      },
     ])
   }
 

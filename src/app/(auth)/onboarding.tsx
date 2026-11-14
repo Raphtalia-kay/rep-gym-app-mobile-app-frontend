@@ -38,7 +38,7 @@ const SLIDES: { pose: GymCatPose; title: string; subtitle: string; body: string;
     title: 'Count your steps',
     subtitle: 'Stay active every day',
     body: 'Automatic step tracking from your phone. See morning, afternoon, and evening breakdown.',
-    btn: "Let's go",
+    btn: 'Get started',
   },
 ]
 
@@ -136,7 +136,9 @@ export default function OnboardingScreen() {
         <Text style={styles.btnTxt}>{slide.btn}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.skipBtn} onPress={finish} activeOpacity={0.7}>
-        <Text style={styles.skipTxt}>Skip</Text>
+        <Text style={styles.skipTxt}>
+          {step === SLIDES.length - 1 ? 'I already have an account' : 'Skip'}
+        </Text>
       </TouchableOpacity>
     </SafeAreaView>
   )

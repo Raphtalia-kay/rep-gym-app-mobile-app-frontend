@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
+import { View, Text, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -100,19 +100,21 @@ export default function SplashScreen() {
   const charScale = useSharedValue(0.7)
   const textOpacity = useSharedValue(0)
   const textY = useSharedValue(20)
-  const btnOpacity = useSharedValue(0)
-  const btnY = useSharedValue(32)
+  const hintOpacity = useSharedValue(0)
+
+  function goNext() {
+    router.replace('/(auth)/onboarding')
+  }
 
   useEffect(() => {
     charOpacity.value = withTiming(1, { duration: 400 })
     charScale.value = withSpring(1, { damping: 10, stiffness: 120 })
     textOpacity.value = withDelay(500, withTiming(1, { duration: 500 }))
     textY.value = withDelay(500, withSpring(0, { damping: 20, stiffness: 150 }))
-    btnOpacity.value = withDelay(800, withTiming(1, { duration: 400 }))
-    btnY.value = withDelay(800, withSpring(0, { damping: 20, stiffness: 150 }))
+    hintOpacity.value = withDelay(1200, withTiming(1, { duration: 600 }))
 
     // Start cycling poses after entrance finishes
-    const timer = setInterval(() => {
+    const poseTimer = setInterval(() => {
       setPoseIndex(i => (i + 1) % POSE_CYCLE.length)
       poseScale.value = withSequence(
         withSpring(1.18, { damping: 4, stiffness: 320 }),
@@ -120,7 +122,10 @@ export default function SplashScreen() {
       )
     }, 2800)
 
-    return () => clearInterval(timer)
+    // Auto-advance after 3 seconds
+    const autoTimer = setTimeout(goNext, 3000)
+
+    return () => { clearInterval(poseTimer); clearTimeout(autoTimer) }
   }, [])
 
   const charStyle = useAnimatedStyle(() => ({
@@ -135,13 +140,12 @@ export default function SplashScreen() {
     transform: [{ translateY: textY.value }],
   }))
 
-  const btnStyle = useAnimatedStyle(() => ({
-    opacity: btnOpacity.value,
-    transform: [{ translateY: btnY.value }],
+  const hintStyle = useAnimatedStyle(() => ({
+    opacity: hintOpacity.value,
   }))
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']} onTouchEnd={goNext}>
       <View style={styles.spacer} />
 
       {/* ── Hero: cat + floating particles ── */}
@@ -207,24 +211,8 @@ export default function SplashScreen() {
 
       <View style={styles.spacer} />
 
-      {/* ── Buttons ── */}
-      <Animated.View style={[{ width: '100%', alignItems: 'center', gap: 16 }, btnStyle]}>
-        <Dots active={0} />
-        <TouchableOpacity
-          style={styles.btn}
-          onPress={() => router.push('/(auth)/onboarding')}
-          activeOpacity={0.9}
-        >
-          <Text style={styles.btnTxt}>Get started</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.btnSecondary}
-          onPress={() => router.replace('/(auth)/sign-in')}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.btnSecondaryTxt}>I already have an account</Text>
-        </TouchableOpacity>
-      </Animated.View>
+      <Animated.Text style={[styles.hint, hintStyle]}>Tap to continue</Animated.Text>
+      <View style={{ height: 48 }} />
     </SafeAreaView>
   )
 }
@@ -252,16 +240,6 @@ function makeStyles(c: ThemeColors) {
     rep: { fontSize: 40, fontWeight: '800', color: c.textPrimary },
     tagline: { fontSize: 16, fontWeight: '500', color: c.textSecondary },
     body: { fontSize: 14, color: c.textMuted, textAlign: 'center', width: 300, lineHeight: 20 },
-    btn: {
-      width: '100%', backgroundColor: c.textPrimary,
-      borderRadius: 14, paddingVertical: 16, alignItems: 'center',
-    },
-    btnTxt: { fontSize: 16, fontWeight: '600', color: c.bg },
-    btnSecondary: {
-      width: '100%',
-      borderRadius: 14, paddingVertical: 15, alignItems: 'center',
-      borderWidth: 1, borderColor: c.border,
-    },
-    btnSecondaryTxt: { fontSize: 16, fontWeight: '500', color: c.textSecondary },
+    hint: { fontSize: 13, color: c.textMuted, textAlign: 'center' },
   })
 }

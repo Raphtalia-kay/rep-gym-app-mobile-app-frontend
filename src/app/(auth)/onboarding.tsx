@@ -1,22 +1,13 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
-import * as SecureStore from 'expo-secure-store'
 import { useTheme, ThemeColors } from '@/context/theme'
 import Animated, {
   useSharedValue, useAnimatedStyle,
   withSpring, withTiming,
 } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
-
-async function markOnboardingSeen() {
-  if (Platform.OS === 'web') {
-    localStorage.setItem('onboarding_seen', '1')
-  } else {
-    await SecureStore.setItemAsync('onboarding_seen', '1')
-  }
-}
 
 const SLIDES: { pose: GymCatPose; title: string; subtitle: string; body: string; btn: string }[] = [
   {
@@ -38,7 +29,7 @@ const SLIDES: { pose: GymCatPose; title: string; subtitle: string; body: string;
     title: 'Count your steps',
     subtitle: 'Stay active every day',
     body: 'Automatic step tracking from your phone. See morning, afternoon, and evening breakdown.',
-    btn: 'Get started',
+    btn: 'Next',
   },
 ]
 
@@ -83,18 +74,16 @@ export default function OnboardingScreen() {
     transform: [{ scale: iconScale.value }],
   }))
 
-  async function advance() {
+  function advance() {
     if (step < SLIDES.length - 1) {
       setStep(step + 1)
     } else {
-      await markOnboardingSeen()
-      router.replace('/(auth)/sign-in')
+      router.replace('/(auth)/get-started')
     }
   }
 
-  async function finish() {
-    await markOnboardingSeen()
-    router.replace('/(auth)/sign-in')
+  function finish() {
+    router.replace('/(auth)/get-started')
   }
 
   return (
@@ -136,9 +125,7 @@ export default function OnboardingScreen() {
         <Text style={styles.btnTxt}>{slide.btn}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.skipBtn} onPress={finish} activeOpacity={0.7}>
-        <Text style={styles.skipTxt}>
-          {step === SLIDES.length - 1 ? 'I already have an account' : 'Skip'}
-        </Text>
+        <Text style={styles.skipTxt}>Skip</Text>
       </TouchableOpacity>
     </SafeAreaView>
   )

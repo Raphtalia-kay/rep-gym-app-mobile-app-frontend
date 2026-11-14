@@ -5,10 +5,11 @@ import {
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus, Beef, Trash2, X, Check, ChevronLeft } from 'lucide-react-native'
+import { Plus, Beef, Trash2, X, Check, ChevronLeft, Settings2 } from 'lucide-react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import ProteinCat from '@/components/ProteinCat'
 
 type Entry = {
   id: string
@@ -264,17 +265,23 @@ export default function ProteinScreen() {
           <Text style={styles.title}>Protein</Text>
         </View>
 
-        <View style={styles.progressCard}>
-          <View style={styles.progressTop}>
-            <View style={styles.progressLeft}>
-              <Beef size={18} color={colors.warning} />
-              <Text style={styles.progressLabel}>Today's protein</Text>
-            </View>
-            <Text style={[styles.progressPct, { color: pct >= 100 ? colors.accent : colors.warning }]}>{pct}%</Text>
-          </View>
-          <View style={styles.progressNumbers}>
+        {/* Cat hero */}
+        <View style={styles.catHero}>
+          <ProteinCat size={180} fillProgress={progress} />
+          <View style={styles.statsRow}>
             <Text style={styles.totalGrams}>{data.total}g</Text>
-            <Text style={styles.goalGrams}>of {goal}g</Text>
+            <TouchableOpacity
+              onPress={() => router.push('/(tabs)/edit-targets')}
+              hitSlop={8}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <Text style={styles.goalGrams}>of {goal}g</Text>
+              <Settings2 size={13} color={colors.textMuted} />
+            </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.pctBadge, { color: pct >= 100 ? colors.accent : colors.warning }]}>
+              {pct}%
+            </Text>
           </View>
           <View style={styles.barTrack}>
             <View style={[styles.barFill, { width: `${pct}%` as any, backgroundColor: pct >= 100 ? colors.accent : colors.warning }]} />
@@ -282,7 +289,7 @@ export default function ProteinScreen() {
           {pct >= 100 && (
             <View style={styles.goalReached}>
               <Check size={13} color={colors.accent} strokeWidth={3} />
-              <Text style={styles.goalReachedTxt}>Daily goal reached!</Text>
+              <Text style={styles.goalReachedTxt}>Goal reached! 💪</Text>
             </View>
           )}
         </View>
@@ -348,26 +355,19 @@ export default function ProteinScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
+    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
-    progressCard: {
-      backgroundColor: c.surface, borderRadius: 16,
-      borderWidth: 1, borderColor: c.border,
-      padding: 20, gap: 12,
-    },
-    progressTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    progressLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    progressLabel: { fontSize: 14, fontWeight: '500', color: c.textSecondary },
-    progressPct: { fontSize: 14, fontWeight: '700' },
-    progressNumbers: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-    totalGrams: { fontSize: 36, fontWeight: '700', color: c.textPrimary },
-    goalGrams: { fontSize: 15, color: c.textMuted },
-    barTrack: { height: 6, backgroundColor: c.border, borderRadius: 3, overflow: 'hidden' },
-    barFill: { height: 6, borderRadius: 3 },
+    catHero: { alignItems: 'center', gap: 10, paddingVertical: 4 },
+    statsRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, width: '100%', paddingHorizontal: 4 },
+    totalGrams: { fontSize: 32, fontWeight: '700', color: c.textPrimary },
+    goalGrams: { fontSize: 14, color: c.textMuted },
+    pctBadge: { fontSize: 16, fontWeight: '700' },
+    barTrack: { height: 7, backgroundColor: c.border, borderRadius: 4, overflow: 'hidden', width: '100%' },
+    barFill: { height: 7, borderRadius: 4 },
     goalReached: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    goalReachedTxt: { fontSize: 13, color: c.accent, fontWeight: '500' },
+    goalReachedTxt: { fontSize: 13, color: c.accent, fontWeight: '600' },
     actionBtn: {
       flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
       gap: 6, backgroundColor: c.surface, borderRadius: 10,

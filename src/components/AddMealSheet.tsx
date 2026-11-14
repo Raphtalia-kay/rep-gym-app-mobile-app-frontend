@@ -1,0 +1,216 @@
+import { useState, useEffect, useRef } from 'react'
+import {
+  View, Text, TouchableOpacity, TextInput,
+  Modal, Animated, TouchableWithoutFeedback,
+  KeyboardAvoidingView, Platform, StyleSheet,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { X } from 'lucide-react-native'
+import GymCat, { GymCatPose } from './DumbbellCharacter'
+import { ThemeColors } from '@/context/theme'
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+
+export const MEAL_TYPES: { key: MealType; label: string; pose: GymCatPose }[] = [
+  { key: 'breakfast', label: 'Breakfast', pose: 'default'  },
+  { key: 'lunch',     label: 'Lunch',     pose: 'protein'  },
+  { key: 'dinner',    label: 'Dinner',    pose: 'workout'  },
+  { key: 'snack',     label: 'Snack',     pose: 'steps'    },
+]
+
+export function getDefaultMealType(): MealType {
+  const h = new Date().getHours()
+  if (h >= 5 && h < 11) return 'breakfast'
+  if (h >= 11 && h < 15) return 'lunch'
+  if (h >= 15 && h < 18) return 'snack'
+  return 'dinner'
+}
+
+type Initial = { mealName?: string; calories?: string; protein?: string }
+
+type Props = {
+  visible: boolean
+  onClose: () => void
+  onAdd: (mealName: string, calories: number, protein: number, mealType: MealType) => void
+  colors: ThemeColors
+  initial?: Initial
+}
+
+export default function AddMealSheet({ visible, onClose, onAdd, colors, initial }: Props) {
+  const insets = useSafeAreaInsets()
+  const translateY = useRef(new Animated.Value(600)).current
+  const [mealType, setMealType] = useState<MealType>(getDefaultMealType())
+  const [mealName, setMealName] = useState('')
+  const [calories, setCalories] = useState('')
+  const [protein, setProtein] = useState('')
+  const [error, setError] = useState('')
+  const nameRef = useRef<TextInput>(null)
+
+  useEffect(() => {
+    if (visible) {
+      setMealType(getDefaultMealType())
+      setMealName(initial?.mealName ?? '')
+      setCalories(initial?.calories ?? '')
+      setProtein(initial?.protein ?? '')
+      setError('')
+      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(
+        () => { if (!initial?.mealName) nameRef.current?.focus() }
+      )
+    } else {
+      Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()
+    }
+  }, [visible])
+
+  function handleAdd() {
+    if (!mealName.trim()) { setError('Enter a meal name'); return }
+    const cal = parseInt(calories) || 0
+    const prot = parseInt(protein) || 0
+    if (cal === 0 && prot === 0) { setError('Enter calories or protein (or both)'); return }
+    onAdd(mealName.trim(), cal, prot, mealType)
+    onClose()
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+      </TouchableWithoutFeedback>
+
+      <Animated.View style={[styles.sheet, {
+        backgroundColor: colors.surface,
+        paddingBottom: insets.bottom + 16,
+        transform: [{ translateY }],
+      }]}>
+        {/* Handle */}
+        <View style={[styles.handle, { backgroundColor: colors.borderMuted }]} />
+
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <Text style={[styles.headerTxt, { color: colors.textPrimary }]}>Add meal</Text>
+          <TouchableOpacity onPress={onClose} hitSlop={8}>
+            <X size={20} color={colors.textMuted} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Meal type pills */}
+        <View style={styles.pillsRow}>
+          {MEAL_TYPES.map(({ key, label, pose }) => (
+            <TouchableOpacity
+              key={key}
+              onPress={() => setMealType(key)}
+              style={[styles.pill, {
+                borderColor: mealType === key ? colors.textPrimary : colors.border,
+                backgroundColor: mealType === key ? colors.elevated : colors.elevated,
+                borderWidth: mealType === key ? 2 : 1,
+              }]}
+              activeOpacity={0.7}
+            >
+              <GymCat size={40} pose={pose} isDark={true} />
+              <Text style={[styles.pillTxt, {
+                color: mealType === key ? colors.textPrimary : colors.textMuted,
+                fontWeight: mealType === key ? '700' : '500',
+              }]}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          {/* Meal name */}
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Meal name</Text>
+          <TextInput
+            ref={nameRef}
+            style={[styles.input, {
+              backgroundColor: colors.elevated,
+              borderColor: error && !mealName.trim() ? colors.error : colors.border,
+              color: colors.textPrimary,
+            }]}
+            value={mealName}
+            onChangeText={v => { setMealName(v); setError('') }}
+            placeholder="e.g. Chicken breast"
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="next"
+          />
+
+          {/* Calories + Protein side by side */}
+          <View style={styles.macroRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                Calories {''}
+                <Text style={{ color: colors.textMuted, fontWeight: '400' }}>(kcal)</Text>
+              </Text>
+              <TextInput
+                style={[styles.input, {
+                  backgroundColor: colors.elevated,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                }]}
+                value={calories}
+                onChangeText={v => { setCalories(v.replace(/[^0-9]/g, '')); setError('') }}
+                placeholder="300"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="number-pad"
+                maxLength={5}
+                returnKeyType="next"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                Protein {''}
+                <Text style={{ color: colors.textMuted, fontWeight: '400' }}>(g)</Text>
+              </Text>
+              <TextInput
+                style={[styles.input, {
+                  backgroundColor: colors.elevated,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                }]}
+                value={protein}
+                onChangeText={v => { setProtein(v.replace(/[^0-9]/g, '')); setError('') }}
+                placeholder="30"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="number-pad"
+                maxLength={4}
+                returnKeyType="done"
+                onSubmitEditing={handleAdd}
+              />
+            </View>
+          </View>
+
+          {!!error && (
+            <Text style={[styles.errorTxt, { color: colors.error }]}>{error}</Text>
+          )}
+
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: colors.textPrimary }]}
+            onPress={handleAdd}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.addBtnTxt, { color: colors.bg }]}>Add meal</Text>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </Animated.View>
+    </Modal>
+  )
+}
+
+const styles = StyleSheet.create({
+  sheet: {
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    paddingHorizontal: 20, paddingTop: 12,
+  },
+  handle: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  headerTxt: { fontSize: 18, fontWeight: '700' },
+  pillsRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
+  pill: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
+  pillTxt: { fontSize: 10, marginTop: 2 },
+  fieldLabel: { fontSize: 13, fontWeight: '500', marginBottom: 6 },
+  input: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, marginBottom: 12 },
+  macroRow: { flexDirection: 'row', gap: 10 },
+  errorTxt: { fontSize: 12, marginBottom: 10, marginTop: -4 },
+  addBtn: { borderRadius: 12, paddingVertical: 15, alignItems: 'center', marginTop: 4 },
+  addBtnTxt: { fontSize: 15, fontWeight: '700' },
+})

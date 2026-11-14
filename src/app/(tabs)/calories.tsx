@@ -1,40 +1,23 @@
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
-  Modal, Animated, TouchableWithoutFeedback, RefreshControl,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  Alert, ActivityIndicator, RefreshControl,
 } from 'react-native'
-
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus, Flame, Trash2, X, ChevronLeft, Zap, Settings2 } from 'lucide-react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { Plus, Flame, Trash2, ChevronLeft, Settings2 } from 'lucide-react-native'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import CalorieCat from '@/components/CalorieCat'
+import AddMealSheet, { MealType, MEAL_TYPES, getDefaultMealType } from '@/components/AddMealSheet'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 
 const CAL_COLOR = '#F97316'
 
-type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 type Entry = { id: string; mealName: string; calories: number; mealType: MealType | null }
 type CalData = { date: string; entries: Entry[]; total: number }
 
-const MEAL_TYPES: { key: MealType; label: string; pose: GymCatPose }[] = [
-  { key: 'breakfast', label: 'Breakfast', pose: 'default'  },
-  { key: 'lunch',     label: 'Lunch',     pose: 'protein'  },
-  { key: 'dinner',    label: 'Dinner',    pose: 'workout'  },
-  { key: 'snack',     label: 'Snack',     pose: 'steps'    },
-]
-
 function getToday() { return new Date().toISOString().split('T')[0] }
-
-function getDefaultMealType(): MealType {
-  const h = new Date().getHours()
-  if (h >= 5 && h < 11) return 'breakfast'
-  if (h >= 11 && h < 15) return 'lunch'
-  if (h >= 15 && h < 18) return 'snack'
-  return 'dinner'
-}
 
 function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   visible: boolean
@@ -87,129 +70,6 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   )
 }
 
-function AddEntrySheet({ visible, onClose, onAdd, colors }: {
-  visible: boolean
-  onClose: () => void
-  onAdd: (mealName: string, calories: number, mealType: MealType) => void
-  colors: ThemeColors
-}) {
-  const insets = useSafeAreaInsets()
-  const translateY = useRef(new Animated.Value(600)).current
-  const [mealType, setMealType] = useState<MealType>(getDefaultMealType())
-  const [mealName, setMealName] = useState('')
-  const [calories, setCalories] = useState('')
-  const [error, setError] = useState('')
-  const nameRef = useRef<TextInput>(null)
-
-  useEffect(() => {
-    if (visible) {
-      setMealType(getDefaultMealType())
-      setMealName('')
-      setCalories('')
-      setError('')
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(
-        () => nameRef.current?.focus()
-      )
-    } else {
-      Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()
-    }
-  }, [visible])
-
-  function handleAdd() {
-    if (!mealName.trim()) { setError('Enter a meal name'); return }
-    const c = parseInt(calories)
-    if (!c || c <= 0) { setError('Enter calories greater than 0'); return }
-    onAdd(mealName.trim(), c, mealType)
-    onClose()
-  }
-
-  return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' }} />
-      </TouchableWithoutFeedback>
-      <Animated.View style={[{
-        position: 'absolute', bottom: 0, left: 0, right: 0,
-        backgroundColor: colors.surface,
-        borderTopLeftRadius: 24, borderTopRightRadius: 24,
-        paddingHorizontal: 20, paddingTop: 12,
-        paddingBottom: insets.bottom + 16,
-      }, { transform: [{ translateY }] }]}>
-        <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
-
-        {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Add meal</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
-        </View>
-
-        {/* Meal type pills */}
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
-          {MEAL_TYPES.map(({ key, label, pose }) => (
-            <TouchableOpacity
-              key={key}
-              onPress={() => setMealType(key)}
-              style={{
-                flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12,
-                borderWidth: 1.5,
-                borderColor: mealType === key ? CAL_COLOR : colors.border,
-                backgroundColor: mealType === key ? '#431407' : colors.elevated,
-              }}
-              activeOpacity={0.7}
-            >
-              <GymCat size={44} pose={pose} isDark={true} />
-              <Text style={{ fontSize: 10, fontWeight: '600', color: mealType === key ? CAL_COLOR : colors.textMuted, marginTop: 2 }}>{label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Meal name</Text>
-          <TextInput
-            ref={nameRef}
-            style={{
-              backgroundColor: colors.elevated, borderRadius: 10,
-              borderWidth: 1, borderColor: error ? colors.error : colors.border,
-              paddingHorizontal: 14, paddingVertical: 13,
-              fontSize: 15, color: colors.textPrimary, marginBottom: 4,
-            }}
-            value={mealName}
-            onChangeText={v => { setMealName(v); setError('') }}
-            placeholder="e.g. Grilled salmon"
-            placeholderTextColor={colors.textMuted}
-            returnKeyType="next"
-          />
-          {!!error && <Text style={{ fontSize: 12, color: colors.error, marginBottom: 8 }}>{error}</Text>}
-
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8, marginTop: 8 }}>Calories (kcal)</Text>
-          <TextInput
-            style={{
-              backgroundColor: colors.elevated, borderRadius: 10,
-              borderWidth: 1, borderColor: colors.border,
-              paddingHorizontal: 14, paddingVertical: 13,
-              fontSize: 15, color: colors.textPrimary, marginBottom: 16,
-            }}
-            value={calories}
-            onChangeText={v => { setCalories(v.replace(/[^0-9]/g, '')); setError('') }}
-            placeholder="e.g. 350"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="number-pad"
-            maxLength={5}
-            returnKeyType="done"
-            onSubmitEditing={handleAdd}
-          />
-          <TouchableOpacity
-            style={{ backgroundColor: CAL_COLOR, borderRadius: 12, paddingVertical: 15, alignItems: 'center' }}
-            onPress={handleAdd}
-            activeOpacity={0.85}
-          >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Add meal</Text>
-          </TouchableOpacity>
-        </KeyboardAvoidingView>
-      </Animated.View>
-    </Modal>
-  )
-}
 
 export default function CaloriesScreen() {
   const router = useRouter()
@@ -245,10 +105,19 @@ export default function CaloriesScreen() {
     setRefreshing(false)
   }, [load])
 
-  async function handleAdd(mealName: string, calories: number, mealType: MealType) {
+  async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
     try {
-      const res = await api.post('/api/calories', { date: today, mealName, calories, mealType })
-      setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + calories }))
+      const tasks: Promise<any>[] = []
+      if (calories > 0) {
+        tasks.push(
+          api.post('/api/calories', { date: today, mealName, calories, mealType })
+            .then(res => setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + calories })))
+        )
+      }
+      if (protein > 0) {
+        tasks.push(api.post('/api/protein', { date: today, mealName, grams: protein }))
+      }
+      await Promise.all(tasks)
     } catch (e: any) {
       Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add meal')
     }
@@ -391,14 +260,12 @@ export default function CaloriesScreen() {
         )}
       </ScrollView>
 
-      {sheetVisible && (
-        <AddEntrySheet
-          visible={sheetVisible}
-          onClose={() => setSheetVisible(false)}
-          onAdd={handleAdd}
-          colors={colors}
-        />
-      )}
+      <AddMealSheet
+        visible={sheetVisible}
+        onClose={() => setSheetVisible(false)}
+        onAdd={handleAdd}
+        colors={colors}
+      />
 
       <DeleteConfirmModal
         visible={!!deleteTarget}

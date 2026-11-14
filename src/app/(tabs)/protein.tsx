@@ -1,15 +1,15 @@
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
-  Modal, Animated, TouchableWithoutFeedback, RefreshControl,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  Alert, ActivityIndicator, RefreshControl,
 } from 'react-native'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus, Beef, Trash2, X, Check, ChevronLeft, Settings2 } from 'lucide-react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { Plus, Beef, Trash2, Check, ChevronLeft, Settings2 } from 'lucide-react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import ProteinCat from '@/components/ProteinCat'
+import AddMealSheet, { MealType } from '@/components/AddMealSheet'
 
 type Entry = {
   id: string
@@ -75,106 +75,6 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   )
 }
 
-function AddEntrySheet({
-  visible, initial, onClose, onAdd, colors,
-}: {
-  visible: boolean
-  initial?: { mealName: string; grams: string }
-  onClose: () => void
-  onAdd: (mealName: string, grams: number) => void
-  colors: ThemeColors
-}) {
-  const insets = useSafeAreaInsets()
-  const translateY = useRef(new Animated.Value(500)).current
-  const [mealName, setMealName] = useState('')
-  const [grams, setGrams] = useState('')
-  const [error, setError] = useState('')
-  const nameRef = useRef<TextInput>(null)
-
-  useEffect(() => {
-    if (visible) {
-      setMealName(initial?.mealName ?? '')
-      setGrams(initial?.grams ?? '')
-      setError('')
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(
-        () => { if (!initial?.mealName) nameRef.current?.focus() }
-      )
-    } else {
-      Animated.timing(translateY, { toValue: 500, duration: 220, useNativeDriver: true }).start()
-    }
-  }, [visible])
-
-  function handleAdd() {
-    if (!mealName.trim()) { setError('Enter a meal name'); return }
-    const g = parseInt(grams)
-    if (!g || g <= 0) { setError('Enter grams greater than 0'); return }
-    onAdd(mealName.trim(), g)
-    onClose()
-  }
-
-  return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' }} />
-      </TouchableWithoutFeedback>
-      <Animated.View style={[{
-        position: 'absolute', bottom: 0, left: 0, right: 0,
-        backgroundColor: colors.surface,
-        borderTopLeftRadius: 20, borderTopRightRadius: 20,
-        paddingHorizontal: 20, paddingTop: 12,
-        paddingBottom: insets.bottom + 16,
-      }, { transform: [{ translateY }] }]}>
-        <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Add Meal</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
-        </View>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Meal name</Text>
-          <TextInput
-            ref={nameRef}
-            style={[{
-              backgroundColor: colors.elevated, borderRadius: 10,
-              borderWidth: 1, borderColor: error ? colors.error : colors.border,
-              paddingHorizontal: 14, paddingVertical: 13,
-              fontSize: 15, color: colors.textPrimary, marginBottom: 4,
-            }]}
-            value={mealName}
-            onChangeText={v => { setMealName(v); setError('') }}
-            placeholder="e.g. Chicken breast"
-            placeholderTextColor={colors.textMuted}
-            returnKeyType="next"
-          />
-          {!!error && <Text style={{ fontSize: 12, color: colors.error, marginBottom: 8 }}>{error}</Text>}
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8, marginTop: 8 }}>Protein (g)</Text>
-          <TextInput
-            style={{
-              backgroundColor: colors.elevated, borderRadius: 10,
-              borderWidth: 1, borderColor: colors.border,
-              paddingHorizontal: 14, paddingVertical: 13,
-              fontSize: 15, color: colors.textPrimary, marginBottom: 16,
-            }}
-            value={grams}
-            onChangeText={v => { setGrams(v.replace(/[^0-9]/g, '')); setError('') }}
-            placeholder="e.g. 30"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="number-pad"
-            maxLength={4}
-            returnKeyType="done"
-            onSubmitEditing={handleAdd}
-          />
-          <TouchableOpacity
-            style={{ backgroundColor: colors.btnPrimary, borderRadius: 12, paddingVertical: 15, alignItems: 'center', marginTop: 4 }}
-            onPress={handleAdd}
-            activeOpacity={0.85}
-          >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.btnPrimaryText }}>Add meal</Text>
-          </TouchableOpacity>
-        </KeyboardAvoidingView>
-      </Animated.View>
-    </Modal>
-  )
-}
 
 export default function ProteinScreen() {
   const { quick } = useLocalSearchParams<{ quick?: string }>()
@@ -188,7 +88,7 @@ export default function ProteinScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; grams: number } | null>(null)
   const [sheetVisible, setSheetVisible] = useState(false)
-  const [sheetInitial, setSheetInitial] = useState<{ mealName: string; grams: string } | undefined>()
+  const [sheetInitial, setSheetInitial] = useState<{ mealName?: string; protein?: string } | undefined>()
 
   const load = useCallback(async () => {
     try {
@@ -208,7 +108,7 @@ export default function ProteinScreen() {
 
   useEffect(() => {
     if (quick === '1') {
-      setSheetInitial({ mealName: 'Quick meal', grams: '30' })
+      setSheetInitial({ mealName: 'Quick meal', protein: '30' })
       setSheetVisible(true)
     }
   }, [quick])
@@ -219,10 +119,19 @@ export default function ProteinScreen() {
     setRefreshing(false)
   }, [load])
 
-  async function handleAdd(mealName: string, grams: number) {
+  async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
     try {
-      const res = await api.post('/api/protein', { date: today, mealName, grams })
-      setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + grams }))
+      const tasks: Promise<any>[] = []
+      if (protein > 0) {
+        tasks.push(
+          api.post('/api/protein', { date: today, mealName, grams: protein })
+            .then(res => setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + protein })))
+        )
+      }
+      if (calories > 0) {
+        tasks.push(api.post('/api/calories', { date: today, mealName, calories, mealType }))
+      }
+      await Promise.all(tasks)
     } catch (e: any) {
       Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add meal')
     }
@@ -334,7 +243,7 @@ export default function ProteinScreen() {
         )}
       </ScrollView>
 
-      <AddEntrySheet
+      <AddMealSheet
         visible={sheetVisible}
         initial={sheetInitial}
         onClose={() => setSheetVisible(false)}

@@ -16,7 +16,9 @@ export default function WorkoutScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
   const [loading, setLoading] = useState(true)
-  // Track the date we last auto-skipped so we only skip once per day
+  const [exerciseCount, setExerciseCount] = useState(0)
+  const [setCount, setSetCount] = useState(0)
+  const [hasWorkout, setHasWorkout] = useState(false)
   const skippedRef = useRef('')
 
   useFocusEffect(useCallback(() => {
@@ -24,13 +26,24 @@ export default function WorkoutScreen() {
     api.get(`/api/workouts?date=${today}`)
       .then(res => {
         const workouts = res.data ?? []
-        if (workouts.length > 0 && skippedRef.current !== today) {
-          // Has workout and haven't auto-skipped yet today → go straight to log
-          skippedRef.current = today
-          router.navigate('/(tabs)/workout-log')
+        if (workouts.length > 0) {
+          const names = new Set(workouts.flatMap((w: any) => w.sets?.map((s: any) => s.exerciseName) ?? []))
+          const sets = workouts.reduce((acc: number, w: any) =>
+            acc + (w.sets?.reduce((a: number, s: any) => a + (s.sets ?? 1), 0) ?? 0), 0)
+          setExerciseCount(names.size)
+          setSetCount(sets)
+          setHasWorkout(true)
+          if (skippedRef.current !== today) {
+            skippedRef.current = today
+            router.navigate('/(tabs)/workout-log')
+            return
+          }
         } else {
-          setLoading(false)
+          setHasWorkout(false)
+          setExerciseCount(0)
+          setSetCount(0)
         }
+        setLoading(false)
       })
       .catch(() => setLoading(false))
   }, [today]))
@@ -39,7 +52,9 @@ export default function WorkoutScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.title}>Workout</Text>
-        <Text style={styles.subtitle}>What are we doing today?</Text>
+        <Text style={styles.subtitle}>
+          {hasWorkout ? "You've already trained today" : "What are we doing today?"}
+        </Text>
       </View>
 
       {loading ? (
@@ -55,8 +70,14 @@ export default function WorkoutScreen() {
               <Dumbbell size={28} color={colors.accent} />
             </View>
             <View style={styles.cardBody}>
-              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Start fresh</Text>
-              <Text style={styles.cardSub}>Log exercises as you go</Text>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                {hasWorkout ? 'Continue workout' : 'Start fresh'}
+              </Text>
+              <Text style={styles.cardSub}>
+                {hasWorkout
+                  ? `${exerciseCount} exercise${exerciseCount !== 1 ? 's' : ''} · ${setCount} sets logged`
+                  : 'Log exercises as you go'}
+              </Text>
             </View>
           </TouchableOpacity>
 

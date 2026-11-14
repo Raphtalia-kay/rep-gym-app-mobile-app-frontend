@@ -4,10 +4,32 @@ import {
   ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { User, Scale, Ruler, Calendar, Users } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+
+type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'
+type GoalType = 'lose' | 'maintain' | 'gain'
+
+const ACTIVITY_OPTIONS: { key: ActivityLevel; label: string; desc: string; multiplier: number }[] = [
+  { key: 'sedentary',  label: 'Sedentary',   desc: 'Little or no exercise',      multiplier: 1.2 },
+  { key: 'light',      label: 'Light',        desc: '1–3 days/week',              multiplier: 1.375 },
+  { key: 'moderate',   label: 'Moderate',     desc: '3–5 days/week',              multiplier: 1.55 },
+  { key: 'active',     label: 'Active',       desc: '6–7 days/week',              multiplier: 1.725 },
+  { key: 'very_active',label: 'Very active',  desc: 'Hard exercise + physical job', multiplier: 1.9 },
+]
+
+const GOAL_OPTIONS: { key: GoalType; label: string; desc: string; calAdj: number; proteinMultiplier: number }[] = [
+  { key: 'lose',     label: 'Lose weight',   desc: '−500 kcal/day deficit',  calAdj: -500, proteinMultiplier: 2.0 },
+  { key: 'maintain', label: 'Maintain',      desc: 'Stay at current weight', calAdj: 0,    proteinMultiplier: 1.6 },
+  { key: 'gain',     label: 'Gain muscle',   desc: '+300 kcal/day surplus',  calAdj: 300,  proteinMultiplier: 2.2 },
+]
+
+function calcBMR(weight: number, height: number, age: number, gender: string): number {
+  // Mifflin-St Jeor
+  const base = 10 * weight + 6.25 * height - 5 * age
+  return gender === 'female' ? base - 161 : base + 5
+}
 
 function RepLogoSmall({ colors }: { colors: ThemeColors }) {
   return (
@@ -28,75 +50,198 @@ export default function ProfileSetupScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+
   const [name, setName] = useState('')
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
   const [age, setAge] = useState('')
-  const [gender, setGender] = useState('')
+  const [gender, setGender] = useState<'male' | 'female' | ''>('')
+  const [activity, setActivity] = useState<ActivityLevel | ''>('')
+  const [goal, setGoal] = useState<GoalType | ''>('')
   const [loading, setLoading] = useState(false)
+
+  // Live BMR/TDEE preview
+  const preview = useMemo(() => {
+    const w = parseFloat(weight)
+    const h = parseFloat(height)
+    const a = parseInt(age)
+    if (!w || !h || !a || !gender || !activity || !goal) return null
+
+    const bmr = calcBMR(w, h, a, gender)
+    const actOpt = ACTIVITY_OPTIONS.find(o => o.key === activity)!
+    const goalOpt = GOAL_OPTIONS.find(o => o.key === goal)!
+    const tdee = Math.round(bmr * actOpt.multiplier)
+    const caloriesGoal = Math.max(1200, tdee + goalOpt.calAdj)
+    const proteinGoal = Math.round(w * goalOpt.proteinMultiplier)
+    return { tdee, caloriesGoal, proteinGoal }
+  }, [weight, height, age, gender, activity, goal])
 
   async function handleContinue() {
     setLoading(true)
     try {
-      const body: Record<string, any> = {}
-      if (name) body.name = name
-      if (weight) body.weight = parseFloat(weight)
-      if (height) body.height = parseFloat(height)
-      if (age) body.age = parseInt(age)
-      if (gender) body.gender = gender
-      if (Object.keys(body).length > 0) {
-        await api.put('/api/profile', body)
+      const profileBody: Record<string, any> = {}
+      if (name) profileBody.name = name
+      if (weight) profileBody.weight = parseFloat(weight)
+      if (height) profileBody.height = parseFloat(height)
+      if (age) profileBody.age = parseInt(age)
+      if (gender) profileBody.gender = gender
+      if (activity) profileBody.activityLevel = activity
+      if (goal) profileBody.goalType = goal
+
+      if (Object.keys(profileBody).length > 0) {
+        await api.put('/api/profile', profileBody)
+      }
+
+      if (preview) {
+        await api.put('/api/profile/targets', {
+          caloriesGoal: preview.caloriesGoal,
+          proteinGoal: preview.proteinGoal,
+        })
       }
     } catch {}
     setLoading(false)
     router.replace('/(tabs)')
   }
 
-  const fields = [
-    { icon: <User size={18} color={colors.textMuted} />, placeholder: 'Full name', value: name, onChange: setName, kbType: 'default' as const },
-    { icon: <Scale size={18} color={colors.textMuted} />, placeholder: 'Weight (kg)', value: weight, onChange: setWeight, kbType: 'numeric' as const },
-    { icon: <Ruler size={18} color={colors.textMuted} />, placeholder: 'Height (cm)', value: height, onChange: setHeight, kbType: 'numeric' as const },
-    { icon: <Calendar size={18} color={colors.textMuted} />, placeholder: 'Age', value: age, onChange: setAge, kbType: 'number-pad' as const },
-    { icon: <Users size={18} color={colors.textMuted} />, placeholder: 'Gender', value: gender, onChange: setGender, kbType: 'default' as const },
-  ]
-
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={styles.spacer} />
           <RepLogoSmall colors={colors} />
           <View style={{ height: 20 }} />
           <Text style={styles.title}>Set up your profile</Text>
-          <View style={{ height: 6 }} />
-          <Text style={styles.subtitle}>Tell us a bit about yourself</Text>
-          <View style={{ height: 28 }} />
+          <Text style={styles.subtitle}>We'll calculate your personalised calorie & protein targets</Text>
+          <View style={{ height: 24 }} />
 
+          {/* Basic info */}
+          <Text style={styles.sectionLabel}>BASIC INFO</Text>
           <View style={styles.form}>
-            {fields.map((f, i) => (
-              <View key={i} style={styles.inputWrap}>
-                {f.icon}
-                <TextInput
-                  style={styles.inputText}
-                  placeholder={f.placeholder}
-                  placeholderTextColor={colors.textMuted}
-                  value={f.value}
-                  onChangeText={f.onChange}
-                  keyboardType={f.kbType}
-                />
-              </View>
+            <TextInput
+              style={styles.input}
+              placeholder="Full name (optional)"
+              placeholderTextColor={colors.textMuted}
+              value={name}
+              onChangeText={setName}
+            />
+            <View style={styles.row}>
+              <TextInput
+                style={[styles.input, { flex: 1 }]}
+                placeholder="Weight (kg)"
+                placeholderTextColor={colors.textMuted}
+                value={weight}
+                onChangeText={setWeight}
+                keyboardType="numeric"
+              />
+              <TextInput
+                style={[styles.input, { flex: 1 }]}
+                placeholder="Height (cm)"
+                placeholderTextColor={colors.textMuted}
+                value={height}
+                onChangeText={setHeight}
+                keyboardType="numeric"
+              />
+            </View>
+            <TextInput
+              style={styles.input}
+              placeholder="Age"
+              placeholderTextColor={colors.textMuted}
+              value={age}
+              onChangeText={setAge}
+              keyboardType="number-pad"
+            />
+
+            {/* Gender */}
+            <View style={styles.pillRow}>
+              {(['male', 'female'] as const).map(g => (
+                <TouchableOpacity
+                  key={g}
+                  style={[styles.pill, gender === g && styles.pillActive]}
+                  onPress={() => setGender(g)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.pillTxt, gender === g && styles.pillTxtActive]}>
+                    {g === 'male' ? '♂ Male' : '♀ Female'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={{ height: 24 }} />
+
+          {/* Activity level */}
+          <Text style={styles.sectionLabel}>ACTIVITY LEVEL</Text>
+          <View style={styles.optionList}>
+            {ACTIVITY_OPTIONS.map(opt => (
+              <TouchableOpacity
+                key={opt.key}
+                style={[styles.optionRow, activity === opt.key && styles.optionRowActive]}
+                onPress={() => setActivity(opt.key)}
+                activeOpacity={0.7}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.optionLabel, activity === opt.key && { color: colors.accent }]}>{opt.label}</Text>
+                  <Text style={styles.optionDesc}>{opt.desc}</Text>
+                </View>
+                <View style={[styles.radio, activity === opt.key && styles.radioActive]}>
+                  {activity === opt.key && <View style={styles.radioDot} />}
+                </View>
+              </TouchableOpacity>
             ))}
           </View>
 
-          <View style={{ height: 8 }} />
+          <View style={{ height: 24 }} />
+
+          {/* Goal */}
+          <Text style={styles.sectionLabel}>YOUR GOAL</Text>
+          <View style={styles.pillRow}>
+            {GOAL_OPTIONS.map(opt => (
+              <TouchableOpacity
+                key={opt.key}
+                style={[styles.goalPill, goal === opt.key && styles.goalPillActive]}
+                onPress={() => setGoal(opt.key)}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.goalPillTxt, goal === opt.key && styles.goalPillTxtActive]}>{opt.label}</Text>
+                <Text style={[styles.goalPillDesc, goal === opt.key && { color: colors.accent }]}>{opt.desc}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* BMR preview */}
+          {preview && (
+            <View style={styles.previewCard}>
+              <Text style={styles.previewTitle}>Your calculated targets</Text>
+              <View style={styles.previewRow}>
+                <View style={styles.previewItem}>
+                  <Text style={[styles.previewValue, { color: '#F97316' }]}>{preview.caloriesGoal.toLocaleString()}</Text>
+                  <Text style={styles.previewLabel}>kcal / day</Text>
+                </View>
+                <View style={styles.previewDivider} />
+                <View style={styles.previewItem}>
+                  <Text style={[styles.previewValue, { color: colors.warning }]}>{preview.proteinGoal}g</Text>
+                  <Text style={styles.previewLabel}>protein / day</Text>
+                </View>
+                <View style={styles.previewDivider} />
+                <View style={styles.previewItem}>
+                  <Text style={[styles.previewValue, { color: colors.textSecondary }]}>{preview.tdee.toLocaleString()}</Text>
+                  <Text style={styles.previewLabel}>TDEE</Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          <View style={{ height: 24 }} />
+
           <TouchableOpacity style={styles.btn} onPress={handleContinue} disabled={loading} activeOpacity={0.9}>
             {loading ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.btnTxt}>Continue</Text>}
           </TouchableOpacity>
 
-          <View style={styles.spacer} />
-          <TouchableOpacity onPress={() => router.replace('/(tabs)')} activeOpacity={0.7}>
+          <View style={{ height: 16 }} />
+          <TouchableOpacity onPress={() => router.replace('/(tabs)')} activeOpacity={0.7} style={{ alignItems: 'center' }}>
             <Text style={styles.skipTxt}>Skip for now</Text>
           </TouchableOpacity>
+          <View style={{ height: 16 }} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -106,22 +251,59 @@ export default function ProfileSetupScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { flexGrow: 1, paddingHorizontal: 28, paddingBottom: 32, alignItems: 'center' },
-    spacer: { flex: 1 },
+    scroll: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 32 },
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
-    subtitle: { fontSize: 13, color: c.textSecondary },
-    form: { width: '100%', gap: 12 },
-    inputWrap: {
-      flexDirection: 'row', alignItems: 'center', gap: 10,
-      backgroundColor: c.surface,
-      borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      padding: 14,
+    subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 4, lineHeight: 18 },
+    sectionLabel: { fontSize: 11, fontWeight: '700', color: c.textMuted, letterSpacing: 1.2, marginBottom: 10 },
+    form: { gap: 10 },
+    row: { flexDirection: 'row', gap: 10 },
+    input: {
+      backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14, paddingVertical: 13, fontSize: 14, color: c.textPrimary,
     },
-    inputText: { flex: 1, fontSize: 14, color: c.textPrimary },
+    pillRow: { flexDirection: 'row', gap: 10 },
+    pill: {
+      flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
+      backgroundColor: c.surface, borderWidth: 1, borderColor: c.border,
+    },
+    pillActive: { borderColor: c.accent, backgroundColor: c.accentBg },
+    pillTxt: { fontSize: 14, fontWeight: '600', color: c.textSecondary },
+    pillTxtActive: { color: c.accent },
+    optionList: { gap: 8 },
+    optionRow: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14, paddingVertical: 12,
+    },
+    optionRowActive: { borderColor: c.accent, backgroundColor: c.accentBg },
+    optionLabel: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    optionDesc: { fontSize: 12, color: c.textMuted, marginTop: 2 },
+    radio: {
+      width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: c.border,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    radioActive: { borderColor: c.accent },
+    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.accent },
+    goalPill: {
+      flex: 1, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 12,
+      alignItems: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border,
+    },
+    goalPillActive: { borderColor: c.accent, backgroundColor: c.accentBg },
+    goalPillTxt: { fontSize: 13, fontWeight: '700', color: c.textSecondary },
+    goalPillTxtActive: { color: c.accent },
+    goalPillDesc: { fontSize: 10, color: c.textMuted, marginTop: 3, textAlign: 'center' },
+    previewCard: {
+      backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.border,
+      padding: 16, marginTop: 20, gap: 10,
+    },
+    previewTitle: { fontSize: 12, fontWeight: '600', color: c.textSecondary, textAlign: 'center' },
+    previewRow: { flexDirection: 'row', alignItems: 'center' },
+    previewItem: { flex: 1, alignItems: 'center', gap: 2 },
+    previewValue: { fontSize: 22, fontWeight: '800' },
+    previewLabel: { fontSize: 11, color: c.textMuted },
+    previewDivider: { width: 1, height: 36, backgroundColor: c.border },
     btn: {
-      width: '100%', backgroundColor: c.textPrimary,
-      borderRadius: 12, paddingVertical: 15,
-      alignItems: 'center', marginTop: 8,
+      backgroundColor: c.textPrimary, borderRadius: 12, paddingVertical: 15, alignItems: 'center',
     },
     btnTxt: { fontSize: 15, fontWeight: '600', color: c.bg },
     skipTxt: { fontSize: 13, fontWeight: '600', color: c.accent },

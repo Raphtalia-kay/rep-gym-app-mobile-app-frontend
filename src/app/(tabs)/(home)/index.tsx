@@ -4,6 +4,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets } from 'lucide-react-native'
+
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
@@ -260,17 +261,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Quick actions */}
-        <View style={styles.actions}>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => router.push('/(tabs)/(home)/workout')} activeOpacity={0.8}>
-            <Plus size={16} color={colors.textPrimary} />
-            <Text style={styles.actionText}>Log workout</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => router.navigate('/(tabs)/protein?quick=1')} activeOpacity={0.8}>
-            <Plus size={16} color={colors.textPrimary} />
-            <Text style={styles.actionText}>Quick +30g</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </SafeAreaView>
   )
@@ -314,13 +304,6 @@ function makeStyles(c: ThemeColors) {
       width: 24, height: 24, alignItems: 'center', justifyContent: 'center',
     },
     divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
-    actions: { flexDirection: 'row', gap: 12, marginTop: 4 },
-    actionBtn: {
-      flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      gap: 6, backgroundColor: c.surface, borderRadius: 12,
-      padding: 14, borderWidth: 1, borderColor: c.border,
-    },
-    actionText: { color: c.textPrimary, fontWeight: '500', fontSize: 13 },
   })
 }
 

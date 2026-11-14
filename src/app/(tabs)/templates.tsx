@@ -119,10 +119,9 @@ export default function TemplatesScreen() {
     if (!preview) return
     const id = preview.id
     setPreview(null)
-    // Store selection, then go back to workout screen
     setTimeout(() => {
       templateSelection.pending = id
-      router.back()
+      router.navigate('/(tabs)/workout-log')
     }, 150)
   }
 

@@ -141,7 +141,7 @@ export default function HomeScreen() {
           {/* Workout row */}
           <TouchableOpacity
             style={styles.row}
-            onPress={() => router.push('/(tabs)/workout')}
+            onPress={() => router.navigate('/(tabs)/workout-log')}
             activeOpacity={0.7}
           >
             <View style={styles.rowLeft}>

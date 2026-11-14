@@ -26,11 +26,6 @@ function formatDate() {
   return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
 }
 
-function formatSteps(n: number) {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-  return `${n}`
-}
-
 function ProgressBar({ progress, color, trackColor }: { progress: number; color: string; trackColor: string }) {
   return (
     <View style={{ height: 5, backgroundColor: trackColor, borderRadius: 3, width: '100%', overflow: 'hidden' }}>
@@ -269,14 +264,14 @@ export default function HomeScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 12 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    headerText: { gap: 4, flex: 1 },
+    scroll: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 120, gap: 6 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
+    headerText: { gap: 2, flex: 1 },
     date: { fontSize: 13, color: c.textSecondary },
     greeting: { fontSize: 26, fontWeight: '700', color: c.textPrimary },
     sectionLabel: {
       fontSize: 11, fontWeight: '700', color: c.textMuted,
-      letterSpacing: 1.2, marginTop: 8, marginBottom: 4,
+      letterSpacing: 1.2, marginTop: 10, marginBottom: 4,
     },
     card: {
       backgroundColor: c.surface,
@@ -287,9 +282,9 @@ function makeStyles(c: ThemeColors) {
     },
     row: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 16, paddingVertical: 14,
+      paddingHorizontal: 16, paddingVertical: 12,
     },
-    rowWithBar: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
+    rowWithBar: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
     rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     iconBox: {

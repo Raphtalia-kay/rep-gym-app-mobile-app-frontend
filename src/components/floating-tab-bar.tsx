@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 
 const VISIBLE_TABS = ['(home)', 'workout', 'ai', 'profile']
-const HIDDEN_SCREENS = ['edit-profile', 'edit-targets', 'settings', 'protein', 'steps', 'templates']
+const HIDDEN_SCREENS = ['edit-profile', 'edit-targets', 'settings', 'protein', 'steps', 'templates', 'water', 'calories', 'history', 'my-exercises']
 
 const TAB_ROUTES: Record<string, string> = {
   '(home)': '/(tabs)/(home)/',

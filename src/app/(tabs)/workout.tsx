@@ -159,19 +159,22 @@ function AddExerciseSheet({
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' }} />
       </TouchableWithoutFeedback>
-      <Animated.View style={[{
-        position: 'absolute', bottom: 0, left: 0, right: 0,
-        backgroundColor: colors.surface,
-        borderTopLeftRadius: 20, borderTopRightRadius: 20,
-        paddingHorizontal: 20, paddingTop: 12,
-        paddingBottom: insets.bottom + 16,
-      }, { transform: [{ translateY }] }]}>
-        <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Add Exercise</Text>
-          <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
-        </View>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1, justifyContent: 'flex-end' }}
+        pointerEvents="box-none"
+      >
+        <Animated.View style={[{
+          backgroundColor: colors.surface,
+          borderTopLeftRadius: 20, borderTopRightRadius: 20,
+          paddingHorizontal: 20, paddingTop: 12,
+          paddingBottom: insets.bottom + 16,
+        }, { transform: [{ translateY }] }]}>
+          <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Add Exercise</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
+          </View>
           <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Exercise</Text>
           <TextInput
             ref={exRef}
@@ -217,8 +220,8 @@ function AddExerciseSheet({
           >
             <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>Add</Text>
           </TouchableOpacity>
-        </KeyboardAvoidingView>
-      </Animated.View>
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   )
 }
@@ -397,9 +400,13 @@ export default function WorkoutScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
+        {dateParam ? (
+          <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} hitSlop={8}>
+            <ChevronLeft size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 22 }} />
+        )}
         <Text style={styles.title}>Workout</Text>
         {existingWorkout ? (
           <TouchableOpacity onPress={deleteWorkout} hitSlop={8}>

@@ -4,23 +4,25 @@ import {
   Alert, ActivityIndicator, RefreshControl, Modal,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Plus, Beef, Trash2, Check, ChevronLeft, Settings2 } from 'lucide-react-native'
+import { Plus, Trash2, Check, ChevronLeft, Settings2 } from 'lucide-react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import ProteinCat from '@/components/ProteinCat'
 import AddMealSheet, { MealType } from '@/components/AddMealSheet'
 
-type Entry = {
+type MealEntry = {
   id: string
   mealName: string
-  grams: number
+  protein: number
+  calories: number
+  mealType: string | null
 }
 
-type ProteinData = {
+type MealsData = {
   date: string
-  entries: Entry[]
-  total: number
+  entries: MealEntry[]
+  proteinTotal: number
 }
 
 function getToday() {
@@ -82,21 +84,21 @@ export default function ProteinScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
-  const [data, setData] = useState<ProteinData>({ date: today, entries: [], total: 0 })
+  const [data, setData] = useState<MealsData>({ date: today, entries: [], proteinTotal: 0 })
   const [goal, setGoal] = useState(120)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; grams: number } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; protein: number } | null>(null)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [sheetInitial, setSheetInitial] = useState<{ mealName?: string; protein?: string } | undefined>()
 
   const load = useCallback(async () => {
     try {
-      const [proteinRes, profileRes] = await Promise.all([
-        api.get(`/api/protein/${today}`),
+      const [mealsRes, profileRes] = await Promise.all([
+        api.get(`/api/meals/${today}`),
         api.get('/api/profile'),
       ])
-      setData(proteinRes.data)
+      setData(mealsRes.data)
       if (profileRes.data.targets?.proteinGoal) setGoal(profileRes.data.targets.proteinGoal)
     } catch {}
   }, [today])
@@ -121,39 +123,38 @@ export default function ProteinScreen() {
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
     try {
-      const tasks: Promise<any>[] = []
-      if (protein > 0) {
-        tasks.push(
-          api.post('/api/protein', { date: today, mealName, grams: protein })
-            .then(res => setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + protein })))
-        )
-      }
-      if (calories > 0) {
-        tasks.push(api.post('/api/calories', { date: today, mealName, calories, mealType }))
-      }
-      await Promise.all(tasks)
+      const res = await api.post('/api/meals', { date: today, mealName, protein, calories, mealType })
+      setData(d => ({
+        ...d,
+        entries: [res.data, ...d.entries],
+        proteinTotal: d.proteinTotal + protein,
+      }))
     } catch (e: any) {
       Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add meal')
     }
   }
 
-  function handleDelete(id: string, grams: number) {
-    setDeleteTarget({ id, grams })
+  function handleDelete(id: string, protein: number) {
+    setDeleteTarget({ id, protein })
   }
 
   async function confirmDelete() {
     if (!deleteTarget) return
-    const { id, grams } = deleteTarget
+    const { id, protein } = deleteTarget
     setDeleteTarget(null)
     try {
-      await api.delete(`/api/protein/${id}`)
-      setData(d => ({ ...d, entries: d.entries.filter(e => e.id !== id), total: Math.max(0, d.total - grams) }))
+      await api.delete(`/api/meals/${id}`)
+      setData(d => ({
+        ...d,
+        entries: d.entries.filter(e => e.id !== id),
+        proteinTotal: Math.max(0, d.proteinTotal - protein),
+      }))
     } catch {
       Alert.alert('Error', 'Failed to delete entry')
     }
   }
 
-  const progress = Math.min(1, data.total / goal)
+  const progress = Math.min(1, data.proteinTotal / goal)
   const pct = Math.round(progress * 100)
 
   return (
@@ -178,7 +179,7 @@ export default function ProteinScreen() {
         <View style={styles.catHero}>
           <ProteinCat size={180} fillProgress={progress} />
           <View style={styles.statsRow}>
-            <Text style={styles.totalGrams}>{data.total}g</Text>
+            <Text style={styles.totalGrams}>{data.proteinTotal}g</Text>
             <TouchableOpacity
               onPress={() => router.push('/(tabs)/edit-targets')}
               hitSlop={8}
@@ -226,9 +227,9 @@ export default function ProteinScreen() {
                     <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
                   </View>
                   <View style={styles.entryRight}>
-                    <Text style={styles.entryGrams}>{entry.grams}g</Text>
+                    <Text style={styles.entryGrams}>{entry.protein}g</Text>
                     <TouchableOpacity
-                      onPress={() => handleDelete(entry.id, entry.grams)}
+                      onPress={() => handleDelete(entry.id, entry.protein)}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       style={{ padding: 4 }}
                       activeOpacity={0.5}
@@ -293,7 +294,6 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       paddingHorizontal: 16, paddingVertical: 14, minHeight: 52,
     },
-    entryRowActive: { backgroundColor: c.elevated },
     entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
     entryDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: c.warning },
     entryName: { fontSize: 14, fontWeight: '500', color: c.textPrimary, flex: 1 },

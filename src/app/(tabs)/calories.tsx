@@ -14,8 +14,8 @@ import { useTheme, ThemeColors } from '@/context/theme'
 
 const CAL_COLOR = '#F97316'
 
-type Entry = { id: string; mealName: string; calories: number; mealType: MealType | null }
-type CalData = { date: string; entries: Entry[]; total: number }
+type MealEntry = { id: string; mealName: string; calories: number; protein: number; mealType: string | null }
+type MealsData = { date: string; entries: MealEntry[]; caloriesTotal: number }
 
 function getToday() { return new Date().toISOString().split('T')[0] }
 
@@ -76,7 +76,7 @@ export default function CaloriesScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
-  const [data, setData] = useState<CalData>({ date: today, entries: [], total: 0 })
+  const [data, setData] = useState<MealsData>({ date: today, entries: [], caloriesTotal: 0 })
   const [goal, setGoal] = useState(2000)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -85,11 +85,11 @@ export default function CaloriesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [calRes, profileRes] = await Promise.all([
-        api.get(`/api/calories/${today}`),
+      const [mealsRes, profileRes] = await Promise.all([
+        api.get(`/api/meals/${today}`),
         api.get('/api/profile'),
       ])
-      setData(calRes.data)
+      setData(mealsRes.data)
       if (profileRes.data.targets?.caloriesGoal) setGoal(profileRes.data.targets.caloriesGoal)
     } catch {}
   }, [today])
@@ -107,17 +107,12 @@ export default function CaloriesScreen() {
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
     try {
-      const tasks: Promise<any>[] = []
-      if (calories > 0) {
-        tasks.push(
-          api.post('/api/calories', { date: today, mealName, calories, mealType })
-            .then(res => setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + calories })))
-        )
-      }
-      if (protein > 0) {
-        tasks.push(api.post('/api/protein', { date: today, mealName, grams: protein }))
-      }
-      await Promise.all(tasks)
+      const res = await api.post('/api/meals', { date: today, mealName, calories, protein, mealType })
+      setData(d => ({
+        ...d,
+        entries: [res.data, ...d.entries],
+        caloriesTotal: d.caloriesTotal + calories,
+      }))
     } catch (e: any) {
       Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add meal')
     }
@@ -132,22 +127,26 @@ export default function CaloriesScreen() {
     const { id, calories } = deleteTarget
     setDeleteTarget(null)
     try {
-      await api.delete(`/api/calories/${id}`)
-      setData(d => ({ ...d, entries: d.entries.filter(e => e.id !== id), total: Math.max(0, d.total - calories) }))
+      await api.delete(`/api/meals/${id}`)
+      setData(d => ({
+        ...d,
+        entries: d.entries.filter(e => e.id !== id),
+        caloriesTotal: Math.max(0, d.caloriesTotal - calories),
+      }))
     } catch {
       Alert.alert('Error', 'Failed to delete entry')
     }
   }
 
-  const progress = Math.min(1, data.total / goal)
+  const progress = Math.min(1, data.caloriesTotal / goal)
   const pct = Math.round(progress * 100)
 
   // Group entries by meal type
   const grouped = useMemo(() => {
     const order: (MealType | 'other')[] = ['breakfast', 'lunch', 'dinner', 'snack', 'other']
-    const groups: Record<string, Entry[]> = {}
+    const groups: Record<string, MealEntry[]> = {}
     for (const entry of data.entries) {
-      const key = entry.mealType ?? 'other'
+      const key = (entry.mealType as MealType) ?? 'other'
       if (!groups[key]) groups[key] = []
       groups[key].push(entry)
     }
@@ -178,7 +177,7 @@ export default function CaloriesScreen() {
         <View style={styles.catHero}>
           <CalorieCat size={180} fillProgress={progress} />
           <View style={styles.statsRow}>
-            <Text style={styles.totalVal}>{data.total.toLocaleString()}</Text>
+            <Text style={styles.totalVal}>{data.caloriesTotal.toLocaleString()}</Text>
             <TouchableOpacity
               onPress={() => router.push('/(tabs)/edit-targets')}
               hitSlop={8}
@@ -311,7 +310,6 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       paddingHorizontal: 16, paddingVertical: 13, minHeight: 48,
     },
-    entryRowActive: { backgroundColor: c.elevated },
     entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
     entryDot: { width: 7, height: 7, borderRadius: 3.5 },
     entryName: { fontSize: 14, fontWeight: '500', color: c.textPrimary, flex: 1 },

@@ -1,9 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, AppState, TextInput,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Footprints, ChevronLeft, Smartphone, Settings2 } from 'lucide-react-native'
+import { Footprints, ChevronLeft, Smartphone, Settings2, PencilLine } from 'lucide-react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
@@ -48,21 +48,27 @@ export default function StepsScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [pedometerAvailable, setPedometerAvailable] = useState(false)
+  const [manualInput, setManualInput] = useState('')
+  const [manualSaving, setManualSaving] = useState(false)
   const subscriptionRef = useRef<any>(null)
-
+  const lastSyncRef = useRef(0)
 
   // Request permission, read today's total, then start live subscription
   useEffect(() => {
     if (Platform.OS === 'web') return
     let active = true
 
-    async function readAndSync() {
+    async function readAndSync(force = false) {
       const start = new Date()
       start.setHours(0, 0, 0, 0)
       const result = await Pedometer.getStepCountAsync(start, new Date())
       if (!active) return
       setCount(result.steps)
-      api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+      const now = Date.now()
+      if (force || now - lastSyncRef.current > 30_000) {
+        lastSyncRef.current = now
+        api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+      }
     }
 
     async function setup() {
@@ -71,14 +77,21 @@ export default function StepsScreen() {
       const available = await Pedometer.isAvailableAsync()
       if (!available || !active) return
       setPedometerAvailable(true)
-      await readAndSync()
-      // On each live update, re-read full day total — always accurate, no base math needed
+      await readAndSync(true)
+      // On each live update, re-read full day total; throttled to once per 30s
       subscriptionRef.current = Pedometer.watchStepCount(() => { readAndSync() })
     }
+
+    // Flush immediately when app goes to background
+    const appStateSub = AppState.addEventListener('change', state => {
+      if (state === 'background' || state === 'inactive') readAndSync(true)
+    })
+
     setup()
     return () => {
       active = false
       subscriptionRef.current?.remove()
+      appStateSub.remove()
     }
   }, [])
 
@@ -115,6 +128,19 @@ export default function StepsScreen() {
     await load()
     setRefreshing(false)
   }, [load])
+
+  async function handleManualSave() {
+    const n = parseInt(manualInput)
+    if (!n || n < 0) return
+    setManualSaving(true)
+    try {
+      await api.put(`/api/steps/${today}`, { count: n })
+      setCount(n)
+      setManualInput('')
+    } catch {} finally {
+      setManualSaving(false)
+    }
+  }
 
 const progress = Math.min(1, count / goal)
   const pct = Math.round(progress * 100)
@@ -203,10 +229,42 @@ const progress = Math.min(1, count / goal)
               </View>
             </View>
 
-            <View style={styles.autoNote}>
-              <Smartphone size={14} color={colors.textMuted} />
-              <Text style={styles.autoNoteTxt}>Steps are tracked automatically from your device</Text>
-            </View>
+            {!pedometerAvailable ? (
+              <View style={styles.manualCard}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                  <PencilLine size={16} color={colors.textMuted} />
+                  <Text style={styles.manualTitle}>Log steps manually</Text>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TextInput
+                    style={[styles.manualInput, { backgroundColor: colors.elevated, borderColor: colors.border, color: colors.textPrimary }]}
+                    value={manualInput}
+                    onChangeText={v => setManualInput(v.replace(/[^0-9]/g, ''))}
+                    placeholder="e.g. 7500"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    returnKeyType="done"
+                    onSubmitEditing={handleManualSave}
+                  />
+                  <TouchableOpacity
+                    style={[styles.manualBtn, { backgroundColor: colors.neutral }]}
+                    onPress={handleManualSave}
+                    activeOpacity={0.85}
+                    disabled={manualSaving}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>
+                      {manualSaving ? '…' : 'Save'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.autoNote}>
+                <Smartphone size={14} color={colors.textMuted} />
+                <Text style={styles.autoNoteTxt}>Steps are tracked automatically from your device</Text>
+              </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -257,6 +315,18 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.border, borderRadius: 3, overflow: 'hidden',
     },
     barFill: { height: 6, borderRadius: 3 },
+    manualCard: {
+      backgroundColor: c.surface, borderRadius: 16,
+      borderWidth: 1, borderColor: c.border, padding: 16,
+    },
+    manualTitle: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    manualInput: {
+      flex: 1, borderRadius: 10, borderWidth: 1,
+      paddingHorizontal: 14, paddingVertical: 12, fontSize: 15,
+    },
+    manualBtn: {
+      borderRadius: 10, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center',
+    },
   })
 }
 

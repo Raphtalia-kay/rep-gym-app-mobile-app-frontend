@@ -52,20 +52,14 @@ export default function HomeScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [stepsRes, proteinRes, workoutsRes, profileRes, calRes, waterRes] = await Promise.all([
-        api.get(`/api/steps/${today}`),
-        api.get(`/api/protein/${today}`),
-        api.get(`/api/workouts?date=${today}`),
-        api.get('/api/profile'),
-        api.get(`/api/calories/${today}`),
-        api.get(`/api/water/${today}`),
-      ])
-      setSteps(stepsRes.data)
-      setProtein(proteinRes.data)
-      setWorkouts(workoutsRes.data)
-      setCalories(calRes.data)
-      setWater(waterRes.data)
-      if (profileRes.data.targets) setTargets(profileRes.data.targets)
+      const res = await api.get(`/api/summary/${today}`)
+      const d = res.data
+      setSteps(d.steps)
+      setProtein({ total: d.proteinTotal })
+      setCalories({ total: d.caloriesTotal })
+      setWater({ total: d.waterTotal })
+      setWorkouts(d.workouts)
+      if (d.targets) setTargets(d.targets)
     } catch {}
   }, [today])
 

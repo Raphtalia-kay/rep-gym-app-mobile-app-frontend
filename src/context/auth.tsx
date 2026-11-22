@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import axios from 'axios'
 import { api, saveSession, clearSession, getSession } from '@/lib/api'
 
-const BASE_URL = 'https://rep_gym_app.rep-gym-app.workers.dev'
+const BASE_URL = 'https://rep-gym-app.rep-gym-app.workers.dev'
 const H = { headers: { Origin: BASE_URL } }
 
 type User = {

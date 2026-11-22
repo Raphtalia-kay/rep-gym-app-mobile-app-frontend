@@ -2,7 +2,7 @@ import axios from 'axios'
 import { Platform } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 
-const BASE_URL = 'https://rep_gym_app.rep-gym-app.workers.dev'
+const BASE_URL = 'https://rep-gym-app.rep-gym-app.workers.dev'
 const SESSION_KEY = 'session_token'
 
 // In-memory JWT (not persisted — expires in 15min)

@@ -3,13 +3,14 @@ import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets } from 'lucide-react-native'
+import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets, Home } from 'lucide-react-native'
 
-import { useRouter } from 'expo-router'
+import { useRouter, useFocusEffect } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
+import TabHeader from '@/components/TabHeader'
 
 function getGreeting() {
   const h = new Date().getHours()
@@ -63,7 +64,7 @@ export default function HomeScreen() {
     } catch {}
   }, [today])
 
-  useEffect(() => { load() }, [load])
+  useFocusEffect(useCallback(() => { load() }, [load]))
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -113,21 +114,21 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <TabHeader
+        icon={<Home size={22} color={colors.accent} />}
+        title={greeting}
+        subtitle={dateLabel}
+        right={
+          <Animated.View style={catAnimStyle}>
+            <GymCat size={72} pose={catPose} isDark={isDark} />
+          </Animated.View>
+        }
+      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.date}>{dateLabel}</Text>
-            <Text style={styles.greeting}>{greeting}</Text>
-          </View>
-          <Animated.View style={catAnimStyle}>
-            <GymCat size={80} pose={catPose} isDark={isDark} />
-          </Animated.View>
-        </View>
 
         {/* ── ACTIVITY ── */}
         <Text style={styles.sectionLabel}>ACTIVITY</Text>
@@ -165,17 +166,17 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.elevated }]}>
-                  <Footprints size={16} color={colors.neutral} />
+                <View style={[styles.iconBox, { backgroundColor: '#0F2744' }]}>
+                  <Footprints size={16} color="#60A5FA" />
                 </View>
                 <View>
                   <Text style={styles.rowTitle}>Steps</Text>
                   <Text style={styles.rowSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: colors.neutral }]}>{Math.round(stepsProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: '#60A5FA' }]}>{Math.round(stepsProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={stepsProgress} color={colors.neutral} trackColor={colors.border} />
+            <ProgressBar progress={stepsProgress} color="#60A5FA" trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 

@@ -1,10 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, AppState, TextInput,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, AppState, TextInput, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Footprints, ChevronLeft, Smartphone, Settings2, PencilLine } from 'lucide-react-native'
-import Svg, { Circle } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
@@ -18,25 +17,6 @@ function formatCount(n: number) {
   return n.toLocaleString()
 }
 
-function ProgressRing({ progress, size, color, bgColor }: { progress: number; size: number; color: string; bgColor: string }) {
-  const sw = 10
-  const r = (size - sw) / 2
-  const circ = 2 * Math.PI * r
-  const offset = circ - Math.min(1, Math.max(0, progress)) * circ
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      <Circle cx={size / 2} cy={size / 2} r={r} stroke={bgColor} strokeWidth={sw} fill="none" />
-      <Circle
-        cx={size / 2} cy={size / 2} r={r}
-        stroke={color} strokeWidth={sw} fill="none"
-        strokeDasharray={`${circ} ${circ}`}
-        strokeDashoffset={offset}
-        strokeLinecap="round"
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
-    </Svg>
-  )
-}
 
 export default function StepsScreen() {
   const router = useRouter()
@@ -142,9 +122,18 @@ export default function StepsScreen() {
     }
   }
 
+const STEPS_BLUE = '#60A5FA'
+
 const progress = Math.min(1, count / goal)
   const pct = Math.round(progress * 100)
-  const ringColor = pct >= 100 ? colors.accent : colors.neutral
+  const ringColor = pct >= 100 ? colors.accent : STEPS_BLUE
+
+  function stepsCatGif(p: number): string {
+  if (p >= 100) return 'https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy.gif'
+  if (p >= 65)  return 'https://media.giphy.com/media/lkdfGw5Jl85r1p9Dga/giphy.gif'
+  if (p >= 25)  return 'https://media.giphy.com/media/cL538wuRR7rFpW3Dfe/giphy.gif'
+  return 'https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy.gif'
+}
 
   function motivationalText() {
     if (pct >= 100) return 'Daily goal reached!'
@@ -159,7 +148,7 @@ const progress = Math.min(1, count / goal)
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.neutral} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={STEPS_BLUE} />}
       >
         <View style={styles.header}>
           <TouchableOpacity
@@ -172,64 +161,70 @@ const progress = Math.min(1, count / goal)
           <Text style={styles.title}>Steps</Text>
           {pedometerAvailable && (
             <View style={styles.autoBadge}>
-              <Smartphone size={11} color={colors.neutral} />
-              <Text style={[styles.autoBadgeTxt, { color: colors.neutral }]}>Auto</Text>
+              <Smartphone size={11} color={STEPS_BLUE} />
+              <Text style={[styles.autoBadgeTxt, { color: STEPS_BLUE }]}>Auto</Text>
             </View>
           )}
         </View>
 
         {loading ? (
-          <ActivityIndicator color={colors.neutral} style={{ marginTop: 48 }} />
+          <ActivityIndicator color={STEPS_BLUE} style={{ marginTop: 48 }} />
         ) : (
           <>
             <View style={styles.card}>
-              {/* Ring hero */}
-              <View style={styles.ringWrap}>
-                <ProgressRing progress={progress} size={200} color={ringColor} bgColor={colors.border} />
-                <View style={styles.ringCenter}>
-                  <Footprints size={22} color={ringColor} />
-                  <Text style={[styles.ringCount, { color: ringColor }]}>{formatCount(count)}</Text>
-                  <TouchableOpacity
-                    onPress={() => router.push('/(tabs)/edit-targets')}
-                    hitSlop={8}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
-                  >
-                    <Text style={styles.ringGoal}>of {formatCount(goal)}</Text>
-                    <Settings2 size={10} color={colors.borderMuted} />
-                  </TouchableOpacity>
-                </View>
+              {/* Cat hero */}
+              <View style={styles.catHero}>
+                <View style={[styles.catGlow, { backgroundColor: pct >= 100 ? colors.accent : STEPS_BLUE }]} />
+                <Image source={{ uri: stepsCatGif(pct) }} style={styles.catImg} resizeMode="contain" />
+              </View>
+
+              {/* Big count */}
+              <Text style={[styles.bigCount, { color: pct >= 100 ? colors.accent : STEPS_BLUE }]}>
+                {formatCount(count)}
+              </Text>
+              <Text style={styles.countSub}>steps today</Text>
+
+              {/* Goal row */}
+              <TouchableOpacity
+                onPress={() => router.push('/(tabs)/edit-targets')}
+                hitSlop={8}
+                style={styles.goalRow}
+              >
+                <Footprints size={13} color={colors.textMuted} />
+                <Text style={styles.goalText}>Goal: {formatCount(goal)}</Text>
+                <Settings2 size={11} color={colors.borderMuted} />
+              </TouchableOpacity>
+
+              {/* Progress bar */}
+              <View style={styles.barTrack}>
+                <View style={[styles.barFill, { width: `${Math.min(100, pct)}%` as any, backgroundColor: pct >= 100 ? colors.accent : STEPS_BLUE }]} />
               </View>
 
               {/* Motivational text */}
               <Text style={[styles.motive, pct >= 100 && { color: colors.accent }]}>
                 {motivationalText()}
               </Text>
+            </View>
 
-              {/* Stats row */}
-              <View style={styles.statsRow}>
-                <View style={styles.statItem}>
-                  <Text style={[styles.statVal, { color: ringColor }]}>{pct}%</Text>
-                  <Text style={styles.statLbl}>Progress</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statItem}>
-                  <Text style={styles.statVal}>{formatCount(count)}</Text>
-                  <Text style={styles.statLbl}>Steps</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statItem}>
-                  <Text style={styles.statVal}>{Math.max(0, goal - count).toLocaleString()}</Text>
-                  <Text style={styles.statLbl}>Remaining</Text>
-                </View>
+            {/* Stats row - separate card */}
+            <View style={styles.statsCard}>
+              <View style={styles.statItem}>
+                <Text style={[styles.statVal, { color: pct >= 100 ? colors.accent : STEPS_BLUE }]}>{pct}%</Text>
+                <Text style={styles.statLbl}>Progress</Text>
               </View>
-
-              {/* Progress bar */}
-              <View style={styles.barTrack}>
-                <View style={[styles.barFill, { width: `${Math.min(100, pct)}%` as any, backgroundColor: ringColor }]} />
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Text style={styles.statVal}>{formatCount(count)}</Text>
+                <Text style={styles.statLbl}>Steps</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Text style={styles.statVal}>{Math.max(0, goal - count).toLocaleString()}</Text>
+                <Text style={styles.statLbl}>Remaining</Text>
               </View>
             </View>
 
-            {!pedometerAvailable ? (
+            {Platform.OS !== 'web' && (!pedometerAvailable ? (
               <View style={styles.manualCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                   <PencilLine size={16} color={colors.textMuted} />
@@ -248,7 +243,7 @@ const progress = Math.min(1, count / goal)
                     onSubmitEditing={handleManualSave}
                   />
                   <TouchableOpacity
-                    style={[styles.manualBtn, { backgroundColor: colors.neutral }]}
+                    style={[styles.manualBtn, { backgroundColor: STEPS_BLUE }]}
                     onPress={handleManualSave}
                     activeOpacity={0.85}
                     disabled={manualSaving}
@@ -264,7 +259,7 @@ const progress = Math.min(1, count / goal)
                 <Smartphone size={14} color={colors.textMuted} />
                 <Text style={styles.autoNoteTxt}>Steps are tracked automatically from your device</Text>
               </View>
-            )}
+            ))}
           </>
         )}
       </ScrollView>
@@ -292,29 +287,32 @@ function makeStyles(c: ThemeColors) {
     },
     autoNoteTxt: { fontSize: 13, color: c.textMuted, flex: 1 },
     card: {
-      backgroundColor: c.surface, borderRadius: 20,
+      backgroundColor: c.surface, borderRadius: 24,
       borderWidth: 1, borderColor: c.border,
-      padding: 24, gap: 20, alignItems: 'center',
+      padding: 24, gap: 14, alignItems: 'center',
     },
-    ringWrap: { alignItems: 'center', justifyContent: 'center' },
-    ringCenter: { position: 'absolute', alignItems: 'center', gap: 4 },
-    ringCount: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
-    ringGoal: { fontSize: 13, color: c.textMuted },
+    catHero: { alignItems: 'center', justifyContent: 'center', width: 160, height: 160 },
+    catGlow: { position: 'absolute', width: 120, height: 120, borderRadius: 60, opacity: 0.08 },
+    catImg: { width: 150, height: 150 },
+    bigCount: { fontSize: 52, fontWeight: '800', letterSpacing: -2 },
+    countSub: { fontSize: 13, color: c.textMuted, marginTop: -8 },
+    goalRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    goalText: { fontSize: 13, color: c.textMuted },
     motive: { fontSize: 14, fontWeight: '500', color: c.textSecondary, textAlign: 'center' },
-    statsRow: {
-      flexDirection: 'row', alignSelf: 'stretch',
-      backgroundColor: c.elevated, borderRadius: 12,
+    statsCard: {
+      flexDirection: 'row',
+      backgroundColor: c.surface, borderRadius: 20,
       borderWidth: 1, borderColor: c.border, overflow: 'hidden',
     },
-    statItem: { flex: 1, alignItems: 'center', paddingVertical: 14, gap: 2 },
+    statItem: { flex: 1, alignItems: 'center', paddingVertical: 16, gap: 2 },
     statDivider: { width: 1, backgroundColor: c.border },
-    statVal: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
+    statVal: { fontSize: 20, fontWeight: '700', color: c.textPrimary },
     statLbl: { fontSize: 11, color: c.textMuted },
     barTrack: {
-      alignSelf: 'stretch', height: 6,
-      backgroundColor: c.border, borderRadius: 3, overflow: 'hidden',
+      alignSelf: 'stretch', height: 8,
+      backgroundColor: c.border, borderRadius: 4, overflow: 'hidden',
     },
-    barFill: { height: 6, borderRadius: 3 },
+    barFill: { height: 8, borderRadius: 4 },
     manualCard: {
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border, padding: 16,

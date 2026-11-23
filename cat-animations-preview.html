@@ -402,5 +402,176 @@
   </div>
 </div>
 
+
+<!-- ── LOGO CONCEPTS ───────────────────────────────────────────────────────── -->
+<div class="header" style="margin-top:48px;">
+  <span class="header-eyebrow">Brand Identity</span>
+  <span class="header-title">Logo Concepts</span>
+  <span class="header-sub">5 directions for the REP brand mark — inspired by the cat</span>
+</div>
+
+<style>
+  .logos-row { display:flex; flex-wrap:wrap; gap:24px; justify-content:center; max-width:1100px; }
+  .logo-card {
+    display:flex; flex-direction:column; align-items:center;
+    width:200px; border-radius:20px; overflow:hidden;
+    background:#12151E; border:1px solid #1E2130;
+    transition:transform 0.2s ease, box-shadow 0.2s ease;
+    cursor:default;
+  }
+  .logo-card:hover { transform:translateY(-6px); box-shadow:0 20px 48px rgba(163,230,53,0.14); }
+  .logo-preview {
+    width:100%; padding:28px 0 20px;
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    background:radial-gradient(ellipse at 50% 60%, #0F1A05 0%, #0C0E14 70%);
+    position:relative;
+  }
+  .logo-cat-gif { width:100px; height:100px; object-fit:contain; display:block; }
+  .logo-wordmark { font-size:22px; font-weight:800; letter-spacing:4px; color:#fff; }
+  .logo-footer { width:100%; padding:14px 16px 18px; border-top:1px solid #1A1D28; display:flex; flex-direction:column; gap:4px; }
+  .logo-num { font-size:9px; font-weight:700; letter-spacing:2px; color:#A3E635; text-transform:uppercase; }
+  .logo-title-txt { font-size:13px; font-weight:700; color:#fff; }
+  .logo-desc-txt { font-size:11px; color:#555; line-height:1.5; margin-top:2px; }
+
+  /* Logo 1 — Cat Bars */
+  .lp-bars { flex-direction:column; gap:0; padding-bottom:0; }
+  .lp-bars .bars-bg {
+    width:100%; padding:0 20px 0;
+    display:flex; align-items:flex-end; justify-content:center; gap:8px;
+    margin-top:-12px;
+  }
+  .bar { border-radius:4px 4px 0 0; }
+  .lp-bars .wm-row { padding:14px 0 18px; }
+
+  /* Logo 3 — Ring */
+  .lp-ring { position:relative; overflow:visible; }
+  .ring-wrap { position:relative; width:120px; height:120px; display:flex; align-items:center; justify-content:center; }
+  .ring-svg { position:absolute; top:0; left:0; }
+  .ring-cat { width:88px; height:88px; object-fit:contain; position:relative; z-index:1; }
+
+  /* Logo 4 — Squircle */
+  .squircle-frame {
+    width:116px; height:116px; border-radius:28px;
+    background:linear-gradient(135deg, #84CC16 0%, #3D7A10 100%);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .squircle-cat { width:106px; height:106px; object-fit:contain; }
+
+  /* Logo 5 — Peaks */
+  .lp-peaks { gap:0; padding-bottom:0; }
+  .peaks-cat { width:100px; height:100px; object-fit:contain; margin-bottom:-16px; position:relative; z-index:1; }
+  .peaks-bg { width:100%; display:flex; justify-content:center; }
+  .peaks-wm { padding:12px 0 18px; }
+</style>
+
+<div class="logos-row">
+
+  <!-- ── Logo 1: Cat + Bars ── -->
+  <div class="logo-card">
+    <div class="logo-preview lp-bars">
+      <img class="logo-cat-gif" src="https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy.gif" alt="cat"/>
+      <div class="bars-bg">
+        <div class="bar" style="width:22px; height:28px; background:#4D7C0F;"></div>
+        <div class="bar" style="width:22px; height:40px; background:#65A30D;"></div>
+        <div class="bar" style="width:22px; height:52px; background:#84CC16;"></div>
+        <div class="bar" style="width:22px; height:34px; background:#65A30D;"></div>
+      </div>
+      <span class="logo-wordmark wm-row">REP</span>
+    </div>
+    <div class="logo-footer">
+      <span class="logo-num">01 · Cat Bars</span>
+      <span class="logo-title-txt">Mascot + Chart</span>
+      <span class="logo-desc-txt">The cat mascot sits above the bar chart — energy meets data.</span>
+    </div>
+  </div>
+
+  <!-- ── Logo 2: Cat + Paw Badge ── -->
+  <div class="logo-card">
+    <div class="logo-preview">
+      <img class="logo-cat-gif" src="https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy.gif" alt="cat"/>
+      <svg viewBox="0 0 80 36" width="80" height="36">
+        <!-- Paw: central pad -->
+        <ellipse cx="40" cy="24" rx="9" ry="7" fill="#A3E635"/>
+        <!-- Toe pads -->
+        <circle cx="22" cy="14" r="5.5" fill="#A3E635"/>
+        <circle cx="33" cy="10" r="5.5" fill="#A3E635"/>
+        <circle cx="47" cy="10" r="5.5" fill="#A3E635"/>
+        <circle cx="58" cy="14" r="5" fill="#A3E635"/>
+      </svg>
+      <span class="logo-wordmark">REP</span>
+    </div>
+    <div class="logo-footer">
+      <span class="logo-num">02 · Paw Print</span>
+      <span class="logo-title-txt">Cat + Identity</span>
+      <span class="logo-desc-txt">Paw print as signature mark below the mascot.</span>
+    </div>
+  </div>
+
+  <!-- ── Logo 3: Cat in Progress Ring ── -->
+  <div class="logo-card">
+    <div class="logo-preview lp-ring">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 120 120" width="120" height="120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#1E2A0A" stroke-width="7"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#A3E635" stroke-width="7"
+            stroke-dasharray="295 32" stroke-linecap="round"
+            transform="rotate(-150 60 60)"/>
+        </svg>
+        <img class="ring-cat" src="https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy.gif" alt="cat"/>
+      </div>
+      <span class="logo-wordmark">REP</span>
+    </div>
+    <div class="logo-footer">
+      <span class="logo-num">03 · Ring</span>
+      <span class="logo-title-txt">Progress Ring</span>
+      <span class="logo-desc-txt">Cat lives inside a fitness progress ring — always moving forward.</span>
+    </div>
+  </div>
+
+  <!-- ── Logo 4: Cat in Squircle (App Icon) ── -->
+  <div class="logo-card">
+    <div class="logo-preview">
+      <div class="squircle-frame">
+        <img class="squircle-cat" src="https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy.gif" alt="cat"/>
+      </div>
+      <span class="logo-wordmark">REP</span>
+    </div>
+    <div class="logo-footer">
+      <span class="logo-num">04 · App Icon</span>
+      <span class="logo-title-txt">Squircle Badge</span>
+      <span class="logo-desc-txt">iOS-style icon — the cat in a green squircle. Works at any size.</span>
+    </div>
+  </div>
+
+  <!-- ── Logo 5: Cat above Triple Peaks ── -->
+  <div class="logo-card">
+    <div class="logo-preview lp-peaks">
+      <img class="peaks-cat" src="https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy.gif" alt="cat"/>
+      <div class="peaks-bg">
+        <svg viewBox="0 0 120 48" width="120" height="48">
+          <defs>
+            <linearGradient id="peakGrad2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#A3E635"/>
+              <stop offset="100%" stop-color="#65A30D"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,48 L22,20 L44,48 Z" fill="#4D7C0F"/>
+          <path d="M76,48 L98,20 L120,48 Z" fill="#4D7C0F"/>
+          <path d="M30,48 L60,2 L90,48 Z" fill="url(#peakGrad2)"/>
+          <path d="M36,46 L60,10 L84,46 Z" fill="#2D5A0D" opacity="0.4"/>
+        </svg>
+      </div>
+      <span class="logo-wordmark peaks-wm">REP</span>
+    </div>
+    <div class="logo-footer">
+      <span class="logo-num">05 · Triple Peaks</span>
+      <span class="logo-title-txt">Cat Crown</span>
+      <span class="logo-desc-txt">Cat rises above three peaks — bold, athletic, memorable.</span>
+    </div>
+  </div>
+
+</div>
+
 </body>
 </html>

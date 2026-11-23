@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft } from 'lucide-react-native'
+import { ChevronLeft, Beef, Footprints, Flame, Droplets } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -70,9 +70,15 @@ export default function EditTargetsScreen() {
             <ActivityIndicator color={colors.textSecondary} />
           ) : (
             <View style={styles.form}>
+              {/* Protein */}
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Protein goal</Text>
-                <View style={styles.inputRow}>
+                <View style={styles.labelRow}>
+                  <View style={[styles.labelIcon, { backgroundColor: colors.warningBg }]}>
+                    <Beef size={13} color={colors.warning} />
+                  </View>
+                  <Text style={[styles.label, { color: colors.warning }]}>Protein goal</Text>
+                </View>
+                <View style={[styles.inputRow, { borderColor: colors.warning + '33' }]}>
                   <TextInput
                     style={styles.input}
                     value={protein}
@@ -84,9 +90,16 @@ export default function EditTargetsScreen() {
                   <Text style={styles.unit}>grams / day</Text>
                 </View>
               </View>
+
+              {/* Steps */}
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Steps goal</Text>
-                <View style={styles.inputRow}>
+                <View style={styles.labelRow}>
+                  <View style={[styles.labelIcon, { backgroundColor: '#0F2744' }]}>
+                    <Footprints size={13} color="#60A5FA" />
+                  </View>
+                  <Text style={[styles.label, { color: '#60A5FA' }]}>Steps goal</Text>
+                </View>
+                <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
                   <TextInput
                     style={styles.input}
                     value={steps}
@@ -98,9 +111,16 @@ export default function EditTargetsScreen() {
                   <Text style={styles.unit}>steps / day</Text>
                 </View>
               </View>
+
+              {/* Calories */}
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Calories goal</Text>
-                <View style={styles.inputRow}>
+                <View style={styles.labelRow}>
+                  <View style={[styles.labelIcon, { backgroundColor: '#431407' }]}>
+                    <Flame size={13} color="#F97316" />
+                  </View>
+                  <Text style={[styles.label, { color: '#F97316' }]}>Calories goal</Text>
+                </View>
+                <View style={[styles.inputRow, { borderColor: '#F9731633' }]}>
                   <TextInput
                     style={styles.input}
                     value={cals}
@@ -112,9 +132,16 @@ export default function EditTargetsScreen() {
                   <Text style={styles.unit}>kcal / day</Text>
                 </View>
               </View>
+
+              {/* Water */}
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Water goal</Text>
-                <View style={styles.inputRow}>
+                <View style={styles.labelRow}>
+                  <View style={[styles.labelIcon, { backgroundColor: '#172554' }]}>
+                    <Droplets size={13} color="#60A5FA" />
+                  </View>
+                  <Text style={[styles.label, { color: '#60A5FA' }]}>Water goal</Text>
+                </View>
+                <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
                   <TextInput
                     style={styles.input}
                     value={waterMl}
@@ -151,7 +178,9 @@ function makeStyles(c: ThemeColors) {
     subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 4 },
     form: { gap: 20 },
     inputGroup: { gap: 8 },
-    label: { fontSize: 13, fontWeight: '500', color: c.textSecondary },
+    labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    labelIcon: { width: 24, height: 24, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+    label: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
     inputRow: {
       flexDirection: 'row', alignItems: 'center',
       backgroundColor: c.surface,

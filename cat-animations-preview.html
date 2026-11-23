@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rep Gym · Cat States</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#090B10; min-height:100vh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:'Inter', -apple-system, sans-serif; padding:60px 32px; gap:48px;
+  }
+  .header { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .header-eyebrow { font-size:11px; font-weight:600; letter-spacing:2px; color:#E8922A; text-transform:uppercase; }
+  .header-title   { font-size:26px; font-weight:800; color:#fff; letter-spacing:-0.5px; }
+  .header-sub     { font-size:13px; color:#444; }
+  .cats-row { display:flex; flex-direction:row; gap:16px; flex-wrap:wrap; justify-content:center; align-items:stretch; }
+  .cat-card {
+    display:flex; flex-direction:column; align-items:center;
+    width:215px; border-radius:20px; overflow:hidden;
+    background:#12151E; border:1px solid #1E2130;
+    transition:transform 0.2s ease;
+  }
+  .cat-card:hover { transform:translateY(-5px); }
+  .cat-card.gym:hover     { box-shadow:0 16px 48px rgba(232,146,42,0.2); }
+  .cat-card.protein:hover { box-shadow:0 16px 48px rgba(74,222,128,0.15); }
+  .cat-card.steps:hover   { box-shadow:0 16px 48px rgba(96,165,250,0.15); }
+  .cat-card.hype:hover     { box-shadow:0 16px 48px rgba(168,85,247,0.15); }
+  .cat-card.calories:hover { box-shadow:0 16px 48px rgba(249,115,22,0.2); }
+  .cat-card.water:hover    { box-shadow:0 16px 48px rgba(96,165,250,0.2); }
+  .sticker-wrap {
+    width:100%; aspect-ratio:1;
+    display:flex; align-items:center; justify-content:center;
+    position:relative; overflow:hidden;
+  }
+  .sticker-wrap img { width:155px; height:155px; object-fit:contain; position:relative; z-index:1; }
+  .sticker-wrap svg { position:relative; z-index:1; }
+  .glow { position:absolute; width:120px; height:120px; border-radius:50%; filter:blur(40px); opacity:0.25; z-index:0; }
+  .bg-gym      { background:radial-gradient(ellipse at 50% 65%, #1F1508 0%, #0E1016 70%); }
+  .bg-protein  { background:radial-gradient(ellipse at 50% 65%, #0D1A0A 0%, #0E1016 70%); }
+  .bg-steps    { background:radial-gradient(ellipse at 50% 65%, #071424 0%, #0E1016 70%); }
+  .bg-hype     { background:radial-gradient(ellipse at 50% 65%, #180D24 0%, #0E1016 70%); }
+  .bg-calories { background:radial-gradient(ellipse at 50% 65%, #1F0E05 0%, #0E1016 70%); }
+  .bg-water    { background:radial-gradient(ellipse at 50% 65%, #051424 0%, #0E1016 70%); }
+  .glow-gym      { background:#E8922A; }
+  .glow-protein  { background:#4ADE80; }
+  .glow-steps    { background:#60A5FA; }
+  .glow-hype     { background:#A855F7; }
+  .glow-calories { background:#F97316; }
+  .glow-water    { background:#60A5FA; }
+  .card-footer { width:100%; padding:14px 16px 18px; border-top:1px solid #1A1D28; display:flex; flex-direction:column; gap:5px; }
+  .card-title { font-size:14px; font-weight:700; color:#fff; }
+  .card-desc  { font-size:11px; color:#555; line-height:1.5; }
+  .trigger { display:inline-flex; align-items:center; gap:5px; margin-top:4px; padding:3px 9px; border-radius:20px; font-size:10px; font-weight:600; width:fit-content; }
+  .trigger-gym     { background:rgba(232,146,42,0.12); color:#E8922A; border:1px solid rgba(232,146,42,0.2); }
+  .trigger-protein { background:rgba(74,222,128,0.10); color:#4ADE80; border:1px solid rgba(74,222,128,0.2); }
+  .trigger-steps   { background:rgba(96,165,250,0.10); color:#60A5FA; border:1px solid rgba(96,165,250,0.2); }
+  .trigger-hype    { background:rgba(168,85,247,0.10); color:#A855F7; border:1px solid rgba(168,85,247,0.2); }
+  .dot { width:5px; height:5px; border-radius:50%; flex-shrink:0; }
+  .dot-gym { background:#E8922A; } .dot-protein { background:#4ADE80; }
+  .dot-steps { background:#60A5FA; } .dot-hype { background:#A855F7; }
+  .dot-calories { background:#F97316; } .dot-water { background:#60A5FA; }
+  .trigger-calories { background:rgba(249,115,22,0.12); color:#F97316; border:1px solid rgba(249,115,22,0.2); }
+  .trigger-water    { background:rgba(96,165,250,0.10); color:#60A5FA; border:1px solid rgba(96,165,250,0.2); }
+  .meal-sheet {
+    background:#12151E; border:1px solid #1E2130; border-radius:24px;
+    padding:24px; display:flex; flex-direction:column; gap:16px; width:340px;
+  }
+  .meal-types {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:8px;
+  }
+  .meal-type {
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    background:#1A1D28; border-radius:14px; padding:10px 6px;
+    border:2px solid transparent; cursor:pointer;
+    transition:border-color 0.15s, background 0.15s;
+  }
+  .meal-type img { width:52px; height:52px; object-fit:contain; }
+  .meal-type span { font-size:11px; color:#888; font-weight:500; }
+  .meal-type.selected { border-color:#fff; background:#222530; }
+  .meal-type.selected span { color:#fff; font-weight:700; }
+  .meal-type:hover { background:#1E2230; }
+  .meal-field { display:flex; flex-direction:column; gap:6px; flex:1; }
+  .meal-field label { font-size:13px; color:#ccc; font-weight:500; }
+  .meal-field input {
+    background:#1A1D28; border:1px solid #2A2D3A; border-radius:12px;
+    padding:12px 14px; color:#fff; font-size:14px; font-family:'Inter',sans-serif;
+    outline:none; width:100%; box-sizing:border-box;
+  }
+  .meal-field input:focus { border-color:#3B82F6; }
+  .meal-field input::placeholder { color:#444; }
+  .meal-row { display:flex; gap:12px; }
+  .meal-submit-btn {
+    width:100%; padding:16px; border-radius:14px;
+    background:#fff; color:#000; font-size:15px; font-weight:700;
+    border:none; cursor:pointer; font-family:'Inter',sans-serif;
+    margin-top:4px;
+  }
+  .meal-submit-btn:hover { background:#e5e5e5; }
+  .avatar-modal {
+    background:#12151E; border:1px solid #1E2130; border-radius:24px;
+    padding:24px; display:flex; flex-direction:column; align-items:center; gap:20px;
+    width:300px;
+  }
+  .avatar-grid {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:14px;
+  }
+  .avatar-option {
+    cursor:pointer; border-radius:50%; border:3px solid transparent;
+    transition:border-color 0.15s, transform 0.15s;
+    width:80px; height:80px; display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .avatar-option img { width:80px; height:80px; object-fit:contain; }
+  .avatar-option:hover { transform:scale(1.08); }
+  .avatar-option.selected { border-color:#fff; box-shadow:0 0 0 2px #ffffff44; }
+  .avatar-done-btn {
+    width:100%; padding:14px; border-radius:14px;
+    background:#fff; color:#000; font-size:15px; font-weight:700;
+    border:none; cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .avatar-done-btn:hover { background:#e5e5e5; }
+  .gallery-grid {
+    display:flex; flex-wrap:wrap; gap:12px; justify-content:center;
+    max-width:900px;
+  }
+  .gallery-item {
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    background:#12151E; border:1px solid #1E2130; border-radius:14px;
+    padding:12px; width:140px;
+  }
+  .gallery-item img { width:100px; height:100px; object-fit:contain; }
+  .gallery-id { font-size:8px; color:#444; font-family:monospace; word-break:break-all; text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-eyebrow">Rep Gym App</span>
+  <span class="header-title">Cat Companion States</span>
+  <span class="header-sub">Mascot reacts to your daily progress</span>
+</div>
+
+<div class="cats-row">
+
+  <!-- GYM -->
+  <div class="cat-card gym">
+    <div class="sticker-wrap bg-gym">
+      <div class="glow glow-gym"></div>
+      <img src="https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif" alt="Gym"/>
+    </div>
+    <div class="card-footer">
+      <span class="card-title">Workout Done</span>
+      <span class="card-desc">Cat lifts dumbbells when you've logged a workout today.</span>
+      <span class="trigger trigger-gym"><span class="dot dot-gym"></span>Workout logged</span>
+    </div>
+  </div>
+
+  <!-- PROTEIN -->
+  <div class="cat-card protein">
+    <div class="sticker-wrap bg-protein">
+      <div class="glow glow-protein"></div>
+      <img src="https://media.giphy.com/media/Mc7zDJ5Kfacvz2fan7/giphy.gif" alt="Protein"/>
+    </div>
+    <div class="card-footer">
+      <span class="card-title">Protein Goal</span>
+      <span class="card-desc">Cat drinks a shaker when protein target is hit for the day.</span>
+      <span class="trigger trigger-protein"><span class="dot dot-protein"></span>Protein ≥ 100%</span>
+    </div>
+  </div>
+
+  <!-- STEPS -->
+  <div class="cat-card steps">
+    <div class="sticker-wrap bg-steps">
+      <div class="glow glow-steps"></div>
+      <img src="https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy.gif" alt="Steps"/>
+    </div>
+    <div class="card-footer">
+      <span class="card-title">Step Goal</span>
+      <span class="card-desc">Cat stretches when your daily step count is reached.</span>
+      <span class="trigger trigger-steps"><span class="dot dot-steps"></span>Steps ≥ 100%</span>
+    </div>
+  </div>
+
+  <!-- ALL GOALS -->
+  <div class="cat-card hype">
+    <div class="sticker-wrap bg-hype">
+      <div class="glow glow-hype"></div>
+      <img src="https://media.giphy.com/media/lkdfGw5Jl85r1p9Dga/giphy.gif" alt="Hype"/>
+    </div>
+    <div class="card-footer">
+      <span class="card-title">All Goals Done</span>
+      <span class="card-desc">Cat celebrates with arms up when every daily goal is complete.</span>
+      <span class="trigger trigger-hype"><span class="dot dot-hype"></span>All goals met</span>
+    </div>
+  </div>
+
+  <!-- CALORIES -->
+  <div class="cat-card calories">
+    <div class="sticker-wrap bg-calories">
+      <div class="glow glow-calories"></div>
+      <img src="https://media.giphy.com/media/ckfVk8zo1Iykli3Qfz/giphy.gif" alt="Calories"/>
+    </div>
+    <div class="card-footer">
+      <span class="card-title">Calorie Goal</span>
+      <span class="card-desc">Cat reacts when you hit your daily calorie target.</span>
+      <span class="trigger trigger-calories"><span class="dot dot-calories"></span>Calories ≥ 100%</span>
+    </div>
+  </div>
+
+  <!-- WATER -->
+  <div class="cat-card water">
+    <div class="sticker-wrap bg-water">
+      <div class="glow glow-water"></div>
+      <img src="https://media.giphy.com/media/jVT9J19MjxProTFt1l/giphy.gif" alt="Water"/>
+    </div>
+    <div class="card-footer">
+      <span class="card-title">Water Goal</span>
+      <span class="card-desc">Cat reacts when your daily water intake is reached.</span>
+      <span class="trigger trigger-water"><span class="dot dot-water"></span>Water ≥ 100%</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- AVATAR PICKER -->
+<div class="header" style="margin-top:16px;">
+  <span class="header-eyebrow">Profile</span>
+  <span class="header-title">Choose your avatar</span>
+  <span class="header-sub">Select a cat avatar for your profile</span>
+</div>
+
+<div class="avatar-modal">
+  <div class="avatar-grid">
+    <div class="avatar-option selected" onclick="selectAvatar(this)" style="background:#1A2E1A;">
+      <img src="https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy_s.gif" alt=""/>
+    </div>
+    <div class="avatar-option" onclick="selectAvatar(this)" style="background:#2E1A0A;">
+      <img src="https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy_s.gif" alt=""/>
+    </div>
+    <div class="avatar-option" onclick="selectAvatar(this)" style="background:#1A0A2E;">
+      <img src="https://media.giphy.com/media/SY3HM4s969nJCm5QaU/giphy_s.gif" alt=""/>
+    </div>
+    <div class="avatar-option" onclick="selectAvatar(this)" style="background:#0A1A2E;">
+      <img src="https://media.giphy.com/media/Mc7zDJ5Kfacvz2fan7/giphy_s.gif" alt=""/>
+    </div>
+    <div class="avatar-option" onclick="selectAvatar(this)" style="background:#2E1A1A;">
+      <img src="https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy_s.gif" alt=""/>
+    </div>
+    <div class="avatar-option" onclick="selectAvatar(this)" style="background:#2E0A1A;">
+      <img src="https://media.giphy.com/media/lkdfGw5Jl85r1p9Dga/giphy_s.gif" alt=""/>
+    </div>
+  </div>
+  <button class="avatar-done-btn">Done</button>
+</div>
+
+<script>
+  function selectAvatar(el) {
+    document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+</script>
+
+<!-- ADD MEAL SHEET -->
+<div class="header" style="margin-top:16px;">
+  <span class="header-eyebrow">Nutrition</span>
+  <span class="header-title">Add meal</span>
+  <span class="header-sub">Meal type selector with cat icons</span>
+</div>
+
+<div class="meal-sheet">
+  <div class="meal-types">
+    <div class="meal-type" onclick="selectMeal(this)">
+      <img src="https://media.giphy.com/media/JrpmRJdatgLgy8sEU5/giphy_s.gif" alt=""/>
+      <span>Breakfast</span>
+    </div>
+    <div class="meal-type" onclick="selectMeal(this)">
+      <img src="https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy_s.gif" alt=""/>
+      <span>Lunch</span>
+    </div>
+    <div class="meal-type selected" onclick="selectMeal(this)">
+      <img src="https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy_s.gif" alt=""/>
+      <span>Dinner</span>
+    </div>
+    <div class="meal-type" onclick="selectMeal(this)">
+      <img src="https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy_s.gif" alt=""/>
+      <span>Snack</span>
+    </div>
+  </div>
+
+  <div class="meal-field">
+    <label>Meal name</label>
+    <input type="text" placeholder="e.g. Chicken breast"/>
+  </div>
+
+  <div class="meal-row">
+    <div class="meal-field">
+      <label>Calories <span style="color:#555">(kcal)</span></label>
+      <input type="number" placeholder="300"/>
+    </div>
+    <div class="meal-field">
+      <label>Protein <span style="color:#555">(g)</span></label>
+      <input type="number" placeholder="30"/>
+    </div>
+  </div>
+
+  <button class="meal-submit-btn">Add meal</button>
+</div>
+
+<script>
+  function selectMeal(el) {
+    document.querySelectorAll('.meal-type').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+</script>
+
+<!-- FULL SERIES GALLERY -->
+<div class="header" style="margin-top:16px;">
+  <span class="header-eyebrow">Full Collection</span>
+  <span class="header-title">All Iconka Teodor Stickers</span>
+  <span class="header-sub">Every sticker found in the shareitagain series</span>
+</div>
+
+<div class="gallery-grid">
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif" alt=""/>
+    <span class="gallery-id">IbTZFV8eOja2zumvq4</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/XZNidMVhsXv6K88uZZ/giphy.gif" alt=""/>
+    <span class="gallery-id">XZNidMVhsXv6K88uZZ</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/SY3HM4s969nJCm5QaU/giphy.gif" alt=""/>
+    <span class="gallery-id">SY3HM4s969nJCm5QaU</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/cL538wuRR7rFpW3Dfe/giphy.gif" alt=""/>
+    <span class="gallery-id">cL538wuRR7rFpW3Dfe</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/JrpmRJdatgLgy8sEU5/giphy.gif" alt=""/>
+    <span class="gallery-id">JrpmRJdatgLgy8sEU5</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy.gif" alt=""/>
+    <span class="gallery-id">VJNTGoSIlkApd65bmy</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy.gif" alt=""/>
+    <span class="gallery-id">igguFLp5uBGQWN0nE8</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/XG7HAJfvFywauyN8q5/giphy.gif" alt=""/>
+    <span class="gallery-id">XG7HAJfvFywauyN8q5</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/UW2wFbwE61B9URgWK0/giphy.gif" alt=""/>
+    <span class="gallery-id">UW2wFbwE61B9URgWK0</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy.gif" alt=""/>
+    <span class="gallery-id">fZ8UkdG2j4D0GAcls9</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/d8VjLTC6R9qC3YAeMA/giphy.gif" alt=""/>
+    <span class="gallery-id">d8VjLTC6R9qC3YAeMA</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/LPHSKkhEUtvcBuwA9E/giphy.gif" alt=""/>
+    <span class="gallery-id">LPHSKkhEUtvcBuwA9E</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/j6fO01JUBqSFfky0Q9/giphy.gif" alt=""/>
+    <span class="gallery-id">j6fO01JUBqSFfky0Q9</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy.gif" alt=""/>
+    <span class="gallery-id">dWNVnp3doxjqJhSzLg</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/ckfVk8zo1Iykli3Qfz/giphy.gif" alt=""/>
+    <span class="gallery-id">ckfVk8zo1Iykli3Qfz</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/Mc7zDJ5Kfacvz2fan7/giphy.gif" alt=""/>
+    <span class="gallery-id">Mc7zDJ5Kfacvz2fan7</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/jVT9J19MjxProTFt1l/giphy.gif" alt=""/>
+    <span class="gallery-id">jVT9J19MjxProTFt1l</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/VhcUO8mja4IqzhtkvM/giphy.gif" alt=""/>
+    <span class="gallery-id">VhcUO8mja4IqzhtkvM</span>
+  </div>
+  <div class="gallery-item">
+    <img src="https://media.giphy.com/media/lkdfGw5Jl85r1p9Dga/giphy.gif" alt=""/>
+    <span class="gallery-id">lkdfGw5Jl85r1p9Dga</span>
+  </div>
+</div>
+
+</body>
+</html>

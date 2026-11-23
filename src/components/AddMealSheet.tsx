@@ -61,13 +61,17 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
     }
   }, [visible])
 
-  function handleAdd() {
+  async function handleAdd() {
     if (!mealName.trim()) { setError('Enter a meal name'); return }
     const cal = parseInt(calories) || 0
     const prot = parseInt(protein) || 0
     if (cal === 0 && prot === 0) { setError('Enter calories or protein (or both)'); return }
-    onAdd(mealName.trim(), cal, prot, mealType)
-    onClose()
+    try {
+      await onAdd(mealName.trim(), cal, prot, mealType)
+      onClose()
+    } catch (e: any) {
+      setError(e?.response?.data?.error ?? e?.message ?? 'Failed to add meal')
+    }
   }
 
   return (

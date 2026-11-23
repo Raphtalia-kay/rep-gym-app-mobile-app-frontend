@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Alert, ActivityIndicator, RefreshControl, Modal,
+  ActivityIndicator, RefreshControl, Modal,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, ChevronLeft, Settings2 } from 'lucide-react-native'
@@ -106,16 +106,12 @@ export default function CaloriesScreen() {
   }, [load])
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
-    try {
-      const res = await api.post('/api/meals', { date: today, mealName, calories, protein, mealType })
-      setData(d => ({
-        ...d,
-        entries: [res.data, ...d.entries],
-        caloriesTotal: d.caloriesTotal + calories,
-      }))
-    } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add meal')
-    }
+    const res = await api.post('/api/meals', { date: today, mealName, calories, protein, mealType })
+    setData(d => ({
+      ...d,
+      entries: [res.data, ...d.entries],
+      caloriesTotal: d.caloriesTotal + calories,
+    }))
   }
 
   function handleDelete(id: string, calories: number) {

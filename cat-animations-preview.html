@@ -133,6 +133,37 @@
   }
   .gallery-item img { width:100px; height:100px; object-fit:contain; }
   .gallery-id { font-size:8px; color:#444; font-family:monospace; word-break:break-all; text-align:center; }
+
+  /* ── Brand Color Palette ── */
+  .palette-section {
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+    width:100%; max-width:720px;
+  }
+  .palette-label {
+    font-size:11px; font-weight:600; letter-spacing:2px; color:#444;
+    text-transform:uppercase;
+  }
+  .palette-row { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .swatch {
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    width:120px;
+  }
+  .swatch-color {
+    width:120px; height:80px; border-radius:16px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.5);
+    position:relative; overflow:hidden;
+  }
+  .swatch-color::after {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg,rgba(255,255,255,0.08) 0%,transparent 60%);
+  }
+  .swatch-name  { font-size:12px; font-weight:700; color:#fff; }
+  .swatch-role  { font-size:10px; color:#555; font-weight:500; }
+  .swatch-hex   {
+    font-size:11px; font-family:monospace; color:#888;
+    background:#12151E; border:1px solid #1E2130;
+    padding:3px 10px; border-radius:20px; letter-spacing:0.5px;
+  }
 </style>
 </head>
 <body>
@@ -141,6 +172,49 @@
   <span class="header-eyebrow">Rep Gym App</span>
   <span class="header-title">Cat Companion States</span>
   <span class="header-sub">Mascot reacts to your daily progress</span>
+</div>
+
+<!-- Brand Color Palette — extracted from cat mascot -->
+<div class="palette-section">
+  <span class="palette-label">Brand Color Palette · From the Cat</span>
+  <div class="palette-row">
+
+    <div class="swatch">
+      <div class="swatch-color" style="background:#C8893E;"></div>
+      <span class="swatch-name">Cat Amber</span>
+      <span class="swatch-role">Primary</span>
+      <span class="swatch-hex">#C8893E</span>
+    </div>
+
+    <div class="swatch">
+      <div class="swatch-color" style="background:#5B8DC8;"></div>
+      <span class="swatch-name">Gym Blue</span>
+      <span class="swatch-role">Secondary</span>
+      <span class="swatch-hex">#5B8DC8</span>
+    </div>
+
+    <div class="swatch">
+      <div class="swatch-color" style="background:#E4C26A;"></div>
+      <span class="swatch-name">Cat Cream</span>
+      <span class="swatch-role">Accent / Highlight</span>
+      <span class="swatch-hex">#E4C26A</span>
+    </div>
+
+    <div class="swatch">
+      <div class="swatch-color" style="background:#3A2410;"></div>
+      <span class="swatch-name">Fur Shadow</span>
+      <span class="swatch-role">Dark Detail</span>
+      <span class="swatch-hex">#3A2410</span>
+    </div>
+
+    <div class="swatch">
+      <div class="swatch-color" style="background:#0E1120; border:1px solid #1E2130;"></div>
+      <span class="swatch-name">Deep Navy</span>
+      <span class="swatch-role">Background</span>
+      <span class="swatch-hex">#0E1120</span>
+    </div>
+
+  </div>
 </div>
 
 <div class="cats-row">

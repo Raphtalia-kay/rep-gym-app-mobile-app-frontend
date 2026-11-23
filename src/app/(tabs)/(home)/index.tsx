@@ -115,7 +115,6 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <TabHeader
-        icon={<Home size={22} color={colors.accent} />}
         title={greeting}
         subtitle={dateLabel}
         right={
@@ -140,9 +139,7 @@ export default function HomeScreen() {
             activeOpacity={0.7}
           >
             <View style={styles.rowLeft}>
-              <View style={[styles.iconBox, { backgroundColor: colors.accentBg }]}>
-                <Dumbbell size={16} color={colors.accent} />
-              </View>
+              <Dumbbell size={20} color={colors.accent} />
               <View>
                 <Text style={styles.rowTitle}>Workout</Text>
                 <Text style={styles.rowSub}>
@@ -166,17 +163,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: '#0F2744' }]}>
-                  <Footprints size={16} color="#60A5FA" />
-                </View>
+                <Footprints size={20} color="#5B8DC8" />
                 <View>
                   <Text style={styles.rowTitle}>Steps</Text>
                   <Text style={styles.rowSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#60A5FA' }]}>{Math.round(stepsProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: '#5B8DC8' }]}>{Math.round(stepsProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={stepsProgress} color="#60A5FA" trackColor={colors.border} />
+            <ProgressBar progress={stepsProgress} color="#5B8DC8" trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
@@ -191,9 +186,7 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.warningBg }]}>
-                  <Beef size={16} color={colors.warning} />
-                </View>
+                <Beef size={20} color={colors.warning} />
                 <View>
                   <Text style={styles.rowTitle}>Protein</Text>
                   <Text style={styles.rowSub}>{protein.total}g of {targets.proteinGoal}g</Text>
@@ -214,17 +207,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: '#431407' }]}>
-                  <Flame size={16} color="#F97316" />
-                </View>
+                <Flame size={20} color="#C8893E" />
                 <View>
                   <Text style={styles.rowTitle}>Calories</Text>
                   <Text style={styles.rowSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#F97316' }]}>{Math.round(caloriesProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: '#C8893E' }]}>{Math.round(caloriesProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={caloriesProgress} color="#F97316" trackColor={colors.border} />
+            <ProgressBar progress={caloriesProgress} color="#C8893E" trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -237,17 +228,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: '#172554' }]}>
-                  <Droplets size={16} color="#60A5FA" />
-                </View>
+                <Droplets size={20} color="#5B8DC8" />
                 <View>
                   <Text style={styles.rowTitle}>Water</Text>
                   <Text style={styles.rowSub}>{water.total} of {targets.waterGoal} ml</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#60A5FA' }]}>{Math.round(waterProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: '#5B8DC8' }]}>{Math.round(waterProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={waterProgress} color="#60A5FA" trackColor={colors.border} />
+            <ProgressBar progress={waterProgress} color="#5B8DC8" trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
@@ -282,10 +271,6 @@ function makeStyles(c: ThemeColors) {
     rowWithBar: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
     rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    iconBox: {
-      width: 36, height: 36, borderRadius: 10,
-      alignItems: 'center', justifyContent: 'center',
-    },
     rowTitle: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
     rowSub: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
     pct: { fontSize: 13, fontWeight: '700' },

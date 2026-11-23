@@ -4,7 +4,7 @@ import {
   ActivityIndicator, RefreshControl, Modal,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Plus, Trash2, Check, ChevronLeft, Settings2 } from 'lucide-react-native'
+import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -84,7 +84,9 @@ export default function ProteinScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
-  const [data, setData] = useState<MealsData>({ date: today, entries: [], proteinTotal: 0 })
+  const [date, setDate] = useState(today)
+  const isToday = date === today
+  const [data, setData] = useState<MealsData>({ date, entries: [], proteinTotal: 0 })
   const [goal, setGoal] = useState(120)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -92,16 +94,29 @@ export default function ProteinScreen() {
   const [sheetVisible, setSheetVisible] = useState(false)
   const [sheetInitial, setSheetInitial] = useState<{ mealName?: string; protein?: string } | undefined>()
 
+  function shiftDate(d: string, days: number) {
+    const dt = new Date(d)
+    dt.setDate(dt.getDate() + days)
+    return dt.toISOString().split('T')[0]
+  }
+
+  function formatDateLabel(d: string) {
+    if (d === today) return 'Today'
+    if (d === shiftDate(today, -1)) return 'Yesterday'
+    const [y, m, day] = d.split('-').map(Number)
+    return new Date(y, m - 1, day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  }
+
   const load = useCallback(async () => {
     try {
       const [mealsRes, profileRes] = await Promise.all([
-        api.get(`/api/meals/${today}`),
+        api.get(`/api/meals/${date}`),
         api.get('/api/profile'),
       ])
       setData(mealsRes.data)
       if (profileRes.data.targets?.proteinGoal) setGoal(profileRes.data.targets.proteinGoal)
     } catch {}
-  }, [today])
+  }, [date])
 
   useEffect(() => {
     setLoading(true)
@@ -122,7 +137,7 @@ export default function ProteinScreen() {
   }, [load])
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
-    const res = await api.post('/api/meals', { date: today, mealName, protein, calories, mealType })
+    const res = await api.post('/api/meals', { date, mealName, protein, calories, mealType })
     setData(d => ({
       ...d,
       entries: [res.data, ...d.entries],
@@ -179,6 +194,21 @@ export default function ProteinScreen() {
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Protein</Text>
+          <View style={{ flex: 1 }} />
+          {/* Date navigator */}
+          <View style={styles.dateNav}>
+            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
+              <ChevronLeft size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            <TouchableOpacity
+              onPress={() => setDate(d => shiftDate(d, 1))}
+              hitSlop={8}
+              disabled={isToday}
+            >
+              <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Cat hero */}
@@ -210,17 +240,23 @@ export default function ProteinScreen() {
           )}
         </View>
 
-        <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
-          <Plus size={16} color={colors.btnPrimaryText} />
-          <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Add meal</Text>
-        </TouchableOpacity>
+        {isToday ? (
+          <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
+            <Plus size={16} color={colors.btnPrimaryText} />
+            <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Add meal</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.readOnlyBadge}>
+            <Text style={styles.readOnlyTxt}>Viewing past day — read only</Text>
+          </View>
+        )}
 
         {loading ? (
           <ActivityIndicator color={colors.warning} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTxt}>No meals logged today</Text>
-            <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>
+            <Text style={styles.emptyTxt}>No meals logged {isToday ? 'today' : 'this day'}</Text>
+            {isToday && <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>}
           </View>
         ) : (
           <View style={{ gap: 12 }}>
@@ -245,14 +281,16 @@ export default function ProteinScreen() {
                           </View>
                           <View style={styles.entryRight}>
                             <Text style={styles.entryGrams}>{entry.protein}g</Text>
-                            <TouchableOpacity
-                              onPress={() => handleDelete(entry.id, entry.protein)}
-                              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                              style={{ padding: 4 }}
-                              activeOpacity={0.5}
-                            >
-                              <Trash2 size={16} color={colors.textMuted} />
-                            </TouchableOpacity>
+                            {isToday && (
+                              <TouchableOpacity
+                                onPress={() => handleDelete(entry.id, entry.protein)}
+                                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                                style={{ padding: 4 }}
+                                activeOpacity={0.5}
+                              >
+                                <Trash2 size={16} color={colors.textMuted} />
+                              </TouchableOpacity>
+                            )}
                           </View>
                         </View>
                       </View>
@@ -319,10 +357,14 @@ export default function ProteinScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
+    scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
+    dateNav: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border, paddingHorizontal: 8, paddingVertical: 5 },
+    dateNavTxt: { fontSize: 12, fontWeight: '600', color: c.textSecondary, minWidth: 72, textAlign: 'center' },
+    readOnlyBadge: { alignItems: 'center', paddingVertical: 8 },
+    readOnlyTxt: { fontSize: 12, color: c.textMuted, fontStyle: 'italic' },
     catHero: { alignItems: 'center', gap: 10, paddingVertical: 4 },
     statsRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, width: '100%', paddingHorizontal: 4 },
     totalGrams: { fontSize: 32, fontWeight: '700', color: c.textPrimary },

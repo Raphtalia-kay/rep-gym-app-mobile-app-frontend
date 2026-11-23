@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native'
+import { useMemo, useRef, useEffect } from 'react'
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Animated } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -29,23 +29,70 @@ export default function FloatingTabBar({ state, descriptors, navigation }: any) 
   const currentRoute = state.routes[state.index]
   if (HIDDEN_SCREENS.includes(currentRoute?.name)) return null
 
-  const currentKey = currentRoute?.key
   const visibleRoutes = state.routes.filter((r: any) => VISIBLE_TABS.includes(r.name))
+  const activeIndex = visibleRoutes.findIndex((r: any) => r.key === currentRoute?.key)
+
+  const pillX = useRef(new Animated.Value(0)).current
+  const pillWidth = useRef(new Animated.Value(0)).current
+  const tabLayouts = useRef<{ x: number; width: number }[]>([])
+  const measured = useRef(false)
+
+  function movePillTo(index: number, animate: boolean) {
+    const layout = tabLayouts.current[index]
+    if (!layout) return
+    if (animate) {
+      Animated.parallel([
+        Animated.spring(pillX, {
+          toValue: layout.x,
+          useNativeDriver: false,
+          damping: 22,
+          stiffness: 220,
+          mass: 0.7,
+        }),
+        Animated.spring(pillWidth, {
+          toValue: layout.width,
+          useNativeDriver: false,
+          damping: 22,
+          stiffness: 220,
+          mass: 0.7,
+        }),
+      ]).start()
+    } else {
+      pillX.setValue(layout.x)
+      pillWidth.setValue(layout.width)
+    }
+  }
+
+  useEffect(() => {
+    if (measured.current) movePillTo(activeIndex, true)
+  }, [activeIndex])
 
   return (
     <View style={[styles.wrapper, { bottom }]} pointerEvents="box-none">
       <View style={styles.pill}>
-        {visibleRoutes.map((route: any) => {
+        {/* Sliding background pill */}
+        <Animated.View style={[styles.slidingPill, { left: pillX, width: pillWidth }]} />
+
+        {visibleRoutes.map((route: any, index: number) => {
           const { options } = descriptors[route.key]
-          const focused = route.key === currentKey
-          const color = focused ? colors.textPrimary : colors.textMuted
+          const focused = route.key === currentRoute?.key
+          const color = focused ? colors.accent : colors.textMuted
           const icon = options.tabBarIcon?.({ color, size: 20, focused })
           const label = typeof options.title === 'string' ? options.title : route.name
 
           return (
             <TouchableOpacity
               key={route.key}
-              style={[styles.tab, focused && styles.activeTab]}
+              style={styles.tab}
+              onLayout={(e) => {
+                const { x, width } = e.nativeEvent.layout
+                tabLayouts.current[index] = { x, width }
+                // Once all tabs measured, snap pill to active tab
+                if (tabLayouts.current.filter(Boolean).length === visibleRoutes.length && !measured.current) {
+                  measured.current = true
+                  movePillTo(activeIndex, false)
+                }
+              }}
               onPress={() => {
                 if (navigation?.emit) {
                   const event = navigation.emit({
@@ -61,7 +108,10 @@ export default function FloatingTabBar({ state, descriptors, navigation }: any) 
               activeOpacity={0.8}
             >
               {icon}
-              <Text style={focused ? styles.activeLabel : styles.inactiveLabel}>
+              <Text
+                style={focused ? styles.activeLabel : styles.inactiveLabel}
+                numberOfLines={1}
+              >
                 {label}
               </Text>
             </TouchableOpacity>
@@ -89,6 +139,15 @@ function makeStyles(c: ThemeColors) {
       gap: 2,
       alignItems: 'center',
     },
+    slidingPill: {
+      position: 'absolute',
+      top: 6,
+      bottom: 6,
+      borderRadius: 20,
+      backgroundColor: c.accentBg,
+      borderWidth: 1,
+      borderColor: c.accent + '33',
+    },
     tab: {
       flex: 1,
       flexDirection: 'column',
@@ -99,20 +158,11 @@ function makeStyles(c: ThemeColors) {
       borderRadius: 20,
       gap: 2,
     },
-    activeTab: {
-      flexDirection: 'row',
-      backgroundColor: c.elevated,
-      paddingTop: 8,
-      paddingBottom: 8,
-      paddingLeft: 14,
-      paddingRight: 16,
-      gap: 6,
-      flex: 1,
-    },
     activeLabel: {
       fontSize: 12,
       fontWeight: '600',
-      color: c.textPrimary,
+      color: c.accent,
+      flexShrink: 1,
     },
     inactiveLabel: {
       fontSize: 9,

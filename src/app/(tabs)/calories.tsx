@@ -12,7 +12,7 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 
-const CAL_COLOR = '#F97316'
+const CAL_COLOR = '#C8893E'
 
 type MealEntry = { id: string; mealName: string; calories: number; protein: number; mealType: string | null }
 type MealsData = { date: string; entries: MealEntry[]; caloriesTotal: number }
@@ -275,7 +275,7 @@ export default function CaloriesScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
+    scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },

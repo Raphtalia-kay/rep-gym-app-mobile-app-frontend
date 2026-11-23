@@ -93,7 +93,7 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}
+            onPress={() => router.replace('/(tabs)/profile')}
             hitSlop={8}
           >
             <ChevronLeft size={22} color={colors.textPrimary} />
@@ -155,10 +155,10 @@ export default function SettingsScreen() {
             <View style={styles.section}>
               <View style={styles.card}>
                 <TouchableOpacity style={styles.row} onPress={handleExport} activeOpacity={0.7}>
-                  <Download size={16} color="#F97316" />
-                  <Text style={[styles.rowLabel, { color: '#F97316', flex: 1 }]}>Export data</Text>
+                  <Download size={16} color="#C8893E" />
+                  <Text style={[styles.rowLabel, { color: '#C8893E', flex: 1 }]}>Export data</Text>
                   {exporting
-                    ? <ActivityIndicator size="small" color="#F97316" />
+                    ? <ActivityIndicator size="small" color="#C8893E" />
                     : <ChevronRight size={16} color={colors.textMuted} />
                   }
                 </TouchableOpacity>

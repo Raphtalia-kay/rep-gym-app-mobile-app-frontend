@@ -11,7 +11,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import WaterCat from '@/components/WaterCat'
 
-const WATER_COLOR = '#60A5FA'
+const WATER_COLOR = '#5B8DC8'
 
 const QUICK_AMOUNTS = [
   { label: '150 ml', ml: 150 },
@@ -46,7 +46,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
         }}>
           <View style={{
             width: 52, height: 52, borderRadius: 26,
-            backgroundColor: '#172554', alignItems: 'center', justifyContent: 'center', marginBottom: 4,
+            backgroundColor: '#0D1A2E', alignItems: 'center', justifyContent: 'center', marginBottom: 4,
           }}>
             <Trash2 size={24} color={WATER_COLOR} />
           </View>
@@ -343,7 +343,7 @@ export default function WaterScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
+    scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },

@@ -39,7 +39,7 @@ export default function EditTargetsScreen() {
         caloriesGoal: parseInt(cals) || 2000,
         waterGoal: parseInt(waterMl) || 2000,
       })
-      router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')
+      router.replace('/(tabs)/profile')
     } catch {
       Alert.alert('Error', 'Failed to save targets')
     }
@@ -55,7 +55,7 @@ export default function EditTargetsScreen() {
           showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
-            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}
+            onPress={() => router.replace('/(tabs)/profile')}
             hitSlop={8}
             style={styles.backBtn}
           >
@@ -115,12 +115,12 @@ export default function EditTargetsScreen() {
               {/* Calories */}
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
-                  <View style={[styles.labelIcon, { backgroundColor: '#431407' }]}>
-                    <Flame size={13} color="#F97316" />
+                  <View style={[styles.labelIcon, { backgroundColor: '#2A1A06' }]}>
+                    <Flame size={13} color="#C8893E" />
                   </View>
-                  <Text style={[styles.label, { color: '#F97316' }]}>Calories goal</Text>
+                  <Text style={[styles.label, { color: '#C8893E' }]}>Calories goal</Text>
                 </View>
-                <View style={[styles.inputRow, { borderColor: '#F9731633' }]}>
+                <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
                   <TextInput
                     style={styles.input}
                     value={cals}

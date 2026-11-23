@@ -7,16 +7,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   Flame, ChevronRight, Sun, LogOut,
-  Target, Dumbbell, Settings2, Check, Pencil, Clock,
+  Target, Dumbbell, Settings2, Check, Pencil, Clock, User,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
+import TabHeader from '@/components/TabHeader'
 import { api } from '@/lib/api'
 import CatAvatar, { VARIANT_COUNT } from '@/components/CatAvatar'
 import Animated, {
-  useSharedValue, useAnimatedStyle, withSpring, withTiming,
+  useSharedValue, useAnimatedStyle, withTiming, Easing,
 } from 'react-native-reanimated'
 
 type ProfileData = {
@@ -101,21 +102,16 @@ export default function ProfileScreen() {
 
   function openPicker() {
     setPendingVariant(avatarVariant)
-    setPickerVisible(true)
     sheetY.value = 400
     backdropOpacity.value = 0
-    sheetY.value = withSpring(0, { damping: 20, stiffness: 220 })
-    backdropOpacity.value = withTiming(1, { duration: 250 })
+    setPickerVisible(true)
+    sheetY.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) })
+    backdropOpacity.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.quad) })
   }
 
   function closePicker() {
-    sheetY.value = withSpring(400, { damping: 20, stiffness: 220 })
-    backdropOpacity.value = withTiming(0, { duration: 200 }, (done) => {
-      'worklet'
-      if (done) {
-        // hide modal after animation — handled via onRequestClose
-      }
-    })
+    sheetY.value = withTiming(400, { duration: 240, easing: Easing.in(Easing.cubic) })
+    backdropOpacity.value = withTiming(0, { duration: 200, easing: Easing.in(Easing.quad) })
     setTimeout(() => setPickerVisible(false), 240)
   }
 
@@ -182,12 +178,15 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <TabHeader
+        title="Profile"
+        subtitle="Your stats & goals"
+      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textSecondary} />}
       >
-        <Text style={styles.title}>Profile</Text>
 
         <View style={styles.profileHeader}>
           <TouchableOpacity onPress={openPicker} activeOpacity={0.8} style={{ position: 'relative' }}>
@@ -246,7 +245,7 @@ export default function ProfileScreen() {
           <>
             <View style={styles.streakCard}>
                 <View style={styles.streakLeft}>
-                  <Flame size={16} color="#F97316" />
+                  <Flame size={16} color="#C8893E" />
                   <Text style={styles.streakTxt}>{streak.current} day streak</Text>
                 </View>
                 <Text style={styles.streakBest}>Best: {streak.best}</Text>
@@ -287,8 +286,8 @@ export default function ProfileScreen() {
               <Text style={styles.sectionLabel}>Settings</Text>
               <View style={styles.infoCard}>
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/edit-targets')}>
-                  <Target size={16} color="#FBBF24" />
-                  <Text style={[styles.settingsRowTxt, { color: '#FBBF24' }]}>Daily targets</Text>
+                  <Target size={16} color="#C8893E" />
+                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>Daily targets</Text>
                   <View style={styles.spacer} />
                   {targets && (
                     <Text style={styles.settingsMeta}>
@@ -299,22 +298,22 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/my-exercises')}>
-                  <Dumbbell size={16} color="#FBBF24" />
-                  <Text style={[styles.settingsRowTxt, { color: '#FBBF24' }]}>My exercises</Text>
+                  <Dumbbell size={16} color="#C8893E" />
+                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>My exercises</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/history')}>
-                  <Clock size={16} color="#C084FC" />
-                  <Text style={[styles.settingsRowTxt, { color: '#C084FC' }]}>Workout history</Text>
+                  <Clock size={16} color="#5B8DC8" />
+                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>Workout history</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/settings')}>
-                  <Settings2 size={16} color="#60A5FA" />
-                  <Text style={[styles.settingsRowTxt, { color: '#60A5FA' }]}>Settings</Text>
+                  <Settings2 size={16} color="#5B8DC8" />
+                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>Settings</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -351,7 +350,7 @@ function makeStyles(c: ThemeColors) {
     editBadge: {
       position: 'absolute', bottom: 0, right: 0,
       width: 22, height: 22, borderRadius: 11,
-      backgroundColor: '#A3E635',
+      backgroundColor: '#C8893E',
       alignItems: 'center', justifyContent: 'center',
       borderWidth: 2, borderColor: c.bg,
     },
@@ -441,12 +440,12 @@ const pickerSheet = StyleSheet.create({
     position: 'relative',
   },
   cellSelected: {
-    borderColor: '#A3E635',
+    borderColor: '#C8893E',
   },
   checkBadge: {
     position: 'absolute', bottom: 2, right: 2,
     width: 20, height: 20, borderRadius: 10,
-    backgroundColor: '#A3E635',
+    backgroundColor: '#C8893E',
     alignItems: 'center', justifyContent: 'center',
   },
   doneBtn: {

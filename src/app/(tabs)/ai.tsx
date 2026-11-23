@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image,
@@ -225,7 +225,6 @@ export default function AIScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <TabHeader
-        icon={<Sparkles size={22} color={colors.accent} />}
         title="REP AI"
         subtitle="Workout parser & fitness assistant"
       />
@@ -255,7 +254,7 @@ export default function AIScreen() {
           {messages.length === 1 && (
             <View style={styles.emptyState}>
               <Image
-                source={{ uri: 'https://media.giphy.com/media/SY3HM4s969nJCm5QaU/giphy.gif' }}
+                source={{ uri: 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif' }}
                 style={styles.emptyCat}
                 resizeMode="contain"
               />

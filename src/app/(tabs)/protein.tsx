@@ -9,7 +9,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import ProteinCat from '@/components/ProteinCat'
-import AddMealSheet, { MealType } from '@/components/AddMealSheet'
+import AddMealSheet, { MealType, MEAL_TYPES } from '@/components/AddMealSheet'
 
 type MealEntry = {
   id: string
@@ -153,6 +153,16 @@ export default function ProteinScreen() {
   const progress = Math.min(1, data.proteinTotal / goal)
   const pct = Math.round(progress * 100)
 
+  const groupedEntries = useMemo(() => {
+    const map: Record<string, MealEntry[]> = {}
+    for (const entry of data.entries) {
+      const key = entry.mealType ?? 'other'
+      if (!map[key]) map[key] = []
+      map[key].push(entry)
+    }
+    return map
+  }, [data.entries])
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView
@@ -213,29 +223,77 @@ export default function ProteinScreen() {
             <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>
           </View>
         ) : (
-          <View style={styles.list}>
-            {data.entries.map((entry, idx) => (
-              <View key={entry.id}>
-                {idx > 0 && <View style={styles.divider} />}
-                <View style={styles.entryRow}>
-                  <View style={styles.entryLeft}>
-                    <View style={styles.entryDot} />
-                    <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
+          <View style={{ gap: 12 }}>
+            {MEAL_TYPES.map(({ key, label }) => {
+              const entries = groupedEntries[key]
+              if (!entries?.length) return null
+              const sectionTotal = entries.reduce((sum, e) => sum + e.protein, 0)
+              return (
+                <View key={key}>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionLabel}>{label}</Text>
+                    <Text style={styles.sectionTotal}>{sectionTotal}g</Text>
                   </View>
-                  <View style={styles.entryRight}>
-                    <Text style={styles.entryGrams}>{entry.protein}g</Text>
-                    <TouchableOpacity
-                      onPress={() => handleDelete(entry.id, entry.protein)}
-                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                      style={{ padding: 4 }}
-                      activeOpacity={0.5}
-                    >
-                      <Trash2 size={16} color={colors.textMuted} />
-                    </TouchableOpacity>
+                  <View style={styles.list}>
+                    {entries.map((entry, idx) => (
+                      <View key={entry.id}>
+                        {idx > 0 && <View style={styles.divider} />}
+                        <View style={styles.entryRow}>
+                          <View style={styles.entryLeft}>
+                            <View style={styles.entryDot} />
+                            <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
+                          </View>
+                          <View style={styles.entryRight}>
+                            <Text style={styles.entryGrams}>{entry.protein}g</Text>
+                            <TouchableOpacity
+                              onPress={() => handleDelete(entry.id, entry.protein)}
+                              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                              style={{ padding: 4 }}
+                              activeOpacity={0.5}
+                            >
+                              <Trash2 size={16} color={colors.textMuted} />
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      </View>
+                    ))}
                   </View>
                 </View>
+              )
+            })}
+            {/* fallback: entries with no mealType */}
+            {groupedEntries['other']?.length ? (
+              <View>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionLabel}>Other</Text>
+                  <Text style={styles.sectionTotal}>{groupedEntries['other'].reduce((s, e) => s + e.protein, 0)}g</Text>
+                </View>
+                <View style={styles.list}>
+                  {groupedEntries['other'].map((entry, idx) => (
+                    <View key={entry.id}>
+                      {idx > 0 && <View style={styles.divider} />}
+                      <View style={styles.entryRow}>
+                        <View style={styles.entryLeft}>
+                          <View style={styles.entryDot} />
+                          <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
+                        </View>
+                        <View style={styles.entryRight}>
+                          <Text style={styles.entryGrams}>{entry.protein}g</Text>
+                          <TouchableOpacity
+                            onPress={() => handleDelete(entry.id, entry.protein)}
+                            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                            style={{ padding: 4 }}
+                            activeOpacity={0.5}
+                          >
+                            <Trash2 size={16} color={colors.textMuted} />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
               </View>
-            ))}
+            ) : null}
           </View>
         )}
       </ScrollView>
@@ -284,6 +342,9 @@ function makeStyles(c: ThemeColors) {
     empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
     emptyTxt: { fontSize: 15, color: c.textMuted, fontWeight: '500' },
     emptyHint: { fontSize: 13, color: c.borderMuted },
+    sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, marginBottom: 6 },
+    sectionLabel: { fontSize: 13, fontWeight: '600', color: c.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 },
+    sectionTotal: { fontSize: 13, fontWeight: '700', color: c.warning },
     list: { backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, overflow: 'hidden' },
     divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
     entryRow: {

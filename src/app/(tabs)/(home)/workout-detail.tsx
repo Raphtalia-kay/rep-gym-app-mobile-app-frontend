@@ -12,9 +12,11 @@ import { useTheme, ThemeColors } from '@/context/theme'
 type WorkoutSet = {
   id: string
   exerciseName: string
-  sets: number
+  setNumber: number
   reps: number
+  partialReps: number
   weight: number
+  notes: string | null
 }
 
 type Workout = {
@@ -35,14 +37,13 @@ function formatDate(dateStr: string) {
 
 function groupExercises(sets: WorkoutSet[]): ExerciseGroup[] {
   const map = new Map<string, ExerciseGroup>()
-  for (const s of sets) {
+  const sorted = [...sets].sort((a, b) => a.setNumber - b.setNumber)
+  for (const s of sorted) {
     if (!map.has(s.exerciseName)) {
       map.set(s.exerciseName, { name: s.exerciseName, rows: [] })
     }
     const group = map.get(s.exerciseName)!
-    for (let i = 0; i < s.sets; i++) {
-      group.rows.push({ setNum: group.rows.length + 1, reps: s.reps, weight: s.weight })
-    }
+    group.rows.push({ setNum: s.setNumber, reps: s.reps, weight: s.weight })
   }
   return [...map.values()]
 }

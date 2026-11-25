@@ -12,7 +12,7 @@ import { useTheme, ThemeColors } from '@/context/theme'
 type WorkoutSet = {
   id: string
   exerciseName: string
-  sets: number
+  setNumber: number
   reps: number
   weight: number
 }
@@ -52,8 +52,7 @@ function groupByDate(workouts: Workout[]): DayGroup[] {
   const sorted = [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
   return sorted.map(([date, ws]) => {
     const names = [...new Set(ws.flatMap(w => w.sets?.map(s => s.exerciseName) ?? []))]
-    const totalSets = ws.reduce((acc, w) =>
-      acc + (w.sets?.reduce((a, s) => a + (s.sets ?? 1), 0) ?? 0), 0)
+    const totalSets = ws.reduce((acc, w) => acc + (w.sets?.length ?? 0), 0)
     const { dayNum, dayName, monthName } = parseDateParts(date)
     return { date, dayNum, dayName, monthName, exerciseNames: names, exerciseCount: names.length, totalSets }
   })

@@ -99,9 +99,14 @@ function LogSetSheet({
         weight: parseFloat(weight) || 0,
         notes: notes.trim(),
       })
+      setLogging(false)
       onClose()
     } catch (e: any) {
-      setError(e?.response?.data?.error ?? 'Failed to log set')
+      if (e?.code === 'ECONNABORTED') {
+        setError('Request timed out — check connection')
+      } else {
+        setError(e?.response?.data?.error ?? e?.message ?? 'Failed to log set')
+      }
       setLogging(false)
     }
   }
@@ -240,13 +245,16 @@ export default function WorkoutScreen() {
 
   const exerciseGroups = useMemo(() => {
     if (!session) return []
-    const map = new Map<string, WorkoutSet[]>()
+    const keyMap = new Map<string, string>()   // lowercase key → first-seen display name
+    const map = new Map<string, WorkoutSet[]>() // lowercase key → sets
     for (const s of session.sets) {
-      const existing = map.get(s.exerciseName) ?? []
-      map.set(s.exerciseName, [...existing, s])
+      const key = s.exerciseName.trim().toLowerCase()
+      if (!keyMap.has(key)) keyMap.set(key, s.exerciseName.trim())
+      const existing = map.get(key) ?? []
+      map.set(key, [...existing, s])
     }
-    return Array.from(map.entries()).map(([name, sets]) => ({
-      name,
+    return Array.from(map.entries()).map(([key, sets]) => ({
+      name: keyMap.get(key)!,
       sets: sets.sort((a, b) => a.setNumber - b.setNumber),
     }))
   }, [session])
@@ -339,7 +347,9 @@ export default function WorkoutScreen() {
     const existingForExercise = currentSession.sets.filter(
       s => s.exerciseName.trim().toLowerCase() === data.exerciseName.trim().toLowerCase()
     )
-    const setNumber = existingForExercise.length + 1
+    const setNumber = existingForExercise.length === 0
+      ? 1
+      : Math.max(...existingForExercise.map(s => s.setNumber)) + 1
 
     const res = await api.post(`/api/workouts/${currentSession.id}/sets`, {
       exerciseName: data.exerciseName,

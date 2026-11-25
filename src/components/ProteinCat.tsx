@@ -2,7 +2,7 @@ import { Image, View } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
 import { useEffect } from 'react'
 
-const GIF = 'https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy_s.gif'
+const GIF = 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy_s.gif'
 const OUTLINE_COLOR = '#E4C26A'
 const O = 2
 

@@ -2,7 +2,7 @@ import { Image, View } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
 import { useEffect } from 'react'
 
-const GIF = 'https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy_s.gif'
+const GIF = 'https://media.giphy.com/media/ckfVk8zo1Iykli3Qfz/giphy.gif'
 
 type Props = { size?: number; fillProgress?: number }
 

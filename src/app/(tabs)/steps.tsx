@@ -33,9 +33,9 @@ export default function StepsScreen() {
   const subscriptionRef = useRef<any>(null)
   const lastSyncRef = useRef(0)
 
-  // Request permission, read today's total, then start live subscription
+  // Request permission, read today's total, then start live subscription (iOS only)
   useEffect(() => {
-    if (Platform.OS === 'web') return
+    if (Platform.OS !== 'ios') return
     let active = true
 
     async function readAndSync(force = false) {
@@ -94,8 +94,8 @@ export default function StepsScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    // Re-read pedometer on pull-to-refresh
-    if (Platform.OS !== 'web') {
+    // Re-read pedometer on pull-to-refresh (iOS only — getStepCountAsync not supported on Android)
+    if (Platform.OS === 'ios') {
       const available = await Pedometer.isAvailableAsync()
       if (available) {
         const start = new Date()

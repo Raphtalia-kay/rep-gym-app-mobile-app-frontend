@@ -36,6 +36,7 @@ export default function NewPasswordScreen() {
 
   async function handleReset() {
     setError('')
+    if (!otp || !/^\d{6}$/.test(otp)) { setError('Invalid or missing reset code'); return }
     if (password.length < 8) { setError('Password must be at least 8 characters'); return }
     if (password !== confirmPassword) { setError('Passwords do not match'); return }
     setLoading(true)

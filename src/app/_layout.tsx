@@ -33,18 +33,16 @@ function AuthGuard() {
     if (!user) return
     try {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
-      const [stepsRes, proteinRes, workoutsRes, profileRes] = await Promise.all([
-        api.get(`/api/steps/${today}`),
-        api.get(`/api/protein/${today}`),
-        api.get(`/api/workouts?date=${today}`),
+      const [summaryRes, profileRes] = await Promise.all([
+        api.get(`/api/summary/${today}`),
         api.get('/api/profile'),
       ])
       await scheduleDailyNotifications({
-        proteinTotal: proteinRes.data.total ?? 0,
+        proteinTotal: summaryRes.data.proteinTotal ?? 0,
         proteinGoal: profileRes.data.targets?.proteinGoal ?? 120,
-        steps: stepsRes.data.count ?? 0,
+        steps: summaryRes.data.steps?.count ?? 0,
         stepsGoal: profileRes.data.targets?.stepsGoal ?? 10000,
-        workoutLogged: (workoutsRes.data?.length ?? 0) > 0,
+        workoutLogged: (summaryRes.data.workouts?.length ?? 0) > 0,
       })
     } catch {}
   }

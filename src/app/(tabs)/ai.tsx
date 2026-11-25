@@ -1,12 +1,13 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Sparkles, Send } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
+import TabHeader from '@/components/TabHeader'
 
 type Message = {
   id: string
@@ -24,7 +25,7 @@ type ParsedExercise = {
 }
 
 function getToday() {
-  return new Date().toISOString().split('T')[0]
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
 function parseMsgId() {
@@ -223,13 +224,10 @@ export default function AIScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <BotAvatar colors={colors} />
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>REP AI</Text>
-          <Text style={styles.headerSub}>Workout parser & fitness assistant</Text>
-        </View>
-      </View>
+      <TabHeader
+        title="REP AI"
+        subtitle="Workout parser & fitness assistant"
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1, marginBottom: tabBarHeight }}
@@ -252,6 +250,16 @@ export default function AIScreen() {
                   onSave={() => m.parsed && saveWorkout(m.id, m.parsed)}
                   colors={colors}
                 />
+          )}
+          {messages.length === 1 && (
+            <View style={styles.emptyState}>
+              <Image
+                source={{ uri: 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif' }}
+                style={styles.emptyCat}
+                resizeMode="contain"
+              />
+              <Text style={styles.emptyText}>Ask me anything...</Text>
+            </View>
           )}
           {sending && (
             <View style={{ alignItems: 'flex-start', marginBottom: 14 }}>
@@ -327,6 +335,9 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center', justifyContent: 'center',
     },
     sendBtnDisabled: { opacity: 0.4 },
+    emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
+    emptyCat: { width: 120, height: 120 },
+    emptyText: { fontSize: 12, color: c.textMuted, marginTop: 10 },
   })
 }
 

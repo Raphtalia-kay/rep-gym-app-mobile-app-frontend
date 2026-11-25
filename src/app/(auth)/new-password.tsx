@@ -11,9 +11,9 @@ import { useTheme, ThemeColors } from '@/context/theme'
 function RepLogo() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, justifyContent: 'center' }}>
-      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#65A30D', height: 24 }} />
-      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#84CC16', height: 32 }} />
-      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#A3E635', height: 20 }} />
+      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#7A4D1D', height: 24 }} />
+      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#C8893E', height: 32 }} />
+      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#E4C26A', height: 20 }} />
     </View>
   )
 }
@@ -36,6 +36,7 @@ export default function NewPasswordScreen() {
 
   async function handleReset() {
     setError('')
+    if (!otp || !/^\d{6}$/.test(otp)) { setError('Invalid or missing reset code'); return }
     if (password.length < 8) { setError('Password must be at least 8 characters'); return }
     if (password !== confirmPassword) { setError('Passwords do not match'); return }
     setLoading(true)

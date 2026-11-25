@@ -13,7 +13,7 @@ import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 const POSE_CYCLE: GymCatPose[] = ['default', 'workout', 'protein', 'steps']
 
 // ── Sparkle star shape ────────────────────────────────────────────────────────
-function Sparkle({ size = 16, color = '#A3E635' }: { size?: number; color?: string }) {
+function Sparkle({ size = 16, color = '#C8893E' }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16">
       <Path
@@ -25,7 +25,7 @@ function Sparkle({ size = 16, color = '#A3E635' }: { size?: number; color?: stri
 }
 
 // ── Mini dumbbell ─────────────────────────────────────────────────────────────
-function MiniDumbbell({ color = '#A3E635' }: { color?: string }) {
+function MiniDumbbell({ color = '#C8893E' }: { color?: string }) {
   return (
     <Svg width={22} height={10} viewBox="0 0 22 10">
       <Circle cx="5" cy="5" r="5" fill={color} />
@@ -78,7 +78,7 @@ function Dots({ active }: { active: number }) {
           style={[
             { height: 8, borderRadius: 4 },
             i === active
-              ? { width: 24, backgroundColor: '#A3E635' }
+              ? { width: 24, backgroundColor: '#C8893E' }
               : { width: 8, backgroundColor: '#3A3A3E' },
           ]}
         />
@@ -148,12 +148,12 @@ export default function SplashScreen() {
         {/* Left column */}
         <FloatParticle x={18} y={22} delay={0} amplitude={9} duration={2400}>
           <Svg width={14} height={14} viewBox="0 0 14 14">
-            <Circle cx="7" cy="7" r="7" fill="#A3E635" />
+            <Circle cx="7" cy="7" r="7" fill="#C8893E" />
           </Svg>
         </FloatParticle>
         <FloatParticle x={28} y={110} delay={700} amplitude={7} duration={2800}>
           <Svg width={9} height={9} viewBox="0 0 9 9">
-            <Circle cx="4.5" cy="4.5" r="4.5" fill="#A3E635" opacity="0.6" />
+            <Circle cx="4.5" cy="4.5" r="4.5" fill="#C8893E" opacity="0.6" />
           </Svg>
         </FloatParticle>
         <FloatParticle x={40} y={195} delay={300} amplitude={11} duration={2600}>
@@ -177,12 +177,12 @@ export default function SplashScreen() {
           </Svg>
         </FloatParticle>
         <FloatParticle x={260} y={185} delay={450} amplitude={9} duration={2700}>
-          <MiniDumbbell color={isDark ? '#A3E635' : '#65A30D'} />
+          <MiniDumbbell color={isDark ? '#C8893E' : '#7A4D1D'} />
         </FloatParticle>
 
         {/* Bottom center */}
         <FloatParticle x={130} y={230} delay={650} amplitude={7} duration={2300}>
-          <Sparkle size={12} color="#A3E635" />
+          <Sparkle size={12} color="#C8893E" />
         </FloatParticle>
 
         {/* Cat centered */}

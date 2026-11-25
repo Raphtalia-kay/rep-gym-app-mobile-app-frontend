@@ -3,13 +3,14 @@ import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets } from 'lucide-react-native'
+import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets, Home } from 'lucide-react-native'
 
-import { useRouter } from 'expo-router'
+import { useRouter, useFocusEffect } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
+import TabHeader from '@/components/TabHeader'
 
 function getGreeting() {
   const h = new Date().getHours()
@@ -19,11 +20,11 @@ function getGreeting() {
 }
 
 function getToday() {
-  return new Date().toISOString().split('T')[0]
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
 function formatDate() {
-  return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
+  return new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Bangkok', weekday: 'long', month: 'short', day: 'numeric' })
 }
 
 function ProgressBar({ progress, color, trackColor }: { progress: number; color: string; trackColor: string }) {
@@ -63,7 +64,7 @@ export default function HomeScreen() {
     } catch {}
   }, [today])
 
-  useEffect(() => { load() }, [load])
+  useFocusEffect(useCallback(() => { load() }, [load]))
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -113,21 +114,20 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <TabHeader
+        title={greeting}
+        subtitle={dateLabel}
+        right={
+          <Animated.View style={catAnimStyle}>
+            <GymCat size={72} pose={catPose} isDark={isDark} />
+          </Animated.View>
+        }
+      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.date}>{dateLabel}</Text>
-            <Text style={styles.greeting}>{greeting}</Text>
-          </View>
-          <Animated.View style={catAnimStyle}>
-            <GymCat size={80} pose={catPose} isDark={isDark} />
-          </Animated.View>
-        </View>
 
         {/* ── ACTIVITY ── */}
         <Text style={styles.sectionLabel}>ACTIVITY</Text>
@@ -139,9 +139,7 @@ export default function HomeScreen() {
             activeOpacity={0.7}
           >
             <View style={styles.rowLeft}>
-              <View style={[styles.iconBox, { backgroundColor: colors.accentBg }]}>
-                <Dumbbell size={16} color={colors.accent} />
-              </View>
+              <Dumbbell size={20} color={colors.accent} />
               <View>
                 <Text style={styles.rowTitle}>Workout</Text>
                 <Text style={styles.rowSub}>
@@ -165,17 +163,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.elevated }]}>
-                  <Footprints size={16} color={colors.neutral} />
-                </View>
+                <Footprints size={20} color="#5B8DC8" />
                 <View>
                   <Text style={styles.rowTitle}>Steps</Text>
                   <Text style={styles.rowSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: colors.neutral }]}>{Math.round(stepsProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: '#5B8DC8' }]}>{Math.round(stepsProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={stepsProgress} color={colors.neutral} trackColor={colors.border} />
+            <ProgressBar progress={stepsProgress} color="#5B8DC8" trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
@@ -190,9 +186,7 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: colors.warningBg }]}>
-                  <Beef size={16} color={colors.warning} />
-                </View>
+                <Beef size={20} color={colors.warning} />
                 <View>
                   <Text style={styles.rowTitle}>Protein</Text>
                   <Text style={styles.rowSub}>{protein.total}g of {targets.proteinGoal}g</Text>
@@ -213,17 +207,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: '#431407' }]}>
-                  <Flame size={16} color="#F97316" />
-                </View>
+                <Flame size={20} color="#C8893E" />
                 <View>
                   <Text style={styles.rowTitle}>Calories</Text>
                   <Text style={styles.rowSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#F97316' }]}>{Math.round(caloriesProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: '#C8893E' }]}>{Math.round(caloriesProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={caloriesProgress} color="#F97316" trackColor={colors.border} />
+            <ProgressBar progress={caloriesProgress} color="#C8893E" trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -236,17 +228,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <View style={[styles.iconBox, { backgroundColor: '#172554' }]}>
-                  <Droplets size={16} color="#60A5FA" />
-                </View>
+                <Droplets size={20} color="#5B8DC8" />
                 <View>
                   <Text style={styles.rowTitle}>Water</Text>
                   <Text style={styles.rowSub}>{water.total} of {targets.waterGoal} ml</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#60A5FA' }]}>{Math.round(waterProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: '#5B8DC8' }]}>{Math.round(waterProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={waterProgress} color="#60A5FA" trackColor={colors.border} />
+            <ProgressBar progress={waterProgress} color="#5B8DC8" trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
@@ -281,10 +271,6 @@ function makeStyles(c: ThemeColors) {
     rowWithBar: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
     rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    iconBox: {
-      width: 36, height: 36, borderRadius: 10,
-      alignItems: 'center', justifyContent: 'center',
-    },
     rowTitle: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
     rowSub: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
     pct: { fontSize: 13, fontWeight: '700' },

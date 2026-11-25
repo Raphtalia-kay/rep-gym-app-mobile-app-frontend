@@ -38,7 +38,7 @@ function ExercisePreviewSheet({
   return (
     <Modal visible={!!template} transparent animationType="none" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+        <View style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' }} />
       </TouchableWithoutFeedback>
       <Animated.View style={[{
         position: 'absolute', bottom: 0, left: 0, right: 0,

@@ -24,9 +24,9 @@ function RepLogo({ colors }: { colors: ThemeColors }) {
   return (
     <View style={{ alignItems: 'center', gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
-        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#65A30D', height: 30 }} />
-        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#84CC16', height: 22 }} />
-        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#A3E635', height: 36 }} />
+        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#7A4D1D', height: 30 }} />
+        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#C8893E', height: 22 }} />
+        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#E4C26A', height: 36 }} />
       </View>
       <Text style={{ fontSize: 44, fontWeight: '800', color: colors.textPrimary, letterSpacing: 3 }}>REP</Text>
     </View>
@@ -74,19 +74,19 @@ export default function GetStartedScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.spacer} />
 
+      {/* Merged hero: cat sits directly on top of logo */}
       <Animated.View style={[{ alignItems: 'center' }, catStyle]}>
-        <GymCat size={160} pose="default" isDark={isDark} />
-      </Animated.View>
-
-      <View style={{ height: 32 }} />
-
-      <Animated.View style={[{ alignItems: 'center', gap: 10 }, contentStyle]}>
-        <RepLogo colors={colors} />
-        <View style={{ height: 4 }} />
-        <Text style={styles.tagline}>Three things. Every day.</Text>
-        <Text style={styles.body}>
-          Track your workouts, protein, and steps — all in one place.
-        </Text>
+        <GymCat size={170} pose="default" isDark={isDark} />
+        <Animated.View style={[{ alignItems: 'center' }, contentStyle]}>
+          <RepLogo colors={colors} />
+        </Animated.View>
+        <View style={{ height: 20 }} />
+        <Animated.View style={[{ alignItems: 'center', gap: 8 }, contentStyle]}>
+          <Text style={styles.tagline}>Three things. Every day.</Text>
+          <Text style={styles.body}>
+            Track your workouts, protein, and steps — all in one place.
+          </Text>
+        </Animated.View>
       </Animated.View>
 
       <View style={styles.spacer} />
@@ -122,10 +122,10 @@ function makeStyles(c: ThemeColors) {
     tagline: { fontSize: 16, fontWeight: '600', color: c.textSecondary },
     body: { fontSize: 14, color: c.textMuted, textAlign: 'center', lineHeight: 20, maxWidth: 280 },
     btn: {
-      width: '100%', backgroundColor: c.textPrimary,
+      width: '100%', backgroundColor: c.accent,
       borderRadius: 14, paddingVertical: 16, alignItems: 'center',
     },
-    btnTxt: { fontSize: 16, fontWeight: '600', color: c.bg },
+    btnTxt: { fontSize: 16, fontWeight: '700', color: c.accentText },
     btnSecondary: {
       width: '100%', borderRadius: 14, paddingVertical: 15, alignItems: 'center',
       borderWidth: 1, borderColor: c.border,

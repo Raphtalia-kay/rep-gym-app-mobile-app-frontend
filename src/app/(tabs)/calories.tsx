@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Alert, ActivityIndicator, RefreshControl, Modal,
+  ActivityIndicator, RefreshControl, Modal, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, ChevronLeft, Settings2 } from 'lucide-react-native'
@@ -12,12 +12,12 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 
-const CAL_COLOR = '#F97316'
+const CAL_COLOR = '#C8893E'
 
 type MealEntry = { id: string; mealName: string; calories: number; protein: number; mealType: string | null }
 type MealsData = { date: string; entries: MealEntry[]; caloriesTotal: number }
 
-function getToday() { return new Date().toISOString().split('T')[0] }
+function getToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) }
 
 function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   visible: boolean
@@ -106,16 +106,12 @@ export default function CaloriesScreen() {
   }, [load])
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
-    try {
-      const res = await api.post('/api/meals', { date: today, mealName, calories, protein, mealType })
-      setData(d => ({
-        ...d,
-        entries: [res.data, ...d.entries],
-        caloriesTotal: d.caloriesTotal + calories,
-      }))
-    } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add meal')
-    }
+    const res = await api.post('/api/meals', { date: today, mealName, calories, protein, mealType })
+    setData(d => ({
+      ...d,
+      entries: [res.data, ...d.entries],
+      caloriesTotal: d.caloriesTotal + calories,
+    }))
   }
 
   function handleDelete(id: string, calories: number) {
@@ -279,7 +275,7 @@ export default function CaloriesScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
+    scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },

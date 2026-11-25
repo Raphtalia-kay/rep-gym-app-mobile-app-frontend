@@ -4,7 +4,7 @@ import {
   ActivityIndicator, Alert, RefreshControl, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, Dumbbell, Trash2 } from 'lucide-react-native'
+import { ChevronLeft, Dumbbell, Trophy, Trash2 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
@@ -30,11 +30,60 @@ async function saveHidden(list: string[]): Promise<void> {
   } catch {}
 }
 
+type ExercisePR = {
+  name: string
+  prWeight: number
+  prReps: number
+  prDate: string
+  sessions: number
+}
+
+function computePRs(workouts: any[], hidden: string[]): ExercisePR[] {
+  const map = new Map<string, { weight: number; reps: number; date: string; sessions: Set<string> }>()
+
+  for (const w of workouts ?? []) {
+    for (const s of w.sets ?? []) {
+      const name: string = s.exerciseName
+      if (!name || hidden.includes(name)) continue
+      const weight = parseFloat(s.weight) || 0
+      const reps = parseInt(s.reps) || 0
+
+      if (!map.has(name)) {
+        map.set(name, { weight, reps, date: w.date ?? '', sessions: new Set([w.date]) })
+      } else {
+        const cur = map.get(name)!
+        cur.sessions.add(w.date)
+        if (weight > cur.weight || (weight === cur.weight && reps > cur.reps)) {
+          cur.weight = weight
+          cur.reps = reps
+          cur.date = w.date ?? ''
+        }
+      }
+    }
+  }
+
+  return [...map.entries()]
+    .map(([name, v]) => ({
+      name,
+      prWeight: v.weight,
+      prReps: v.reps,
+      prDate: v.date,
+      sessions: v.sessions.size,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+function formatDate(dateStr: string) {
+  if (!dateStr) return ''
+  const d = new Date(dateStr + 'T00:00:00')
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
 export default function MyExercisesScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
-  const [exercises, setExercises] = useState<string[]>([])
+  const [prs, setPRs] = useState<ExercisePR[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -44,13 +93,7 @@ export default function MyExercisesScreen() {
         api.get('/api/workouts'),
         getHidden(),
       ])
-      const names = new Set<string>()
-      for (const w of res.data ?? []) {
-        for (const s of w.sets ?? []) {
-          if (s.exerciseName) names.add(s.exerciseName)
-        }
-      }
-      setExercises([...names].filter(n => !hidden.includes(n)))
+      setPRs(computePRs(res.data ?? [], hidden))
     } catch {}
   }, [])
 
@@ -66,11 +109,11 @@ export default function MyExercisesScreen() {
   }, [load])
 
   function removeExercise(name: string) {
-    Alert.alert('Remove exercise', `Remove "${name}" from your list?`, [
+    Alert.alert('Remove exercise', `Remove "${name}" from your records?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove', style: 'destructive', onPress: async () => {
-          setExercises(prev => prev.filter(e => e !== name))
+          setPRs(prev => prev.filter(e => e.name !== name))
           const hidden = await getHidden()
           if (!hidden.includes(name)) await saveHidden([...hidden, name])
         },
@@ -81,13 +124,13 @@ export default function MyExercisesScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}
-          hitSlop={8}
-        >
+        <TouchableOpacity onPress={() => router.replace('/(tabs)/profile')} hitSlop={8}>
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>My Exercises</Text>
+        <View style={styles.headerCenter}>
+          <Text style={styles.title}>My Exercises</Text>
+          <Text style={styles.headerSub}>Personal records</Text>
+        </View>
         <View style={{ width: 22 }} />
       </View>
 
@@ -99,27 +142,47 @@ export default function MyExercisesScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         >
-          <Text style={styles.subtitle}>{exercises.length} exercise{exercises.length !== 1 ? 's' : ''} logged</Text>
+          <Text style={styles.countLabel}>
+            {prs.length} exercise{prs.length !== 1 ? 's' : ''} tracked
+          </Text>
 
-          {exercises.length === 0 ? (
+          {prs.length === 0 ? (
             <View style={styles.empty}>
               <Dumbbell size={40} color={colors.border} />
               <Text style={styles.emptyTxt}>No exercises yet</Text>
-              <Text style={styles.emptyHint}>Add workouts to build your exercise list</Text>
+              <Text style={styles.emptyHint}>Log workouts to build your record book</Text>
             </View>
           ) : (
-            <View style={styles.card}>
-              {exercises.map((ex, idx) => (
-                <View key={ex}>
-                  {idx > 0 && <View style={styles.divider} />}
-                  <View style={styles.row}>
-                    <View style={styles.rowIcon}>
+            <View style={styles.list}>
+              {prs.map(pr => (
+                <View key={pr.name} style={styles.card}>
+                  {/* Top row */}
+                  <View style={styles.cardTop}>
+                    <View style={styles.iconBox}>
                       <Dumbbell size={14} color={colors.accent} />
                     </View>
-                    <Text style={styles.exName}>{ex}</Text>
-                    <TouchableOpacity onPress={() => removeExercise(ex)} hitSlop={8}>
-                      <Trash2 size={16} color={colors.textMuted} />
+                    <Text style={styles.exName}>{pr.name}</Text>
+                    <TouchableOpacity onPress={() => removeExercise(pr.name)} hitSlop={8}>
+                      <Trash2 size={15} color={colors.textMuted} />
                     </TouchableOpacity>
+                  </View>
+
+                  {/* PR row */}
+                  <View style={styles.prRow}>
+                    <View style={styles.prBadge}>
+                      <Trophy size={10} color="#C8893E" />
+                      <Text style={styles.prBadgeTxt}>PR</Text>
+                    </View>
+                    <Text style={styles.prValue}>
+                      {pr.prWeight > 0 ? `${pr.prWeight} kg` : 'Bodyweight'} × {pr.prReps} reps
+                    </Text>
+                  </View>
+
+                  {/* Meta row */}
+                  <View style={styles.metaRow}>
+                    <Text style={styles.metaTxt}>{formatDate(pr.prDate)}</Text>
+                    <Text style={styles.metaDot}>·</Text>
+                    <Text style={styles.metaTxt}>{pr.sessions} session{pr.sessions !== 1 ? 's' : ''}</Text>
                   </View>
                 </View>
               ))}
@@ -136,24 +199,39 @@ function makeStyles(c: ThemeColors) {
     container: { flex: 1, backgroundColor: c.bg },
     header: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
+      paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14,
     },
-    title: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
+    headerCenter: { alignItems: 'center', gap: 1 },
+    title: { fontSize: 17, fontWeight: '700', color: c.textPrimary },
+    headerSub: { fontSize: 11, color: c.textMuted },
     scroll: { paddingHorizontal: 20, paddingBottom: 120, gap: 12 },
-    subtitle: { fontSize: 12, color: c.textMuted, fontWeight: '500' },
+    countLabel: { fontSize: 12, color: c.textMuted, fontWeight: '500' },
     empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
     emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
     emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
+    list: { gap: 10 },
     card: {
-      backgroundColor: c.surface, borderRadius: 14,
-      borderWidth: 1, borderColor: c.border, overflow: 'hidden',
+      backgroundColor: c.surface, borderRadius: 16,
+      borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14, paddingVertical: 12, gap: 8,
     },
-    divider: { height: 1, backgroundColor: c.border },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
-    rowIcon: {
-      width: 30, height: 30, borderRadius: 8,
-      backgroundColor: c.accent + '22', alignItems: 'center', justifyContent: 'center',
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    iconBox: {
+      width: 28, height: 28, borderRadius: 8,
+      backgroundColor: c.accent + '18',
+      alignItems: 'center', justifyContent: 'center',
     },
-    exName: { flex: 1, fontSize: 14, fontWeight: '500', color: c.textPrimary },
+    exName: { flex: 1, fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    prRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    prBadge: {
+      flexDirection: 'row', alignItems: 'center', gap: 3,
+      backgroundColor: '#2A1A06', borderRadius: 6,
+      paddingHorizontal: 7, paddingVertical: 3,
+    },
+    prBadgeTxt: { fontSize: 10, fontWeight: '700', color: '#C8893E' },
+    prValue: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
+    metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    metaTxt: { fontSize: 11, color: c.textMuted },
+    metaDot: { fontSize: 11, color: c.borderMuted },
   })
 }

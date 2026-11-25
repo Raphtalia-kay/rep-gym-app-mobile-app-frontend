@@ -23,23 +23,23 @@ export type ThemeColors = {
 }
 
 export const darkColors: ThemeColors = {
-  bg: '#0C0C0E',
-  surface: '#161618',
-  elevated: '#1E1E21',
-  border: '#2A2A2E',
-  borderMuted: '#3A3A3E',
+  bg: '#0E1120',       // Cat deep navy
+  surface: '#12151E',  // Cat card dark
+  elevated: '#1A1D2A',
+  border: '#1E2130',
+  borderMuted: '#2A2D40',
   textPrimary: '#FAFAF9',
   textSecondary: '#94949C',
   textMuted: '#5C5C66',
-  accent: '#A3E635',
-  accentBg: '#1A2E0A',
-  accentText: '#000000',
-  warning: '#FBBF24',
-  warningBg: '#2E2200',
+  accent: '#C8893E',   // Cat Amber (body fur)
+  accentBg: '#1C0E00',
+  accentText: '#FFFFFF',
+  warning: '#E4C26A',  // Cat Cream (belly)
+  warningBg: '#1E1500',
   error: '#EF4444',
   neutral: '#A1A1AA',
-  btnPrimary: '#E4E4E7',
-  btnPrimaryText: '#18181B',
+  btnPrimary: '#C8893E', // Cat Amber
+  btnPrimaryText: '#FFFFFF',
 }
 
 export const lightColors: ThemeColors = {
@@ -51,15 +51,15 @@ export const lightColors: ThemeColors = {
   textPrimary: '#09090B',
   textSecondary: '#52525B',
   textMuted: '#71717A',
-  accent: '#65A30D',
-  accentBg: '#ECFCCB',
+  accent: '#C8893E',   // Cat Amber (body fur)
+  accentBg: '#FDF4E8', // Cat Cream tint
   accentText: '#FFFFFF',
-  warning: '#D97706',
-  warningBg: '#FFFBEB',
+  warning: '#B8832A',
+  warningBg: '#FDF4E8',
   error: '#DC2626',
   neutral: '#71717A',
-  btnPrimary: '#09090B',
-  btnPrimaryText: '#FAFAFA',
+  btnPrimary: '#C8893E', // Cat Amber
+  btnPrimaryText: '#FFFFFF',
 }
 
 type ThemeContextType = {

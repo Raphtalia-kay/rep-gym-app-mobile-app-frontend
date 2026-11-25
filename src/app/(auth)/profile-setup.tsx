@@ -36,9 +36,9 @@ function RepLogoSmall({ colors }: { colors: ThemeColors }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: '#1C1C1E', alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 1.5 }}>
-          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#65A30D', height: 14 }} />
-          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#84CC16', height: 10 }} />
-          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#A3E635', height: 16 }} />
+          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#7A4D1D', height: 14 }} />
+          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#C8893E', height: 10 }} />
+          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#E4C26A', height: 16 }} />
         </View>
       </View>
       <Text style={{ fontSize: 20, fontWeight: '800', color: colors.textPrimary }}>REP</Text>
@@ -214,7 +214,7 @@ export default function ProfileSetupScreen() {
               <Text style={styles.previewTitle}>Your calculated targets</Text>
               <View style={styles.previewRow}>
                 <View style={styles.previewItem}>
-                  <Text style={[styles.previewValue, { color: '#F97316' }]}>{preview.caloriesGoal.toLocaleString()}</Text>
+                  <Text style={[styles.previewValue, { color: '#C8893E' }]}>{preview.caloriesGoal.toLocaleString()}</Text>
                   <Text style={styles.previewLabel}>kcal / day</Text>
                 </View>
                 <View style={styles.previewDivider} />

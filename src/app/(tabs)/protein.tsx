@@ -1,15 +1,15 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Alert, ActivityIndicator, RefreshControl, Modal,
+  ActivityIndicator, RefreshControl, Modal, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Plus, Trash2, Check, ChevronLeft, Settings2 } from 'lucide-react-native'
+import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import ProteinCat from '@/components/ProteinCat'
-import AddMealSheet, { MealType } from '@/components/AddMealSheet'
+import AddMealSheet, { MealType, MEAL_TYPES } from '@/components/AddMealSheet'
 
 type MealEntry = {
   id: string
@@ -26,7 +26,7 @@ type MealsData = {
 }
 
 function getToday() {
-  return new Date().toISOString().split('T')[0]
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
 function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
@@ -84,7 +84,9 @@ export default function ProteinScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
-  const [data, setData] = useState<MealsData>({ date: today, entries: [], proteinTotal: 0 })
+  const [date, setDate] = useState(today)
+  const isToday = date === today
+  const [data, setData] = useState<MealsData>({ date, entries: [], proteinTotal: 0 })
   const [goal, setGoal] = useState(120)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -92,16 +94,29 @@ export default function ProteinScreen() {
   const [sheetVisible, setSheetVisible] = useState(false)
   const [sheetInitial, setSheetInitial] = useState<{ mealName?: string; protein?: string } | undefined>()
 
+  function shiftDate(d: string, days: number) {
+    const dt = new Date(d)
+    dt.setDate(dt.getDate() + days)
+    return dt.toISOString().split('T')[0]
+  }
+
+  function formatDateLabel(d: string) {
+    if (d === today) return 'Today'
+    if (d === shiftDate(today, -1)) return 'Yesterday'
+    const [y, m, day] = d.split('-').map(Number)
+    return new Date(y, m - 1, day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  }
+
   const load = useCallback(async () => {
     try {
       const [mealsRes, profileRes] = await Promise.all([
-        api.get(`/api/meals/${today}`),
+        api.get(`/api/meals/${date}`),
         api.get('/api/profile'),
       ])
       setData(mealsRes.data)
       if (profileRes.data.targets?.proteinGoal) setGoal(profileRes.data.targets.proteinGoal)
     } catch {}
-  }, [today])
+  }, [date])
 
   useEffect(() => {
     setLoading(true)
@@ -122,16 +137,12 @@ export default function ProteinScreen() {
   }, [load])
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
-    try {
-      const res = await api.post('/api/meals', { date: today, mealName, protein, calories, mealType })
-      setData(d => ({
-        ...d,
-        entries: [res.data, ...d.entries],
-        proteinTotal: d.proteinTotal + protein,
-      }))
-    } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add meal')
-    }
+    const res = await api.post('/api/meals', { date, mealName, protein, calories, mealType })
+    setData(d => ({
+      ...d,
+      entries: [res.data, ...d.entries],
+      proteinTotal: d.proteinTotal + protein,
+    }))
   }
 
   function handleDelete(id: string, protein: number) {
@@ -157,6 +168,16 @@ export default function ProteinScreen() {
   const progress = Math.min(1, data.proteinTotal / goal)
   const pct = Math.round(progress * 100)
 
+  const groupedEntries = useMemo(() => {
+    const map: Record<string, MealEntry[]> = {}
+    for (const entry of data.entries) {
+      const key = entry.mealType ?? 'other'
+      if (!map[key]) map[key] = []
+      map[key].push(entry)
+    }
+    return map
+  }, [data.entries])
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView
@@ -173,6 +194,21 @@ export default function ProteinScreen() {
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Protein</Text>
+          <View style={{ flex: 1 }} />
+          {/* Date navigator */}
+          <View style={styles.dateNav}>
+            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
+              <ChevronLeft size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            <TouchableOpacity
+              onPress={() => setDate(d => shiftDate(d, 1))}
+              hitSlop={8}
+              disabled={isToday}
+            >
+              <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Cat hero */}
@@ -204,42 +240,98 @@ export default function ProteinScreen() {
           )}
         </View>
 
-        <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
-          <Plus size={16} color={colors.btnPrimaryText} />
-          <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Add meal</Text>
-        </TouchableOpacity>
+        {isToday ? (
+          <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
+            <Plus size={16} color={colors.btnPrimaryText} />
+            <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Add meal</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.readOnlyBadge}>
+            <Text style={styles.readOnlyTxt}>Viewing past day — read only</Text>
+          </View>
+        )}
 
         {loading ? (
           <ActivityIndicator color={colors.warning} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTxt}>No meals logged today</Text>
-            <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>
+            <Text style={styles.emptyTxt}>No meals logged {isToday ? 'today' : 'this day'}</Text>
+            {isToday && <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>}
           </View>
         ) : (
-          <View style={styles.list}>
-            {data.entries.map((entry, idx) => (
-              <View key={entry.id}>
-                {idx > 0 && <View style={styles.divider} />}
-                <View style={styles.entryRow}>
-                  <View style={styles.entryLeft}>
-                    <View style={styles.entryDot} />
-                    <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
+          <View style={{ gap: 12 }}>
+            {MEAL_TYPES.map(({ key, label }) => {
+              const entries = groupedEntries[key]
+              if (!entries?.length) return null
+              const sectionTotal = entries.reduce((sum, e) => sum + e.protein, 0)
+              return (
+                <View key={key}>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionLabel}>{label}</Text>
+                    <Text style={styles.sectionTotal}>{sectionTotal}g</Text>
                   </View>
-                  <View style={styles.entryRight}>
-                    <Text style={styles.entryGrams}>{entry.protein}g</Text>
-                    <TouchableOpacity
-                      onPress={() => handleDelete(entry.id, entry.protein)}
-                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                      style={{ padding: 4 }}
-                      activeOpacity={0.5}
-                    >
-                      <Trash2 size={16} color={colors.textMuted} />
-                    </TouchableOpacity>
+                  <View style={styles.list}>
+                    {entries.map((entry, idx) => (
+                      <View key={entry.id}>
+                        {idx > 0 && <View style={styles.divider} />}
+                        <View style={styles.entryRow}>
+                          <View style={styles.entryLeft}>
+                            <View style={styles.entryDot} />
+                            <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
+                          </View>
+                          <View style={styles.entryRight}>
+                            <Text style={styles.entryGrams}>{entry.protein}g</Text>
+                            {isToday && (
+                              <TouchableOpacity
+                                onPress={() => handleDelete(entry.id, entry.protein)}
+                                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                                style={{ padding: 4 }}
+                                activeOpacity={0.5}
+                              >
+                                <Trash2 size={16} color={colors.textMuted} />
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        </View>
+                      </View>
+                    ))}
                   </View>
                 </View>
+              )
+            })}
+            {/* fallback: entries with no mealType */}
+            {groupedEntries['other']?.length ? (
+              <View>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionLabel}>Other</Text>
+                  <Text style={styles.sectionTotal}>{groupedEntries['other'].reduce((s, e) => s + e.protein, 0)}g</Text>
+                </View>
+                <View style={styles.list}>
+                  {groupedEntries['other'].map((entry, idx) => (
+                    <View key={entry.id}>
+                      {idx > 0 && <View style={styles.divider} />}
+                      <View style={styles.entryRow}>
+                        <View style={styles.entryLeft}>
+                          <View style={styles.entryDot} />
+                          <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
+                        </View>
+                        <View style={styles.entryRight}>
+                          <Text style={styles.entryGrams}>{entry.protein}g</Text>
+                          <TouchableOpacity
+                            onPress={() => handleDelete(entry.id, entry.protein)}
+                            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                            style={{ padding: 4 }}
+                            activeOpacity={0.5}
+                          >
+                            <Trash2 size={16} color={colors.textMuted} />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
               </View>
-            ))}
+            ) : null}
           </View>
         )}
       </ScrollView>
@@ -265,10 +357,14 @@ export default function ProteinScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 },
+    scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 120, gap: 16 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
+    dateNav: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border, paddingHorizontal: 8, paddingVertical: 5 },
+    dateNavTxt: { fontSize: 12, fontWeight: '600', color: c.textSecondary, minWidth: 72, textAlign: 'center' },
+    readOnlyBadge: { alignItems: 'center', paddingVertical: 8 },
+    readOnlyTxt: { fontSize: 12, color: c.textMuted, fontStyle: 'italic' },
     catHero: { alignItems: 'center', gap: 10, paddingVertical: 4 },
     statsRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, width: '100%', paddingHorizontal: 4 },
     totalGrams: { fontSize: 32, fontWeight: '700', color: c.textPrimary },
@@ -288,6 +384,9 @@ function makeStyles(c: ThemeColors) {
     empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
     emptyTxt: { fontSize: 15, color: c.textMuted, fontWeight: '500' },
     emptyHint: { fontSize: 13, color: c.borderMuted },
+    sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, marginBottom: 6 },
+    sectionLabel: { fontSize: 13, fontWeight: '600', color: c.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 },
+    sectionTotal: { fontSize: 13, fontWeight: '700', color: c.warning },
     list: { backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, overflow: 'hidden' },
     divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
     entryRow: {

@@ -42,10 +42,10 @@ export default function WaterCat({ size = 180, fillProgress = 0 }: Props) {
           resizeMode="contain"
         />
       ))}
-      {/* Dark fill inside cat body — covers blue from center, border ring stays visible */}
+      {/* Ghost body — accent color at low opacity, visible in both light and dark mode */}
       <Image
         source={{ uri: GIF }}
-        style={{ width: size, height: size, position: 'absolute', tintColor: '#111', opacity: 0.85 }}
+        style={{ width: size, height: size, position: 'absolute', tintColor: OUTLINE_COLOR, opacity: 0.18 }}
         resizeMode="contain"
       />
       {/* Water fill — full-color cat revealed from bottom up */}

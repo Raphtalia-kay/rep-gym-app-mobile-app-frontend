@@ -10,7 +10,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 
 function getToday() {
-  return new Date().toISOString().split('T')[0]
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
 function formatCount(n: number) {

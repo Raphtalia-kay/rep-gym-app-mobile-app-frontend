@@ -32,7 +32,7 @@ function AuthGuard() {
   async function fetchAndSchedule() {
     if (!user) return
     try {
-      const today = new Date().toISOString().split('T')[0]
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
       const [stepsRes, proteinRes, workoutsRes, profileRes] = await Promise.all([
         api.get(`/api/steps/${today}`),
         api.get(`/api/protein/${today}`),

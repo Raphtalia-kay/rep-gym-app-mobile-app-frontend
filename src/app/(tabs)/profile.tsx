@@ -38,8 +38,8 @@ function computeStreak(workouts: Workout[]): { current: number; best: number } {
   let current = 0
   let best = 0
   let streak = 1
-  const today = new Date().toISOString().split('T')[0]
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
+  const yesterday = new Date(Date.now() - 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 
   if (dates[0] !== today && dates[0] !== yesterday) {
     current = 0

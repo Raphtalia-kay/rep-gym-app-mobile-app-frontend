@@ -23,7 +23,7 @@ const QUICK_AMOUNTS = [
 type Entry = { id: string; ml: number; note: string | null; createdAt: string }
 type WaterData = { date: string; entries: Entry[]; total: number }
 
-function getToday() { return new Date().toISOString().split('T')[0] }
+function getToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) }
 
 function formatTime(val: string | number) {
   const d = new Date(typeof val === 'number' ? val * 1000 : val)

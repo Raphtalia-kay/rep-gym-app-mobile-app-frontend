@@ -26,16 +26,15 @@ export default function FloatingTabBar({ state, descriptors, navigation }: any) 
     ? Math.max(insets.bottom + 16, 24)
     : Math.max(insets.bottom + 8, 24)
 
-  const currentRoute = state.routes[state.index]
-  if (HIDDEN_SCREENS.includes(currentRoute?.name)) return null
-
-  const visibleRoutes = state.routes.filter((r: any) => VISIBLE_TABS.includes(r.name))
-  const activeIndex = visibleRoutes.findIndex((r: any) => r.key === currentRoute?.key)
-
   const pillX = useRef(new Animated.Value(0)).current
   const pillWidth = useRef(new Animated.Value(0)).current
   const tabLayouts = useRef<{ x: number; width: number }[]>([])
   const measured = useRef(false)
+
+  const currentRoute = state.routes[state.index]
+  const isHidden = HIDDEN_SCREENS.includes(currentRoute?.name)
+  const visibleRoutes = state.routes.filter((r: any) => VISIBLE_TABS.includes(r.name))
+  const activeIndex = visibleRoutes.findIndex((r: any) => r.key === currentRoute?.key)
 
   function movePillTo(index: number, animate: boolean) {
     const layout = tabLayouts.current[index]
@@ -64,8 +63,10 @@ export default function FloatingTabBar({ state, descriptors, navigation }: any) 
   }
 
   useEffect(() => {
-    if (measured.current) movePillTo(activeIndex, true)
-  }, [activeIndex])
+    if (!isHidden && measured.current) movePillTo(activeIndex, true)
+  }, [activeIndex, isHidden])
+
+  if (isHidden) return null
 
   return (
     <View style={[styles.wrapper, { bottom }]} pointerEvents="box-none">

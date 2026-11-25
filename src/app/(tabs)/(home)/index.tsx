@@ -20,11 +20,11 @@ function getGreeting() {
 }
 
 function getToday() {
-  return new Date().toISOString().split('T')[0]
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
 function formatDate() {
-  return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
+  return new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Bangkok', weekday: 'long', month: 'short', day: 'numeric' })
 }
 
 function ProgressBar({ progress, color, trackColor }: { progress: number; color: string; trackColor: string }) {

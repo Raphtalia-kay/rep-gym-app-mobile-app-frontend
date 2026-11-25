@@ -60,7 +60,7 @@ function groupByDate(workouts: Workout[]): DayGroup[] {
 }
 
 function isToday(dateStr: string) {
-  return dateStr === new Date().toISOString().split('T')[0]
+  return dateStr === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
 export default function HistoryScreen() {

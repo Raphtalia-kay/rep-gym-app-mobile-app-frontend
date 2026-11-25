@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Modal,
+  ActivityIndicator, RefreshControl, Modal, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, ChevronLeft, Settings2 } from 'lucide-react-native'
@@ -17,7 +17,7 @@ const CAL_COLOR = '#C8893E'
 type MealEntry = { id: string; mealName: string; calories: number; protein: number; mealType: string | null }
 type MealsData = { date: string; entries: MealEntry[]; caloriesTotal: number }
 
-function getToday() { return new Date().toISOString().split('T')[0] }
+function getToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) }
 
 function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   visible: boolean

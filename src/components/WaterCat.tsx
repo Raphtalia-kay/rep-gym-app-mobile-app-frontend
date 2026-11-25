@@ -3,14 +3,6 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-na
 import { useEffect } from 'react'
 
 const GIF = 'https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy_s.gif'
-const OUTLINE_COLOR = '#5B8DC8'
-const O = 2
-
-const OUTLINE_DIRS: [number, number][] = [
-  [-O, -O], [0, -O], [O, -O],
-  [-O,  0],           [O,  0],
-  [-O,  O], [0,  O], [O,  O],
-]
 
 type Props = { size?: number; fillProgress?: number }
 
@@ -27,25 +19,10 @@ export default function WaterCat({ size = 180, fillProgress = 0 }: Props) {
 
   return (
     <View style={{ width: size, height: size }}>
-      {/* Blue border — 8 tinted copies offset outward */}
-      {OUTLINE_DIRS.map(([dx, dy]) => (
-        <Image
-          key={`${dx}-${dy}`}
-          source={{ uri: GIF }}
-          style={{
-            width: size, height: size,
-            position: 'absolute',
-            left: dx, top: dy,
-            tintColor: OUTLINE_COLOR,
-            opacity: 1,
-          }}
-          resizeMode="contain"
-        />
-      ))}
-      {/* Ghost body — accent color at low opacity, visible in both light and dark mode */}
+      {/* Ghost — original GIF at low opacity; colored parts visible, white bg blends into app bg */}
       <Image
         source={{ uri: GIF }}
-        style={{ width: size, height: size, position: 'absolute', tintColor: OUTLINE_COLOR, opacity: 0.18 }}
+        style={{ width: size, height: size, position: 'absolute', opacity: 0.25 }}
         resizeMode="contain"
       />
       {/* Water fill — full-color cat revealed from bottom up */}

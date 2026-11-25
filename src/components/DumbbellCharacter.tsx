@@ -1,9 +1,4 @@
-import { Image } from 'react-native'
-import Animated, {
-  useAnimatedStyle, useSharedValue,
-  withSequence, withSpring,
-} from 'react-native-reanimated'
-import { useEffect, useRef } from 'react'
+import { Image, View } from 'react-native'
 
 export type GymCatPose = 'default' | 'workout' | 'protein' | 'steps'
 
@@ -21,30 +16,13 @@ type Props = {
 }
 
 export default function GymCat({ size = 120, pose = 'default' }: Props) {
-  const scale = useSharedValue(1)
-  const prevPose = useRef<GymCatPose>(pose)
-
-  useEffect(() => {
-    if (prevPose.current !== pose) {
-      prevPose.current = pose
-      scale.value = withSequence(
-        withSpring(1.2, { damping: 5, stiffness: 300 }),
-        withSpring(1,   { damping: 10, stiffness: 200 }),
-      )
-    }
-  }, [pose])
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }))
-
   return (
-    <Animated.View style={[animStyle, { width: size, height: size }]}>
+    <View style={{ width: size, height: size }}>
       <Image
         source={{ uri: POSE_GIFS[pose] }}
         style={{ width: size, height: size }}
         resizeMode="contain"
       />
-    </Animated.View>
+    </View>
   )
 }

@@ -1,52 +1,40 @@
-import { Image } from 'react-native'
-import Animated, {
-  useAnimatedStyle, useSharedValue,
-  withSequence, withSpring,
-} from 'react-native-reanimated'
-import { useEffect, useRef } from 'react'
+import { Image, View } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
+import { useEffect } from 'react'
 
-type Level = 'empty' | 'low' | 'full'
-
-function getLevel(p: number): Level {
-  if (p >= 1.0)  return 'full'
-  if (p >= 0.4)  return 'low'
-  return 'empty'
-}
-
-const LEVEL_GIFS: Record<Level, string> = {
-  empty: 'https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy.gif',
-  low:   'https://media.giphy.com/media/jVT9J19MjxProTFt1l/giphy.gif',
-  full:  'https://media.giphy.com/media/SY3HM4s969nJCm5QaU/giphy.gif',
-}
+const GIF = 'https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy_s.gif'
 
 type Props = { size?: number; fillProgress?: number }
 
 export default function WaterCat({ size = 180, fillProgress = 0 }: Props) {
-  const level = getLevel(fillProgress)
-  const prevLevel = useRef<Level>(level)
-  const scale = useSharedValue(1)
+  const fillHeight = useSharedValue(fillProgress * size)
 
   useEffect(() => {
-    if (prevLevel.current !== level) {
-      prevLevel.current = level
-      scale.value = withSequence(
-        withSpring(1.13, { damping: 6, stiffness: 300 }),
-        withSpring(1,    { damping: 10, stiffness: 200 }),
-      )
-    }
-  }, [level])
+    fillHeight.value = withSpring(fillProgress * size, { damping: 20, stiffness: 100 })
+  }, [fillProgress, size])
 
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+  const clipStyle = useAnimatedStyle(() => ({
+    height: fillHeight.value,
   }))
 
   return (
-    <Animated.View style={[animStyle, { width: size, height: size }]}>
+    <View style={{ width: size, height: size }}>
+      {/* Faded base — full cat at low opacity */}
       <Image
-        source={{ uri: LEVEL_GIFS[level] }}
-        style={{ width: size, height: size }}
+        source={{ uri: GIF }}
+        style={{ width: size, height: size, opacity: 0.25, position: 'absolute' }}
         resizeMode="contain"
       />
-    </Animated.View>
+      {/* Water fill — full-color cat revealed from bottom up */}
+      <Animated.View
+        style={[{ position: 'absolute', bottom: 0, left: 0, right: 0, overflow: 'hidden' }, clipStyle]}
+      >
+        <Image
+          source={{ uri: GIF }}
+          style={{ width: size, height: size, position: 'absolute', bottom: 0 }}
+          resizeMode="contain"
+        />
+      </Animated.View>
+    </View>
   )
 }

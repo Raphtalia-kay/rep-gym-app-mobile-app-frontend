@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import GymCat from '@/components/DumbbellCharacter'
 import TabHeader from '@/components/TabHeader'
+import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 
 type Split = { id: string; name: string; createdAt: string }
 
@@ -247,8 +248,9 @@ export default function WorkoutScreen() {
     return vol > 0 ? `${vol} kg` : null
   }
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (): Promise<Session | null> => {
     setLoading(true)
+    let result: Session | null = null
     try {
       const [splitsRes, workoutsRes] = await Promise.all([
         api.get('/api/splits'),
@@ -258,6 +260,7 @@ export default function WorkoutScreen() {
       const todayWorkouts: Session[] = workoutsRes.data
       if (todayWorkouts.length > 0) {
         const w = todayWorkouts[0]
+        result = w
         setSession(w)
         setSelectedSplitId(w.splitId ?? null)
       } else {
@@ -266,9 +269,50 @@ export default function WorkoutScreen() {
       }
     } catch {}
     setLoading(false)
+    return result
   }, [today])
 
-  useFocusEffect(useCallback(() => { loadData() }, [loadData]))
+  useFocusEffect(useCallback(() => {
+    async function init() {
+      const existingSession = await loadData()
+
+      const templateId = templateSelection.pending
+      if (!templateId) return
+      templateSelection.pending = null
+
+      const template = WORKOUT_TEMPLATES.find(t => t.id === templateId)
+      if (!template) return
+
+      try {
+        let currentSession = existingSession
+        if (!currentSession) {
+          const res = await api.post('/api/workouts', { date: today, splitId: null })
+          currentSession = { ...res.data, sets: [] }
+          setSession(currentSession)
+        }
+
+        const newSets: WorkoutSet[] = []
+        for (const ex of template.exercises) {
+          for (let i = 1; i <= ex.sets; i++) {
+            const res = await api.post(`/api/workouts/${currentSession.id}/sets`, {
+              exerciseName: ex.exerciseName,
+              setNumber: i,
+              reps: ex.reps,
+              partialReps: 0,
+              weight: ex.weight,
+              notes: null,
+            })
+            newSets.push(res.data)
+          }
+        }
+
+        setSession(prev => prev ? { ...prev, sets: [...prev.sets, ...newSets] } : prev)
+      } catch {
+        Alert.alert('Error', 'Failed to apply template')
+      }
+    }
+    init()
+  }, [loadData, today]))
 
   async function handleLogSet(data: { exerciseName: string; reps: number; partialReps: number; weight: number; notes: string }) {
     let currentSession = session

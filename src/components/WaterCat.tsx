@@ -1,4 +1,6 @@
 import { Image, View } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
+import { useEffect } from 'react'
 
 const GIF = 'https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy_s.gif'
 const OUTLINE_COLOR = '#5B8DC8'
@@ -13,6 +15,16 @@ const OUTLINE_DIRS: [number, number][] = [
 type Props = { size?: number; fillProgress?: number }
 
 export default function WaterCat({ size = 180, fillProgress = 0 }: Props) {
+  const fillHeight = useSharedValue(fillProgress * size)
+
+  useEffect(() => {
+    fillHeight.value = withSpring(fillProgress * size, { damping: 20, stiffness: 100 })
+  }, [fillProgress, size])
+
+  const clipStyle = useAnimatedStyle(() => ({
+    height: fillHeight.value,
+  }))
+
   return (
     <View style={{ width: size, height: size }}>
       {/* Blue border — 8 tinted copies offset outward */}
@@ -30,12 +42,22 @@ export default function WaterCat({ size = 180, fillProgress = 0 }: Props) {
           resizeMode="contain"
         />
       ))}
-      {/* Black-tinted cat on top — covers blue from body, leaving only the border ring */}
+      {/* Faded ghost silhouette — empty state body */}
       <Image
         source={{ uri: GIF }}
-        style={{ width: size, height: size, position: 'absolute', tintColor: '#000' }}
+        style={{ width: size, height: size, position: 'absolute', opacity: 0.15 }}
         resizeMode="contain"
       />
+      {/* Water fill — full-color cat revealed from bottom up */}
+      <Animated.View
+        style={[{ position: 'absolute', bottom: 0, left: 0, right: 0, overflow: 'hidden' }, clipStyle]}
+      >
+        <Image
+          source={{ uri: GIF }}
+          style={{ width: size, height: size, position: 'absolute', bottom: 0 }}
+          resizeMode="contain"
+        />
+      </Animated.View>
     </View>
   )
 }

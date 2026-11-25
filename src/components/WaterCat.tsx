@@ -30,10 +30,10 @@ export default function WaterCat({ size = 180, fillProgress = 0 }: Props) {
           resizeMode="contain"
         />
       ))}
-      {/* Full opacity cat erases blue from the body — only border ring remains */}
+      {/* Black-tinted cat on top — covers blue from body, leaving only the border ring */}
       <Image
         source={{ uri: GIF }}
-        style={{ width: size, height: size, position: 'absolute' }}
+        style={{ width: size, height: size, position: 'absolute', tintColor: '#000' }}
         resizeMode="contain"
       />
     </View>

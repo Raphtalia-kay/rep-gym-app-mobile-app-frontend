@@ -44,14 +44,21 @@ function formatDate(d: string) {
   })
 }
 
+type PrefillData = {
+  exerciseName: string
+  weight?: number
+  reps?: number
+  partialReps?: number
+}
+
 function LogSetSheet({
-  visible, onClose, onLog, colors, prefillExercise,
+  visible, onClose, onLog, colors, prefill,
 }: {
   visible: boolean
   onClose: () => void
   onLog: (data: { exerciseName: string; reps: number; partialReps: number; weight: number; notes: string }) => Promise<void>
   colors: ThemeColors
-  prefillExercise?: string
+  prefill?: PrefillData
 }) {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
@@ -66,10 +73,13 @@ function LogSetSheet({
 
   useEffect(() => {
     if (visible) {
-      setExerciseName(prefillExercise ?? '')
-      setWeight(''); setReps(''); setPartialReps(''); setNotes(''); setError('')
+      setExerciseName(prefill?.exerciseName ?? '')
+      setWeight(prefill?.weight ? String(prefill.weight) : '')
+      setReps(prefill?.reps ? String(prefill.reps) : '')
+      setPartialReps(prefill?.partialReps ? String(prefill.partialReps) : '')
+      setNotes(''); setError('')
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
-        if (!prefillExercise) exRef.current?.focus()
+        if (!prefill?.exerciseName) exRef.current?.focus()
       })
     } else {
       Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()
@@ -225,7 +235,7 @@ export default function WorkoutScreen() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [logSheetVisible, setLogSheetVisible] = useState(false)
-  const [prefillExercise, setPrefillExercise] = useState<string | undefined>()
+  const [prefill, setPrefill] = useState<PrefillData | undefined>()
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
 
   const exerciseGroups = useMemo(() => {
@@ -442,7 +452,7 @@ export default function WorkoutScreen() {
                 <Text style={styles.emptySubtitle}>Log sets one by one — no save needed</Text>
                 <TouchableOpacity
                   style={styles.emptyAddBtn}
-                  onPress={() => { setPrefillExercise(undefined); setLogSheetVisible(true) }}
+                  onPress={() => { setPrefill(undefined); setLogSheetVisible(true) }}
                   activeOpacity={0.85}
                 >
                   <Plus size={17} color="#fff" />
@@ -460,7 +470,11 @@ export default function WorkoutScreen() {
                       )}
                       <TouchableOpacity
                         style={styles.exAddBtn}
-                        onPress={() => { setPrefillExercise(group.name); setLogSheetVisible(true) }}
+                        onPress={() => {
+                          const last = group.sets[group.sets.length - 1]
+                          setPrefill({ exerciseName: group.name, weight: last?.weight, reps: last?.reps, partialReps: last?.partialReps })
+                          setLogSheetVisible(true)
+                        }}
                         hitSlop={8}
                         activeOpacity={0.7}
                       >
@@ -513,7 +527,7 @@ export default function WorkoutScreen() {
             <View style={styles.footer}>
               <TouchableOpacity
                 style={styles.logSetBtn}
-                onPress={() => { setPrefillExercise(undefined); setLogSheetVisible(true) }}
+                onPress={() => { setPrefill(undefined); setLogSheetVisible(true) }}
                 activeOpacity={0.85}
               >
                 <Plus size={17} color="#fff" />
@@ -526,10 +540,10 @@ export default function WorkoutScreen() {
 
       <LogSetSheet
         visible={logSheetVisible}
-        onClose={() => { setLogSheetVisible(false); setPrefillExercise(undefined) }}
+        onClose={() => { setLogSheetVisible(false); setPrefill(undefined) }}
         onLog={handleLogSet}
         colors={colors}
-        prefillExercise={prefillExercise}
+        prefill={prefill}
       />
 
       <Modal

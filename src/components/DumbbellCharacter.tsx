@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react'
 export type GymCatPose = 'default' | 'workout' | 'protein' | 'steps'
 
 const POSE_GIFS: Record<GymCatPose, string> = {
-  default: 'https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy.gif',
+  default: 'https://media.giphy.com/media/XZNidMVhsXv6K88uZZ/giphy.gif',
   workout: 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif',
   protein: 'https://media.giphy.com/media/Mc7zDJ5Kfacvz2fan7/giphy.gif',
   steps:   'https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy.gif',

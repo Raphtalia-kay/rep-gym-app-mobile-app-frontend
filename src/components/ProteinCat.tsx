@@ -1,54 +1,63 @@
-import { Image } from 'react-native'
-import Animated, {
-  useAnimatedStyle, useSharedValue,
-  withSequence, withSpring,
-} from 'react-native-reanimated'
-import { useEffect, useRef } from 'react'
+import { Image, View } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
+import { useEffect } from 'react'
 
-type Stage = 0 | 1 | 2 | 3
+const GIF = 'https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy_s.gif'
+const OUTLINE_COLOR = '#E4C26A'
+const O = 2
 
-function getStage(p: number): Stage {
-  if (p >= 0.75) return 3
-  if (p >= 0.50) return 2
-  if (p >= 0.25) return 1
-  return 0
-}
-
-const STAGE_GIFS: Record<Stage, string> = {
-  0: 'https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy.gif',
-  1: 'https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy.gif',
-  2: 'https://media.giphy.com/media/Mc7zDJ5Kfacvz2fan7/giphy.gif',
-  3: 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif',
-}
+const OUTLINE_DIRS: [number, number][] = [
+  [-O, -O], [0, -O], [O, -O],
+  [-O,  0],           [O,  0],
+  [-O,  O], [0,  O], [O,  O],
+]
 
 type Props = { size?: number; fillProgress?: number }
 
 export default function ProteinCat({ size = 180, fillProgress = 0 }: Props) {
-  const stage = getStage(fillProgress)
-  const prevStage = useRef<Stage>(stage)
-  const scale = useSharedValue(1)
+  const fillHeight = useSharedValue(fillProgress * size)
 
   useEffect(() => {
-    if (prevStage.current !== stage) {
-      prevStage.current = stage
-      scale.value = withSequence(
-        withSpring(1.14, { damping: 5, stiffness: 320 }),
-        withSpring(1,    { damping: 10, stiffness: 200 }),
-      )
-    }
-  }, [stage])
+    fillHeight.value = withSpring(fillProgress * size, { damping: 20, stiffness: 100 })
+  }, [fillProgress, size])
 
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+  const clipStyle = useAnimatedStyle(() => ({
+    height: fillHeight.value,
   }))
 
   return (
-    <Animated.View style={[animStyle, { width: size, height: size }]}>
+    <View style={{ width: size, height: size }}>
+      {/* Yellow/cream border — 8 tinted copies offset outward */}
+      {OUTLINE_DIRS.map(([dx, dy]) => (
+        <Image
+          key={`${dx}-${dy}`}
+          source={{ uri: GIF }}
+          style={{
+            width: size, height: size,
+            position: 'absolute',
+            left: dx, top: dy,
+            tintColor: OUTLINE_COLOR,
+            opacity: 1,
+          }}
+          resizeMode="contain"
+        />
+      ))}
+      {/* Dark fill inside cat body */}
       <Image
-        source={{ uri: STAGE_GIFS[stage] }}
-        style={{ width: size, height: size }}
+        source={{ uri: GIF }}
+        style={{ width: size, height: size, position: 'absolute', tintColor: '#111', opacity: 0.85 }}
         resizeMode="contain"
       />
-    </Animated.View>
+      {/* Protein fill — full-color cat revealed from bottom up */}
+      <Animated.View
+        style={[{ position: 'absolute', bottom: 0, left: 0, right: 0, overflow: 'hidden' }, clipStyle]}
+      >
+        <Image
+          source={{ uri: GIF }}
+          style={{ width: size, height: size, position: 'absolute', bottom: 0 }}
+          resizeMode="contain"
+        />
+      </Animated.View>
+    </View>
   )
 }

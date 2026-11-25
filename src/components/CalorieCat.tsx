@@ -1,54 +1,63 @@
-import { Image } from 'react-native'
-import Animated, {
-  useAnimatedStyle, useSharedValue,
-  withSequence, withSpring,
-} from 'react-native-reanimated'
-import { useEffect, useRef } from 'react'
+import { Image, View } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
+import { useEffect } from 'react'
 
-type Mood = 'sad' | 'neutral' | 'happy' | 'over'
+const GIF = 'https://media.giphy.com/media/igguFLp5uBGQWN0nE8/giphy_s.gif'
+const OUTLINE_COLOR = '#C8893E'
+const O = 2
 
-function getMood(p: number): Mood {
-  if (p > 1.0)  return 'over'
-  if (p >= 0.65) return 'happy'
-  if (p >= 0.2)  return 'neutral'
-  return 'sad'
-}
-
-const MOOD_GIFS: Record<Mood, string> = {
-  sad:     'https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy.gif',
-  neutral: 'https://media.giphy.com/media/ckfVk8zo1Iykli3Qfz/giphy.gif',
-  happy:   'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif',
-  over:    'https://media.giphy.com/media/SY3HM4s969nJCm5QaU/giphy.gif',
-}
+const OUTLINE_DIRS: [number, number][] = [
+  [-O, -O], [0, -O], [O, -O],
+  [-O,  0],           [O,  0],
+  [-O,  O], [0,  O], [O,  O],
+]
 
 type Props = { size?: number; fillProgress?: number }
 
 export default function CalorieCat({ size = 180, fillProgress = 0 }: Props) {
-  const mood = getMood(fillProgress)
-  const prevMood = useRef<Mood>(mood)
-  const scale = useSharedValue(1)
+  const fillHeight = useSharedValue(fillProgress * size)
 
   useEffect(() => {
-    if (prevMood.current !== mood) {
-      prevMood.current = mood
-      scale.value = withSequence(
-        withSpring(1.13, { damping: 6, stiffness: 300 }),
-        withSpring(1,    { damping: 10, stiffness: 200 }),
-      )
-    }
-  }, [mood])
+    fillHeight.value = withSpring(fillProgress * size, { damping: 20, stiffness: 100 })
+  }, [fillProgress, size])
 
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+  const clipStyle = useAnimatedStyle(() => ({
+    height: fillHeight.value,
   }))
 
   return (
-    <Animated.View style={[animStyle, { width: size, height: size }]}>
+    <View style={{ width: size, height: size }}>
+      {/* Amber border — 8 tinted copies offset outward */}
+      {OUTLINE_DIRS.map(([dx, dy]) => (
+        <Image
+          key={`${dx}-${dy}`}
+          source={{ uri: GIF }}
+          style={{
+            width: size, height: size,
+            position: 'absolute',
+            left: dx, top: dy,
+            tintColor: OUTLINE_COLOR,
+            opacity: 1,
+          }}
+          resizeMode="contain"
+        />
+      ))}
+      {/* Dark fill inside cat body */}
       <Image
-        source={{ uri: MOOD_GIFS[mood] }}
-        style={{ width: size, height: size }}
+        source={{ uri: GIF }}
+        style={{ width: size, height: size, position: 'absolute', tintColor: '#111', opacity: 0.85 }}
         resizeMode="contain"
       />
-    </Animated.View>
+      {/* Calorie fill — full-color cat revealed from bottom up */}
+      <Animated.View
+        style={[{ position: 'absolute', bottom: 0, left: 0, right: 0, overflow: 'hidden' }, clipStyle]}
+      >
+        <Image
+          source={{ uri: GIF }}
+          style={{ width: size, height: size, position: 'absolute', bottom: 0 }}
+          resizeMode="contain"
+        />
+      </Animated.View>
+    </View>
   )
 }

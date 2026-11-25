@@ -5,7 +5,7 @@ import {
   Modal, Animated, TouchableWithoutFeedback,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { Plus, Trash2, X } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -216,6 +216,9 @@ export default function WorkoutScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
+  const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
+  const workingDate = (paramDate && paramDate !== today) ? paramDate : today
+  const isEditingPast = workingDate !== today
 
   const [splits, setSplits] = useState<Split[]>([])
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
@@ -254,7 +257,7 @@ export default function WorkoutScreen() {
     try {
       const [splitsRes, workoutsRes] = await Promise.all([
         api.get('/api/splits'),
-        api.get(`/api/workouts?date=${today}`),
+        api.get(`/api/workouts?date=${workingDate}`),
       ])
       setSplits(splitsRes.data)
       const todayWorkouts: Session[] = workoutsRes.data
@@ -270,7 +273,7 @@ export default function WorkoutScreen() {
     } catch {}
     setLoading(false)
     return result
-  }, [today])
+  }, [workingDate])
 
   useFocusEffect(useCallback(() => {
     async function init() {
@@ -286,7 +289,7 @@ export default function WorkoutScreen() {
       try {
         let currentSession = existingSession
         if (!currentSession) {
-          const res = await api.post('/api/workouts', { date: today, splitId: null })
+          const res = await api.post('/api/workouts', { date: workingDate, splitId: null })
           currentSession = { ...res.data, sets: [] }
           setSession(currentSession)
         }
@@ -312,13 +315,13 @@ export default function WorkoutScreen() {
       }
     }
     init()
-  }, [loadData, today]))
+  }, [loadData, workingDate]))
 
   async function handleLogSet(data: { exerciseName: string; reps: number; partialReps: number; weight: number; notes: string }) {
     let currentSession = session
 
     if (!currentSession) {
-      const res = await api.post('/api/workouts', { date: today, splitId: selectedSplitId })
+      const res = await api.post('/api/workouts', { date: workingDate, splitId: selectedSplitId })
       currentSession = { ...res.data, sets: [] }
       setSession(currentSession)
     }
@@ -376,8 +379,8 @@ export default function WorkoutScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <TabHeader
-        title="Workout"
-        subtitle={formatDate(today)}
+        title={isEditingPast ? 'Edit Workout' : 'Workout'}
+        subtitle={formatDate(workingDate)}
         right={session ? (
           <TouchableOpacity onPress={() => setDeleteConfirmVisible(true)} hitSlop={8}>
             <Trash2 size={18} color={colors.error} />

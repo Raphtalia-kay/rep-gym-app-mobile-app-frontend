@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, AppState, TextInput, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Footprints, ChevronLeft, Smartphone, Settings2, PencilLine } from 'lucide-react-native'
+import { Footprints, ChevronLeft, ChevronRight, Smartphone, Settings2, PencilLine } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
@@ -17,12 +17,28 @@ function formatCount(n: number) {
   return n.toLocaleString()
 }
 
+function formatDisplayDate(dateStr: string) {
+  if (dateStr === getToday()) return 'Today'
+  const d = new Date(dateStr + 'T00:00:00')
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+function addDays(dateStr: string, n: number) {
+  const d = new Date(dateStr + 'T00:00:00')
+  d.setDate(d.getDate() + n)
+  return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
+}
+
 
 export default function StepsScreen() {
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
   const today = getToday()
+  const [selectedDate, setSelectedDate] = useState(today)
+  const isToday = selectedDate === today
+  const selectedDateRef = useRef(selectedDate)
+  useEffect(() => { selectedDateRef.current = selectedDate }, [selectedDate])
   const [count, setCount] = useState(0)
   const [goal, setGoal] = useState(10000)
   const [loading, setLoading] = useState(true)
@@ -43,7 +59,8 @@ export default function StepsScreen() {
       start.setHours(0, 0, 0, 0)
       const result = await Pedometer.getStepCountAsync(start, new Date())
       if (!active) return
-      setCount(result.steps)
+      // Only update count when user is viewing today — don't clobber past-day data
+      if (selectedDateRef.current === getToday()) setCount(result.steps)
       const now = Date.now()
       if (force || now - lastSyncRef.current > 30_000) {
         lastSyncRef.current = now
@@ -78,14 +95,14 @@ export default function StepsScreen() {
   const load = useCallback(async () => {
     try {
       const [stepsRes, profileRes] = await Promise.all([
-        api.get(`/api/steps/${today}`),
+        api.get(`/api/steps/${selectedDate}`),
         api.get('/api/profile'),
       ])
-      // Only use backend count if pedometer isn't available
-      if (!pedometerAvailable) setCount(stepsRes.data.count ?? 0)
+      // For past dates always use backend; for today only use backend if no pedometer
+      if (!pedometerAvailable || selectedDate !== getToday()) setCount(stepsRes.data.count ?? 0)
       if (profileRes.data.targets?.stepsGoal) setGoal(profileRes.data.targets.stepsGoal)
     } catch {}
-  }, [today, pedometerAvailable])
+  }, [selectedDate, pedometerAvailable])
 
   useEffect(() => {
     setLoading(true)
@@ -114,7 +131,7 @@ export default function StepsScreen() {
     if (!n || n < 0) return
     setManualSaving(true)
     try {
-      await api.put(`/api/steps/${today}`, { count: n })
+      await api.put(`/api/steps/${selectedDate}`, { count: n })
       setCount(n)
       setManualInput('')
     } catch {} finally {
@@ -159,12 +176,30 @@ const progress = Math.min(1, count / goal)
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Steps</Text>
-          {pedometerAvailable && (
+          {pedometerAvailable && isToday && (
             <View style={styles.autoBadge}>
               <Smartphone size={11} color={STEPS_BLUE} />
               <Text style={[styles.autoBadgeTxt, { color: STEPS_BLUE }]}>Auto</Text>
             </View>
           )}
+        </View>
+
+        {/* Date navigation */}
+        <View style={styles.dateNav}>
+          <TouchableOpacity
+            onPress={() => { setCount(0); setSelectedDate(addDays(selectedDate, -1)) }}
+            hitSlop={12}
+          >
+            <ChevronLeft size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+          <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate)}</Text>
+          <TouchableOpacity
+            onPress={() => { if (!isToday) { setCount(0); setSelectedDate(addDays(selectedDate, 1)) } }}
+            hitSlop={12}
+            disabled={isToday}
+          >
+            <ChevronRight size={20} color={isToday ? colors.borderMuted : colors.textSecondary} />
+          </TouchableOpacity>
         </View>
 
         {loading ? (
@@ -182,7 +217,7 @@ const progress = Math.min(1, count / goal)
               <Text style={[styles.bigCount, { color: pct >= 100 ? colors.accent : STEPS_BLUE }]}>
                 {formatCount(count)}
               </Text>
-              <Text style={styles.countSub}>steps today</Text>
+              <Text style={styles.countSub}>{isToday ? 'steps today' : 'steps on this day'}</Text>
 
               {/* Goal row */}
               <TouchableOpacity
@@ -274,6 +309,13 @@ function makeStyles(c: ThemeColors) {
     header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     backBtn: {},
     title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
+    dateNav: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      backgroundColor: c.surface, borderRadius: 12,
+      borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 16, paddingVertical: 10,
+    },
+    dateLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
     autoBadge: {
       flexDirection: 'row', alignItems: 'center', gap: 4,
       backgroundColor: c.elevated, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,

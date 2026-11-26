@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 type Props = {
   title: string
-  subtitle: string
+  subtitle?: string
   onSubtitlePress?: () => void
   right?: ReactNode
 }
@@ -20,7 +20,7 @@ export default function TabHeader({ title, subtitle, onSubtitlePress, right }: P
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.textPrimary, letterSpacing: 0.2 }}>
           {title}
         </Text>
-        {onSubtitlePress ? (
+        {!!subtitle && (onSubtitlePress ? (
           <TouchableOpacity onPress={onSubtitlePress} activeOpacity={0.7}>
             <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>
               {subtitle}
@@ -30,7 +30,7 @@ export default function TabHeader({ title, subtitle, onSubtitlePress, right }: P
           <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>
             {subtitle}
           </Text>
-        )}
+        ))}
       </View>
       {right}
     </View>

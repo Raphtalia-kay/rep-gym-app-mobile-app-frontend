@@ -6,7 +6,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { Plus, Trash2, X } from 'lucide-react-native'
+import { Plus, Trash2, X, MoreHorizontal, ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import GymCat from '@/components/DumbbellCharacter'
@@ -42,6 +42,12 @@ function formatDate(d: string) {
   return new Date(y, m - 1, day).toLocaleDateString('en-US', {
     weekday: 'long', month: 'short', day: 'numeric',
   })
+}
+
+function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const result = new Date(y, m - 1, d + days)
+  return result.toLocaleDateString('en-CA')
 }
 
 type PrefillData = {
@@ -232,7 +238,7 @@ export default function WorkoutScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
   const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
-  const workingDate = (paramDate && paramDate !== today) ? paramDate : today
+  const [workingDate, setWorkingDate] = useState(() => (paramDate && paramDate !== today) ? paramDate : today)
   const isEditingPast = workingDate !== today
 
   const [splits, setSplits] = useState<Split[]>([])
@@ -242,6 +248,8 @@ export default function WorkoutScreen() {
   const [logSheetVisible, setLogSheetVisible] = useState(false)
   const [prefill, setPrefill] = useState<PrefillData | undefined>()
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
+  const [menuVisible, setMenuVisible] = useState(false)
+  const [deleteSetTarget, setDeleteSetTarget] = useState<string | null>(null)
 
   const exerciseGroups = useMemo(() => {
     if (!session) return []
@@ -365,21 +373,20 @@ export default function WorkoutScreen() {
   }
 
   function handleDeleteSet(setId: string) {
-    if (!session) return
+    setDeleteSetTarget(setId)
+  }
+
+  async function confirmDeleteSet() {
+    if (!session || !deleteSetTarget) return
+    const setId = deleteSetTarget
     const sessionId = session.id
-    Alert.alert('Delete set?', 'This set will be removed.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete', style: 'destructive', onPress: async () => {
-          try {
-            await api.delete(`/api/workouts/${sessionId}/sets/${setId}`)
-            setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== setId) } : prev)
-          } catch {
-            Alert.alert('Error', 'Failed to delete set')
-          }
-        },
-      },
-    ])
+    setDeleteSetTarget(null)
+    try {
+      await api.delete(`/api/workouts/${sessionId}/sets/${setId}`)
+      setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== setId) } : prev)
+    } catch {
+      Alert.alert('Error', 'Failed to delete set')
+    }
   }
 
   async function handleDeleteSession() {
@@ -407,14 +414,37 @@ export default function WorkoutScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <TabHeader
-        title={isEditingPast ? 'Edit Workout' : 'Workout'}
-        subtitle={formatDate(workingDate)}
+        title="Workout"
         right={session ? (
-          <TouchableOpacity onPress={() => setDeleteConfirmVisible(true)} hitSlop={8}>
-            <Trash2 size={18} color={colors.error} />
+          <TouchableOpacity onPress={() => setMenuVisible(true)} hitSlop={8}>
+            <MoreHorizontal size={22} color={colors.textMuted} />
           </TouchableOpacity>
         ) : undefined}
       />
+
+      {/* Date navigation */}
+      <View style={styles.dateNav}>
+        <TouchableOpacity
+          onPress={() => setWorkingDate(addDays(workingDate, -1))}
+          hitSlop={12}
+          activeOpacity={0.6}
+        >
+          <ChevronLeft size={20} color={colors.textMuted} />
+        </TouchableOpacity>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
+          {isEditingPast && (
+            <Text style={styles.dateNavBadge}>Past workout</Text>
+          )}
+        </View>
+        <TouchableOpacity
+          onPress={() => { if (workingDate < today) setWorkingDate(addDays(workingDate, 1)) }}
+          hitSlop={12}
+          activeOpacity={workingDate >= today ? 1 : 0.6}
+        >
+          <ChevronRight size={20} color={workingDate >= today ? colors.borderMuted : colors.textMuted} />
+        </TouchableOpacity>
+      </View>
 
       {/* Session stats */}
       {session && exerciseGroups.length > 0 && (
@@ -564,6 +594,70 @@ export default function WorkoutScreen() {
         prefill={prefill}
       />
 
+      {/* Delete set confirm */}
+      <Modal
+        visible={!!deleteSetTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteSetTarget(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }} pointerEvents="box-none">
+          <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, width: '100%', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border }}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#2A1A06', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+              <Trash2 size={24} color={colors.error} />
+            </View>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete set?</Text>
+            <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
+              This set will be removed.
+            </Text>
+            <TouchableOpacity
+              style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
+              onPress={confirmDeleteSet}
+              activeOpacity={0.85}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={{ width: '100%', backgroundColor: colors.elevated, borderRadius: 12, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
+              onPress={() => setDeleteSetTarget(null)}
+              activeOpacity={0.7}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Overflow menu */}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setMenuVisible(false)}>
+          <View style={{ flex: 1 }}>
+            <View style={{
+              position: 'absolute', top: 88, right: 16,
+              backgroundColor: colors.surface, borderRadius: 12,
+              borderWidth: 1, borderColor: colors.border,
+              minWidth: 180,
+              shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
+              elevation: 8,
+            }}>
+              <TouchableOpacity
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14 }}
+                onPress={() => { setMenuVisible(false); setDeleteConfirmVisible(true) }}
+                activeOpacity={0.7}
+              >
+                <Trash2 size={16} color={colors.error} />
+                <Text style={{ fontSize: 14, fontWeight: '500', color: colors.error }}>Delete session</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+
       <Modal
         visible={deleteConfirmVisible}
         transparent
@@ -605,6 +699,13 @@ function makeStyles(c: ThemeColors) {
     container: { flex: 1, backgroundColor: c.bg },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     scroll: { paddingHorizontal: 20, paddingBottom: 20, gap: 12, flexGrow: 1 },
+
+    dateNav: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: 20, paddingBottom: 14, paddingTop: 2,
+    },
+    dateNavTxt: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    dateNavBadge: { fontSize: 11, color: c.textMuted, marginTop: 2 },
 
     sessionStats: {
       paddingHorizontal: 20, paddingBottom: 10, paddingTop: 2,

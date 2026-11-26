@@ -32,6 +32,7 @@ function SplitNameSheet({
     if (visible) {
       setName(initialName)
       setError('')
+      setSaving(false)
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
         inputRef.current?.focus()
       })

@@ -4,11 +4,12 @@ import {
   ScrollView, ActivityIndicator, Alert, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, Target, Download, Trash2, GripVertical } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Target, Download, Trash2, GripVertical, UserX } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useAuth } from '@/context/auth'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -40,6 +41,8 @@ export default function SettingsScreen() {
   const [exercises, setExercises] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const { signOut } = useAuth()
 
   const load = useCallback(async () => {
     try {
@@ -73,6 +76,28 @@ export default function SettingsScreen() {
       Alert.alert('Export', 'Export feature coming soon.')
     }
     setExporting(false)
+  }
+
+  function confirmDeleteAccount() {
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your account and all your data. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete', style: 'destructive', onPress: async () => {
+            setDeleting(true)
+            try {
+              await api.delete('/api/profile')
+              await signOut()
+            } catch {
+              Alert.alert('Error', 'Failed to delete account. Please try again.')
+            }
+            setDeleting(false)
+          },
+        },
+      ],
+    )
   }
 
   function removeExercise(name: string) {
@@ -161,6 +186,16 @@ export default function SettingsScreen() {
                     ? <ActivityIndicator size="small" color="#C8893E" />
                     : <ChevronRight size={16} color={colors.textMuted} />
                   }
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <View style={styles.card}>
+                <TouchableOpacity style={styles.row} onPress={confirmDeleteAccount} disabled={deleting} activeOpacity={0.7}>
+                  <UserX size={16} color="#EF4444" />
+                  <Text style={[styles.rowLabel, { color: '#EF4444', flex: 1 }]}>Delete account</Text>
+                  {deleting && <ActivityIndicator size="small" color="#EF4444" />}
                 </TouchableOpacity>
               </View>
             </View>

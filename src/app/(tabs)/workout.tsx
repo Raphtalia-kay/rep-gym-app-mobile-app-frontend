@@ -364,14 +364,22 @@ export default function WorkoutScreen() {
     setSession(prev => prev ? { ...prev, sets: [...prev.sets, newSet] } : prev)
   }
 
-  async function handleDeleteSet(setId: string) {
+  function handleDeleteSet(setId: string) {
     if (!session) return
-    try {
-      await api.delete(`/api/workouts/${session.id}/sets/${setId}`)
-      setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== setId) } : prev)
-    } catch {
-      Alert.alert('Error', 'Failed to delete set')
-    }
+    const sessionId = session.id
+    Alert.alert('Delete set?', 'This set will be removed.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete', style: 'destructive', onPress: async () => {
+          try {
+            await api.delete(`/api/workouts/${sessionId}/sets/${setId}`)
+            setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== setId) } : prev)
+          } catch {
+            Alert.alert('Error', 'Failed to delete set')
+          }
+        },
+      },
+    ])
   }
 
   async function handleDeleteSession() {

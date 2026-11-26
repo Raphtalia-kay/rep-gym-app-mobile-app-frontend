@@ -254,7 +254,7 @@ export default function AIScreen() {
           {messages.length === 1 && (
             <View style={styles.emptyState}>
               <Image
-                source={{ uri: 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy_s.gif' }}
+                source={{ uri: 'https://media.giphy.com/media/LPHSKkhEUtvcBuwA9E/giphy_s.gif' }}
                 style={styles.emptyCat}
                 resizeMode="contain"
               />

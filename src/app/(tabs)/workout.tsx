@@ -233,6 +233,151 @@ function LogSetSheet({
   )
 }
 
+function EditSetSheet({
+  visible, onClose, onSave, set, colors,
+}: {
+  visible: boolean
+  onClose: () => void
+  onSave: (data: { weight: number; reps: number; partialReps: number; notes: string }) => Promise<void>
+  set: WorkoutSet | null
+  colors: ThemeColors
+}) {
+  const insets = useSafeAreaInsets()
+  const translateY = useRef(new Animated.Value(600)).current
+  const [weight, setWeight] = useState('')
+  const [reps, setReps] = useState('')
+  const [partialReps, setPartialReps] = useState('')
+  const [notes, setNotes] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (visible && set) {
+      setWeight(set.weight > 0 ? String(set.weight) : '')
+      setReps(String(set.reps))
+      setPartialReps(set.partialReps > 0 ? String(set.partialReps) : '')
+      setNotes(set.notes ?? '')
+      setError('')
+      setSaving(false)
+      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start()
+    } else {
+      Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()
+    }
+  }, [visible])
+
+  async function handleSave() {
+    const repsNum = parseInt(reps) || 0
+    if (repsNum <= 0) { setError('Enter reps'); return }
+    setSaving(true)
+    try {
+      await onSave({
+        weight: parseFloat(weight) || 0,
+        reps: repsNum,
+        partialReps: parseInt(partialReps) || 0,
+        notes: notes.trim(),
+      })
+      onClose()
+    } catch {
+      setError('Failed to save')
+      setSaving(false)
+    }
+  }
+
+  if (!visible || !set) return null
+
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+      </TouchableWithoutFeedback>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1, justifyContent: 'flex-end' }}
+        pointerEvents="box-none"
+      >
+        <Animated.View style={{
+          backgroundColor: colors.surface,
+          borderTopLeftRadius: 20, borderTopRightRadius: 20,
+          paddingHorizontal: 20, paddingTop: 12,
+          paddingBottom: insets.bottom + 16,
+          transform: [{ translateY }],
+        }}>
+          <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Edit Set</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
+          </View>
+          <Text style={{ fontSize: 13, color: colors.textMuted, marginBottom: 20 }}>
+            {set.exerciseName} · Set {set.setNumber}
+          </Text>
+
+          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight (kg)</Text>
+              <TextInput
+                style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
+                value={weight}
+                onChangeText={v => setWeight(v.replace(/[^0-9.]/g, ''))}
+                placeholder="0"
+                placeholderTextColor={colors.borderMuted}
+                keyboardType="decimal-pad"
+                maxLength={6}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Full Reps</Text>
+              <TextInput
+                style={[{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }, { borderColor: error ? colors.error : colors.border }]}
+                value={reps}
+                onChangeText={v => { setReps(v.replace(/[^0-9]/g, '')); setError('') }}
+                placeholder="e.g. 10"
+                placeholderTextColor={colors.borderMuted}
+                keyboardType="number-pad"
+                maxLength={3}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Partials</Text>
+              <TextInput
+                style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
+                value={partialReps}
+                onChangeText={v => setPartialReps(v.replace(/[^0-9]/g, ''))}
+                placeholder="0"
+                placeholderTextColor={colors.borderMuted}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+            </View>
+          </View>
+
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Notes</Text>
+          <TextInput
+            style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary, marginBottom: 16 }}
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="Optional"
+            placeholderTextColor={colors.borderMuted}
+          />
+
+          {!!error && <Text style={{ fontSize: 12, color: colors.error, marginBottom: 12 }}>{error}</Text>}
+
+          <TouchableOpacity
+            style={[{ backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 15, alignItems: 'center' }, saving && { opacity: 0.6 }]}
+            onPress={handleSave}
+            disabled={saving}
+            activeOpacity={0.85}
+          >
+            {saving
+              ? <ActivityIndicator color="#fff" size="small" />
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Save</Text>
+            }
+          </TouchableOpacity>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </Modal>
+  )
+}
+
 function ExercisePickerSheet({
   visible, onClose, onSelect, colors,
 }: {
@@ -422,6 +567,7 @@ export default function WorkoutScreen() {
   const [logSheetVisible, setLogSheetVisible] = useState(false)
   const [pickerVisible, setPickerVisible] = useState(false)
   const [prefill, setPrefill] = useState<PrefillData | undefined>()
+  const [editSetTarget, setEditSetTarget] = useState<WorkoutSet | null>(null)
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
   const [menuVisible, setMenuVisible] = useState(false)
   const [deleteSetTarget, setDeleteSetTarget] = useState<string | null>(null)
@@ -564,6 +710,15 @@ export default function WorkoutScreen() {
     }
   }
 
+  async function handleSaveSet(data: { weight: number; reps: number; partialReps: number; notes: string }) {
+    if (!session || !editSetTarget) return
+    const res = await api.put(`/api/workouts/${session.id}/sets/${editSetTarget.id}`, data)
+    setSession(prev => prev ? {
+      ...prev,
+      sets: prev.sets.map(s => s.id === editSetTarget.id ? res.data : s),
+    } : prev)
+  }
+
   async function handleDeleteSession() {
     if (!session) return
     setDeleteConfirmVisible(false)
@@ -704,7 +859,7 @@ export default function WorkoutScreen() {
                   {group.sets.map(set => (
                     <View key={set.id}>
                       <View style={styles.rowDivider} />
-                      <View style={styles.setRow}>
+                      <TouchableOpacity style={styles.setRow} onPress={() => setEditSetTarget(set)} activeOpacity={0.6}>
                         <Text style={styles.setLabel}>Set {set.setNumber}</Text>
                         <View style={styles.setMacros}>
                           {set.weight > 0 ? (
@@ -733,7 +888,7 @@ export default function WorkoutScreen() {
                         >
                           <Trash2 size={14} color={colors.borderMuted} />
                         </TouchableOpacity>
-                      </View>
+                      </TouchableOpacity>
                     </View>
                   ))}
                 </View>
@@ -755,6 +910,14 @@ export default function WorkoutScreen() {
           )}
         </>
       )}
+
+      <EditSetSheet
+        visible={!!editSetTarget}
+        onClose={() => setEditSetTarget(null)}
+        onSave={handleSaveSet}
+        set={editSetTarget}
+        colors={colors}
+      />
 
       <ExercisePickerSheet
         visible={pickerVisible}

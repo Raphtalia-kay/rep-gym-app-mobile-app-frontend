@@ -316,19 +316,19 @@ export default function ProteinScreen() {
                     <View key={entry.id}>
                       {idx > 0 && <View style={styles.divider} />}
                       <View style={styles.entryRow}>
-                        <View style={styles.entryLeft}>
-                          <View style={styles.entryDot} />
-                          <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
-                        </View>
+                        <Text style={styles.entryName} numberOfLines={1}>{sentenceCase(entry.mealName)}</Text>
                         <View style={styles.entryRight}>
-                          <Text style={styles.entryGrams}>{entry.protein}g</Text>
+                          <View style={styles.gramPill}>
+                            <Text style={styles.entryGrams}>{entry.protein}</Text>
+                            <Text style={styles.entryUnit}>g</Text>
+                          </View>
                           <TouchableOpacity
                             onPress={() => handleDelete(entry.id, entry.protein)}
                             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                             style={{ padding: 4 }}
                             activeOpacity={0.5}
                           >
-                            <Trash2 size={16} color={colors.textMuted} />
+                            <Trash2 size={15} color={colors.borderMuted} />
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -400,6 +400,7 @@ function makeStyles(c: ThemeColors) {
     },
     entryName: { fontSize: 14, fontWeight: '500', color: c.textPrimary, flex: 1 },
     entryRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+
     gramPill: {
       flexDirection: 'row', alignItems: 'baseline', gap: 2,
       backgroundColor: `${c.warning}18`, borderRadius: 8,

@@ -301,21 +301,21 @@ export default function WaterScreen() {
               <View key={entry.id}>
                 {idx > 0 && <View style={styles.divider} />}
                 <View style={styles.entryRow}>
-                  <View style={styles.entryLeft}>
-                    <View style={styles.entryDot} />
-                    <View>
-                      <Text style={styles.entryVal}>{entry.ml} ml</Text>
-                      <Text style={styles.entryTime}>{formatTime(entry.createdAt)}</Text>
+                  <Text style={styles.entryTime}>{formatTime(entry.createdAt)}</Text>
+                  <View style={styles.entryRight}>
+                    <View style={styles.mlPill}>
+                      <Text style={styles.entryVal}>{entry.ml}</Text>
+                      <Text style={styles.entryUnit}>ml</Text>
                     </View>
+                    <TouchableOpacity
+                      onPress={() => handleDelete(entry.id, entry.ml)}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      style={{ padding: 4 }}
+                      activeOpacity={0.5}
+                    >
+                      <Trash2 size={15} color={colors.borderMuted} />
+                    </TouchableOpacity>
                   </View>
-                  <TouchableOpacity
-                    onPress={() => handleDelete(entry.id, entry.ml)}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                    style={{ padding: 4 }}
-                    activeOpacity={0.5}
-                  >
-                    <Trash2 size={16} color={colors.textMuted} />
-                  </TouchableOpacity>
                 </View>
               </View>
             ))}
@@ -377,12 +377,16 @@ function makeStyles(c: ThemeColors) {
     divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
     entryRow: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 16, paddingVertical: 14, minHeight: 52,
+      paddingHorizontal: 16, paddingVertical: 13, minHeight: 48, gap: 12,
     },
-    entryRowActive: { backgroundColor: c.elevated },
-    entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    entryDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: WATER_COLOR },
-    entryVal: { fontSize: 14, fontWeight: '700', color: WATER_COLOR },
-    entryTime: { fontSize: 11, color: c.textMuted, marginTop: 2 },
+    entryRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    mlPill: {
+      flexDirection: 'row', alignItems: 'baseline', gap: 2,
+      backgroundColor: `${WATER_COLOR}18`, borderRadius: 8,
+      paddingHorizontal: 10, paddingVertical: 4,
+    },
+    entryVal: { fontSize: 13, fontWeight: '700', color: WATER_COLOR },
+    entryUnit: { fontSize: 11, fontWeight: '500', color: WATER_COLOR, opacity: 0.75 },
+    entryTime: { fontSize: 13, color: c.textSecondary, fontWeight: '500' },
   })
 }

@@ -29,6 +29,11 @@ function getToday() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
 }
 
+function sentenceCase(s: string) {
+  if (!s) return s
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
+}
+
 function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   visible: boolean
   onCancel: () => void
@@ -275,12 +280,12 @@ export default function ProteinScreen() {
                       <View key={entry.id}>
                         {idx > 0 && <View style={styles.divider} />}
                         <View style={styles.entryRow}>
-                          <View style={styles.entryLeft}>
-                            <View style={styles.entryDot} />
-                            <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
-                          </View>
+                          <Text style={styles.entryName} numberOfLines={1}>{sentenceCase(entry.mealName)}</Text>
                           <View style={styles.entryRight}>
-                            <Text style={styles.entryGrams}>{entry.protein}g</Text>
+                            <View style={styles.gramPill}>
+                              <Text style={styles.entryGrams}>{entry.protein}</Text>
+                              <Text style={styles.entryUnit}>g</Text>
+                            </View>
                             {isToday && (
                               <TouchableOpacity
                                 onPress={() => handleDelete(entry.id, entry.protein)}
@@ -288,7 +293,7 @@ export default function ProteinScreen() {
                                 style={{ padding: 4 }}
                                 activeOpacity={0.5}
                               >
-                                <Trash2 size={16} color={colors.textMuted} />
+                                <Trash2 size={15} color={colors.borderMuted} />
                               </TouchableOpacity>
                             )}
                           </View>
@@ -391,12 +396,16 @@ function makeStyles(c: ThemeColors) {
     divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
     entryRow: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 16, paddingVertical: 14, minHeight: 52,
+      paddingHorizontal: 16, paddingVertical: 13, minHeight: 48, gap: 12,
     },
-    entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-    entryDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: c.warning },
     entryName: { fontSize: 14, fontWeight: '500', color: c.textPrimary, flex: 1 },
     entryRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    entryGrams: { fontSize: 14, fontWeight: '700', color: c.warning },
+    gramPill: {
+      flexDirection: 'row', alignItems: 'baseline', gap: 2,
+      backgroundColor: `${c.warning}18`, borderRadius: 8,
+      paddingHorizontal: 10, paddingVertical: 4,
+    },
+    entryGrams: { fontSize: 13, fontWeight: '700', color: c.warning },
+    entryUnit: { fontSize: 11, fontWeight: '500', color: c.warning, opacity: 0.75 },
   })
 }

@@ -610,6 +610,9 @@ export default function WorkoutScreen() {
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
   const [menuVisible, setMenuVisible] = useState(false)
   const [deleteSetTarget, setDeleteSetTarget] = useState<WorkoutSet | null>(null)
+  const [savedMsg, setSavedMsg] = useState<string | null>(null)
+  const savedMsgOpacity = useRef(new Animated.Value(0)).current
+  const savedMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const exerciseGroups = useMemo(() => {
     if (!session) return []
@@ -723,6 +726,15 @@ export default function WorkoutScreen() {
 
     const newSet: WorkoutSet = res.data
     setSession(prev => prev ? { ...prev, sets: [...prev.sets, newSet] } : prev)
+
+    // Show saved toast
+    const msg = `${data.exerciseName} · set ${data.setNumber}`
+    setSavedMsg(msg)
+    savedMsgOpacity.setValue(1)
+    if (savedMsgTimer.current) clearTimeout(savedMsgTimer.current)
+    savedMsgTimer.current = setTimeout(() => {
+      Animated.timing(savedMsgOpacity, { toValue: 0, duration: 300, useNativeDriver: true }).start(() => setSavedMsg(null))
+    }, 1800)
   }
 
   function handleDeleteSet(setId: string) {
@@ -1043,6 +1055,32 @@ export default function WorkoutScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+
+      {/* Saved set toast */}
+      {savedMsg && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: Platform.OS === 'ios' ? 122 : 100,
+            alignSelf: 'center',
+            backgroundColor: colors.surface,
+            borderRadius: 20,
+            paddingHorizontal: 18,
+            paddingVertical: 10,
+            borderWidth: 1,
+            borderColor: colors.border,
+            opacity: savedMsgOpacity,
+            shadowColor: '#000',
+            shadowOpacity: 0.2,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: 6,
+          }}
+        >
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary }}>{savedMsg}</Text>
+        </Animated.View>
+      )}
 
       <Modal
         visible={deleteConfirmVisible}

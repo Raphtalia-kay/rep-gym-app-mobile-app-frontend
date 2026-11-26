@@ -1,22 +1,33 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
 import { Link } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
-import * as Google from 'expo-auth-session/providers/google'
 import * as WebBrowser from 'expo-web-browser'
-import { ResponseType, exchangeCodeAsync } from 'expo-auth-session'
-import * as AppleAuthentication from 'expo-apple-authentication'
+import * as Crypto from 'expo-crypto'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 
 WebBrowser.maybeCompleteAuthSession()
 
 const IOS_CLIENT_ID = '291467032812-puq72led37g81n7p3jfc5mu6rd7a92gs.apps.googleusercontent.com'
-// Native iOS redirect scheme — automatically allowed by Google for iOS client type, no registration needed
 const REDIRECT_URI = 'com.googleusercontent.apps.291467032812-puq72led37g81n7p3jfc5mu6rd7a92gs:/oauth2redirect/google'
+
+// Manual PKCE (RFC 7636)
+function b64url(b64: string) {
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+}
+async function makePKCE() {
+  const bytes = await Crypto.getRandomBytesAsync(32)
+  const verifier = b64url(btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')))
+  const hash = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256, verifier,
+    { encoding: Crypto.CryptoEncoding.BASE64 }
+  )
+  return { verifier, challenge: b64url(hash) }
+}
 
 function RepLogo() {
   return (
@@ -29,7 +40,7 @@ function RepLogo() {
 }
 
 export default function SignInScreen() {
-  const { signIn, signInWithGoogle, signInWithApple } = useAuth()
+  const { signIn, signInWithGoogle } = useAuth()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [email, setEmail] = useState('')
@@ -40,41 +51,45 @@ export default function SignInScreen() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
-  const [request, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
-    clientId: IOS_CLIENT_ID,
-    redirectUri: REDIRECT_URI,
-    responseType: ResponseType.Code,
-    usePKCE: true,
-    scopes: ['openid', 'profile', 'email'],
-  })
-
-  useEffect(() => {
-    async function handleGoogleResponse() {
-      if (googleResponse?.type !== 'success') return
-      const code = googleResponse.params?.code
-      if (!code || !request?.codeVerifier) return
-      setGoogleLoading(true)
-      try {
-        const tokenRes = await exchangeCodeAsync(
-          {
-            clientId: IOS_CLIENT_ID,
-            code,
-            redirectUri: REDIRECT_URI,
-            extraParams: { code_verifier: request.codeVerifier ?? '' },
-          },
-          { tokenEndpoint: 'https://oauth2.googleapis.com/token' }
-        )
-        if (!tokenRes.idToken) throw new Error('no id token')
-        await signInWithGoogle(tokenRes.idToken)
-      } catch (e: any) {
-        const msg = e?.response?.data?.message || e?.message || String(e)
-        setPasswordError(`Google sign-in failed: ${msg}`)
-      } finally {
-        setGoogleLoading(false)
-      }
+  async function handleGoogleSignIn() {
+    setGoogleLoading(true)
+    try {
+      const { verifier, challenge } = await makePKCE()
+      const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + [
+        `client_id=${encodeURIComponent(IOS_CLIENT_ID)}`,
+        `redirect_uri=${encodeURIComponent(REDIRECT_URI)}`,
+        `response_type=code`,
+        `scope=${encodeURIComponent('openid profile email')}`,
+        `code_challenge=${encodeURIComponent(challenge)}`,
+        `code_challenge_method=S256`,
+      ].join('&')
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, REDIRECT_URI)
+      if (result.type !== 'success') return
+      const codeMatch = result.url.match(/[?&]code=([^&]+)/)
+      const code = codeMatch ? decodeURIComponent(codeMatch[1]) : null
+      if (!code) throw new Error('No auth code received')
+      const body = [
+        'grant_type=authorization_code',
+        `client_id=${encodeURIComponent(IOS_CLIENT_ID)}`,
+        `code=${encodeURIComponent(code)}`,
+        `redirect_uri=${encodeURIComponent(REDIRECT_URI)}`,
+        `code_verifier=${encodeURIComponent(verifier)}`,
+      ].join('&')
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      })
+      const tokenData = await tokenRes.json()
+      if (!tokenRes.ok) throw new Error(tokenData.error_description || tokenData.error || 'Token exchange failed')
+      if (!tokenData.id_token) throw new Error('No id_token in response')
+      await signInWithGoogle(tokenData.id_token)
+    } catch (e: any) {
+      setPasswordError(`Google sign-in failed: ${e?.message || String(e)}`)
+    } finally {
+      setGoogleLoading(false)
     }
-    handleGoogleResponse()
-  }, [googleResponse])
+  }
 
   async function handleSignIn() {
     setEmailError('')
@@ -174,7 +189,7 @@ export default function SignInScreen() {
           <View style={styles.socialRow}>
             <TouchableOpacity
               style={styles.socialButton}
-              onPress={() => promptGoogleAsync()}
+              onPress={handleGoogleSignIn}
               disabled={googleLoading}
               activeOpacity={0.8}
             >
@@ -183,30 +198,6 @@ export default function SignInScreen() {
                 : <Text style={styles.socialText}>Continue with Google</Text>
               }
             </TouchableOpacity>
-            {Platform.OS === 'ios' && (
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={10}
-                style={styles.appleButton}
-                onPress={async () => {
-                  try {
-                    const credential = await AppleAuthentication.signInAsync({
-                      requestedScopes: [
-                        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-                        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-                      ],
-                    })
-                    if (!credential.identityToken) throw new Error('no identity token')
-                    await signInWithApple(credential.identityToken)
-                  } catch (e: any) {
-                    if (e.code !== 'ERR_REQUEST_CANCELED') {
-                      setPasswordError('Apple sign-in failed')
-                    }
-                  }
-                }}
-              />
-            )}
           </View>
         </View>
 

@@ -23,16 +23,16 @@ export type ThemeColors = {
 }
 
 export const darkColors: ThemeColors = {
-  bg: '#0E1120',       // Cat deep navy
-  surface: '#12151E',  // Cat card dark
-  elevated: '#1A1D2A',
-  border: '#1E2130',
-  borderMuted: '#2A2D40',
+  bg: '#0A0A0A',
+  surface: '#111111',
+  elevated: '#1A1A1A',
+  border: '#222222',
+  borderMuted: '#2E2E2E',
   textPrimary: '#FAFAF9',
   textSecondary: '#94949C',
   textMuted: '#5C5C66',
   accent: '#C8893E',   // Cat Amber (body fur)
-  accentBg: '#1C0E00',
+  accentBg: '#1A0E00',
   accentText: '#FFFFFF',
   warning: '#E4C26A',  // Cat Cream (belly)
   warningBg: '#1E1500',

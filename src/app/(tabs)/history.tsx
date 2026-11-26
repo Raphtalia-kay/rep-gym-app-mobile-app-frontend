@@ -9,6 +9,8 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 
+type Split = { id: string; name: string }
+
 type WorkoutSet = {
   id: string
   exerciseName: string
@@ -20,6 +22,7 @@ type WorkoutSet = {
 type Workout = {
   id: string
   date: string
+  splitId: string | null
   sets: WorkoutSet[]
 }
 
@@ -31,6 +34,7 @@ type DayGroup = {
   exerciseNames: string[]
   exerciseCount: number
   totalSets: number
+  splitId: string | null
 }
 
 function parseDateParts(dateStr: string) {
@@ -54,7 +58,8 @@ function groupByDate(workouts: Workout[]): DayGroup[] {
     const names = [...new Set(ws.flatMap(w => w.sets?.map(s => s.exerciseName) ?? []))]
     const totalSets = ws.reduce((acc, w) => acc + (w.sets?.length ?? 0), 0)
     const { dayNum, dayName, monthName } = parseDateParts(date)
-    return { date, dayNum, dayName, monthName, exerciseNames: names, exerciseCount: names.length, totalSets }
+    const splitId = ws[0]?.splitId ?? null
+    return { date, dayNum, dayName, monthName, exerciseNames: names, exerciseCount: names.length, totalSets, splitId }
   })
 }
 
@@ -67,15 +72,26 @@ export default function HistoryScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [groups, setGroups] = useState<DayGroup[]>([])
+  const [splits, setSplits] = useState<Split[]>([])
+  const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get('/api/workouts')
-      setGroups(groupByDate(res.data))
+      const [workoutsRes, splitsRes] = await Promise.all([
+        api.get('/api/workouts'),
+        api.get('/api/splits'),
+      ])
+      setGroups(groupByDate(workoutsRes.data))
+      setSplits(splitsRes.data)
     } catch {}
   }, [])
+
+  const filteredGroups = useMemo(() => {
+    if (!selectedSplitId) return groups
+    return groups.filter(g => g.splitId === selectedSplitId)
+  }, [groups, selectedSplitId])
 
   useEffect(() => {
     setLoading(true)
@@ -97,19 +113,46 @@ export default function HistoryScreen() {
         <View style={styles.headerCenter}>
           <Text style={styles.title}>Workout History</Text>
           {!loading && (
-            <Text style={styles.headerSub}>{groups.length} session{groups.length !== 1 ? 's' : ''}</Text>
+            <Text style={styles.headerSub}>{filteredGroups.length} session{filteredGroups.length !== 1 ? 's' : ''}</Text>
           )}
         </View>
         <View style={{ width: 22 }} />
       </View>
 
+      {/* Split filter */}
+      {!loading && splits.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 12 }}
+        >
+          <TouchableOpacity
+            style={[styles.filterPill, selectedSplitId === null && styles.filterPillActive]}
+            onPress={() => setSelectedSplitId(null)}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.filterPillTxt, selectedSplitId === null && styles.filterPillTxtActive]}>All</Text>
+          </TouchableOpacity>
+          {splits.map(s => (
+            <TouchableOpacity
+              key={s.id}
+              style={[styles.filterPill, selectedSplitId === s.id && styles.filterPillActive]}
+              onPress={() => setSelectedSplitId(s.id)}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.filterPillTxt, selectedSplitId === s.id && styles.filterPillTxtActive]}>{s.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
       {loading ? (
         <ActivityIndicator color={colors.accent} style={{ marginTop: 48 }} />
-      ) : groups.length === 0 ? (
+      ) : filteredGroups.length === 0 ? (
         <View style={styles.empty}>
           <ClipboardList size={44} color={colors.border} />
-          <Text style={styles.emptyTxt}>No workouts yet</Text>
-          <Text style={styles.emptyHint}>Add your first workout to see it here</Text>
+          <Text style={styles.emptyTxt}>{groups.length === 0 ? 'No workouts yet' : 'No sessions for this split'}</Text>
+          <Text style={styles.emptyHint}>{groups.length === 0 ? 'Add your first workout to see it here' : 'Try selecting a different filter'}</Text>
         </View>
       ) : (
         <ScrollView
@@ -117,7 +160,7 @@ export default function HistoryScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         >
-          {groups.map(g => {
+          {filteredGroups.map(g => {
             const today = isToday(g.date)
             return (
               <TouchableOpacity
@@ -195,5 +238,9 @@ function makeStyles(c: ThemeColors) {
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 100 },
     emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
     emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
+    filterPill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: c.borderMuted, backgroundColor: c.elevated },
+    filterPillActive: { backgroundColor: c.accent + '18', borderColor: c.accent + '55' },
+    filterPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
+    filterPillTxtActive: { fontSize: 12, fontWeight: '700', color: c.accent },
   })
 }

@@ -58,17 +58,19 @@ type PrefillData = {
 }
 
 function LogSetSheet({
-  visible, onClose, onLog, colors, prefill,
+  visible, onClose, onLog, colors, prefill, nextSetNumber,
 }: {
   visible: boolean
   onClose: () => void
-  onLog: (data: { exerciseName: string; reps: number; partialReps: number; weight: number; notes: string }) => Promise<void>
+  onLog: (data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string }) => Promise<void>
   colors: ThemeColors
   prefill?: PrefillData
+  nextSetNumber?: number
 }) {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
   const [exerciseName, setExerciseName] = useState('')
+  const [setNumber, setSetNumber] = useState('')
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [partialReps, setPartialReps] = useState('')
@@ -80,6 +82,7 @@ function LogSetSheet({
   useEffect(() => {
     if (visible) {
       setExerciseName(prefill?.exerciseName ?? '')
+      setSetNumber(String(nextSetNumber ?? 1))
       setWeight(prefill?.weight ? String(prefill.weight) : '')
       setReps(prefill?.reps ? String(prefill.reps) : '')
       setPartialReps(prefill?.partialReps ? String(prefill.partialReps) : '')
@@ -100,6 +103,7 @@ function LogSetSheet({
     try {
       await onLog({
         exerciseName: exerciseName.trim(),
+        setNumber: parseInt(setNumber) || 1,
         reps: repsNum,
         partialReps: parseInt(partialReps) || 0,
         weight: parseFloat(weight) || 0,
@@ -156,7 +160,19 @@ function LogSetSheet({
             returnKeyType="next"
           />
 
-          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+            <View style={{ flex: 0.6 }}>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Set #</Text>
+              <TextInput
+                style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
+                value={setNumber}
+                onChangeText={v => setSetNumber(v.replace(/[^0-9]/g, ''))}
+                placeholder="1"
+                placeholderTextColor={colors.borderMuted}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight (kg)</Text>
               <TextInput
@@ -238,12 +254,13 @@ function EditSetSheet({
 }: {
   visible: boolean
   onClose: () => void
-  onSave: (data: { weight: number; reps: number; partialReps: number; notes: string }) => Promise<void>
+  onSave: (data: { setNumber: number; weight: number; reps: number; partialReps: number; notes: string }) => Promise<void>
   set: WorkoutSet | null
   colors: ThemeColors
 }) {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
+  const [setNum, setSetNum] = useState('')
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [partialReps, setPartialReps] = useState('')
@@ -253,6 +270,7 @@ function EditSetSheet({
 
   useEffect(() => {
     if (visible && set) {
+      setSetNum(String(set.setNumber))
       setWeight(set.weight > 0 ? String(set.weight) : '')
       setReps(String(set.reps))
       setPartialReps(set.partialReps > 0 ? String(set.partialReps) : '')
@@ -271,6 +289,7 @@ function EditSetSheet({
     setSaving(true)
     try {
       await onSave({
+        setNumber: parseInt(setNum) || 1,
         weight: parseFloat(weight) || 0,
         reps: repsNum,
         partialReps: parseInt(partialReps) || 0,
@@ -308,10 +327,22 @@ function EditSetSheet({
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
           <Text style={{ fontSize: 13, color: colors.textMuted, marginBottom: 20 }}>
-            {set.exerciseName} · Set {set.setNumber}
+            {set.exerciseName}
           </Text>
 
-          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+            <View style={{ flex: 0.6 }}>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Set #</Text>
+              <TextInput
+                style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
+                value={setNum}
+                onChangeText={v => setSetNum(v.replace(/[^0-9]/g, ''))}
+                placeholder="1"
+                placeholderTextColor={colors.borderMuted}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight (kg)</Text>
               <TextInput
@@ -567,6 +598,14 @@ export default function WorkoutScreen() {
   const [logSheetVisible, setLogSheetVisible] = useState(false)
   const [pickerVisible, setPickerVisible] = useState(false)
   const [prefill, setPrefill] = useState<PrefillData | undefined>()
+
+  const nextSetNumber = useMemo(() => {
+    if (!prefill?.exerciseName || !session) return 1
+    const existing = session.sets.filter(
+      s => s.exerciseName.trim().toLowerCase() === prefill.exerciseName.trim().toLowerCase()
+    )
+    return existing.length === 0 ? 1 : Math.max(...existing.map(s => s.setNumber)) + 1
+  }, [prefill, session])
   const [editSetTarget, setEditSetTarget] = useState<WorkoutSet | null>(null)
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
   const [menuVisible, setMenuVisible] = useState(false)
@@ -664,7 +703,7 @@ export default function WorkoutScreen() {
     init()
   }, [loadData, workingDate]))
 
-  async function handleLogSet(data: { exerciseName: string; reps: number; partialReps: number; weight: number; notes: string }) {
+  async function handleLogSet(data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string }) {
     let currentSession = session
 
     if (!currentSession) {
@@ -673,16 +712,9 @@ export default function WorkoutScreen() {
       setSession(currentSession)
     }
 
-    const existingForExercise = currentSession.sets.filter(
-      s => s.exerciseName.trim().toLowerCase() === data.exerciseName.trim().toLowerCase()
-    )
-    const setNumber = existingForExercise.length === 0
-      ? 1
-      : Math.max(...existingForExercise.map(s => s.setNumber)) + 1
-
     const res = await api.post(`/api/workouts/${currentSession.id}/sets`, {
       exerciseName: data.exerciseName,
-      setNumber,
+      setNumber: data.setNumber,
       reps: data.reps,
       partialReps: data.partialReps,
       weight: data.weight,
@@ -710,7 +742,7 @@ export default function WorkoutScreen() {
     }
   }
 
-  async function handleSaveSet(data: { weight: number; reps: number; partialReps: number; notes: string }) {
+  async function handleSaveSet(data: { setNumber: number; weight: number; reps: number; partialReps: number; notes: string }) {
     if (!session || !editSetTarget) return
     const res = await api.put(`/api/workouts/${session.id}/sets/${editSetTarget.id}`, data)
     setSession(prev => prev ? {
@@ -936,6 +968,7 @@ export default function WorkoutScreen() {
         onLog={handleLogSet}
         colors={colors}
         prefill={prefill}
+        nextSetNumber={nextSetNumber}
       />
 
       {/* Delete set confirm */}

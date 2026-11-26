@@ -231,19 +231,19 @@ export default function CaloriesScreen() {
                   <View key={entry.id}>
                     {idx > 0 && <View style={styles.divider} />}
                     <View style={styles.entryRow}>
-                      <View style={styles.entryLeft}>
-                        <View style={[styles.entryDot, { backgroundColor: CAL_COLOR }]} />
-                        <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
-                      </View>
+                      <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
                       <View style={styles.entryRight}>
-                        <Text style={[styles.entryVal, { color: CAL_COLOR }]}>{entry.calories} kcal</Text>
+                        <View style={styles.calPill}>
+                          <Text style={styles.entryVal}>{entry.calories}</Text>
+                          <Text style={styles.entryUnit}>kcal</Text>
+                        </View>
                         <TouchableOpacity
                           onPress={() => handleDelete(entry.id, entry.calories)}
                           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                           style={styles.deleteBtn}
                           activeOpacity={0.5}
                         >
-                          <Trash2 size={16} color={colors.textMuted} />
+                          <Trash2 size={15} color={colors.borderMuted} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -304,13 +304,17 @@ function makeStyles(c: ThemeColors) {
     divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
     entryRow: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 16, paddingVertical: 13, minHeight: 48,
+      paddingHorizontal: 16, paddingVertical: 13, minHeight: 48, gap: 12,
     },
-    entryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-    entryDot: { width: 7, height: 7, borderRadius: 3.5 },
     entryName: { fontSize: 14, fontWeight: '500', color: c.textPrimary, flex: 1 },
-    entryRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    entryRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    calPill: {
+      flexDirection: 'row', alignItems: 'baseline', gap: 3,
+      backgroundColor: `${CAL_COLOR}18`, borderRadius: 8,
+      paddingHorizontal: 10, paddingVertical: 4,
+    },
+    entryVal: { fontSize: 13, fontWeight: '700', color: CAL_COLOR },
+    entryUnit: { fontSize: 11, fontWeight: '500', color: CAL_COLOR, opacity: 0.75 },
     deleteBtn: { padding: 4 },
-    entryVal: { fontSize: 14, fontWeight: '700' },
   })
 }

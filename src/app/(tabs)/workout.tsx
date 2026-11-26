@@ -606,12 +606,7 @@ export default function WorkoutScreen() {
         >
           <ChevronLeft size={20} color={colors.textMuted} />
         </TouchableOpacity>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
-          {isEditingPast && (
-            <Text style={styles.dateNavBadge}>Past workout</Text>
-          )}
-        </View>
+        <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
         <TouchableOpacity
           onPress={() => { if (workingDate < today) setWorkingDate(addDays(workingDate, 1)) }}
           hitSlop={12}
@@ -891,7 +886,6 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 20, paddingBottom: 14, paddingTop: 2,
     },
     dateNavTxt: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
-    dateNavBadge: { fontSize: 11, color: c.textMuted, marginTop: 2 },
 
     sessionStats: {
       paddingHorizontal: 20, paddingBottom: 10, paddingTop: 2,

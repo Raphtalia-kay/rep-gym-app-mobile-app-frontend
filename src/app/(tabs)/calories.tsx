@@ -19,6 +19,11 @@ type MealsData = { date: string; entries: MealEntry[]; caloriesTotal: number }
 
 function getToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) }
 
+function sentenceCase(s: string) {
+  if (!s) return s
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
+}
+
 function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   visible: boolean
   onCancel: () => void
@@ -231,7 +236,7 @@ export default function CaloriesScreen() {
                   <View key={entry.id}>
                     {idx > 0 && <View style={styles.divider} />}
                     <View style={styles.entryRow}>
-                      <Text style={styles.entryName} numberOfLines={1}>{entry.mealName}</Text>
+                      <Text style={styles.entryName} numberOfLines={1}>{sentenceCase(entry.mealName)}</Text>
                       <View style={styles.entryRight}>
                         <View style={styles.calPill}>
                           <Text style={styles.entryVal}>{entry.calories}</Text>

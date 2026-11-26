@@ -570,7 +570,7 @@ export default function WorkoutScreen() {
   const [editSetTarget, setEditSetTarget] = useState<WorkoutSet | null>(null)
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
   const [menuVisible, setMenuVisible] = useState(false)
-  const [deleteSetTarget, setDeleteSetTarget] = useState<string | null>(null)
+  const [deleteSetTarget, setDeleteSetTarget] = useState<WorkoutSet | null>(null)
 
   const exerciseGroups = useMemo(() => {
     if (!session) return []
@@ -694,17 +694,17 @@ export default function WorkoutScreen() {
   }
 
   function handleDeleteSet(setId: string) {
-    setDeleteSetTarget(setId)
+    setDeleteSetTarget(session?.sets.find(s => s.id === setId) ?? null)
   }
 
   async function confirmDeleteSet() {
     if (!session || !deleteSetTarget) return
-    const setId = deleteSetTarget
+    const target = deleteSetTarget
     const sessionId = session.id
     setDeleteSetTarget(null)
     try {
-      await api.delete(`/api/workouts/${sessionId}/sets/${setId}`)
-      setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== setId) } : prev)
+      await api.delete(`/api/workouts/${sessionId}/sets/${target.id}`)
+      setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== target.id) } : prev)
     } catch {
       Alert.alert('Error', 'Failed to delete set')
     }
@@ -951,7 +951,16 @@ export default function WorkoutScreen() {
               <Trash2 size={24} color={colors.error} />
             </View>
             <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete set?</Text>
-            <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
+            {deleteSetTarget && (
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' }}>
+                {deleteSetTarget.weight > 0 ? `${deleteSetTarget.weight} kg` : 'BW'}
+                {' × '}
+                {deleteSetTarget.partialReps > 0
+                  ? `${deleteSetTarget.reps}+${deleteSetTarget.partialReps}`
+                  : deleteSetTarget.reps}
+              </Text>
+            )}
+            <Text style={{ fontSize: 13, color: colors.textMuted, textAlign: 'center', marginBottom: 8 }}>
               This set will be removed.
             </Text>
             <TouchableOpacity

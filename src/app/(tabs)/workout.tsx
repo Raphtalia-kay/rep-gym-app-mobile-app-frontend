@@ -6,7 +6,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { Plus, Trash2, X, MoreHorizontal, ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { Plus, Trash2, X, MoreHorizontal, ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import GymCat from '@/components/DumbbellCharacter'
@@ -233,6 +233,180 @@ function LogSetSheet({
   )
 }
 
+function ExercisePickerSheet({
+  visible, onClose, onSelect, colors,
+}: {
+  visible: boolean
+  onClose: () => void
+  onSelect: (name: string) => void
+  colors: ThemeColors
+}) {
+  const insets = useSafeAreaInsets()
+  const translateY = useRef(new Animated.Value(600)).current
+  const [exercises, setExercises] = useState<string[]>([])
+  const [search, setSearch] = useState('')
+  const [showNew, setShowNew] = useState(false)
+  const [newName, setNewName] = useState('')
+  const searchRef = useRef<TextInput>(null)
+  const newRef = useRef<TextInput>(null)
+
+  useEffect(() => {
+    if (visible) {
+      setSearch('')
+      setNewName('')
+      setShowNew(false)
+      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
+        searchRef.current?.focus()
+      })
+      api.get('/api/workouts').then(res => {
+        const names = new Set<string>()
+        for (const w of res.data ?? []) {
+          for (const s of w.sets ?? []) {
+            if (s.exerciseName) names.add(s.exerciseName.trim())
+          }
+        }
+        const sorted = [...names].sort((a, b) => a.localeCompare(b))
+        setExercises(sorted)
+        if (sorted.length === 0) setShowNew(true)
+      }).catch(() => {})
+    } else {
+      Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()
+    }
+  }, [visible])
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return exercises
+    const q = search.trim().toLowerCase()
+    return exercises.filter(e => e.toLowerCase().includes(q))
+  }, [exercises, search])
+
+  function handleSelect(name: string) {
+    onSelect(name)
+    onClose()
+  }
+
+  function handleNewConfirm() {
+    if (!newName.trim()) return
+    handleSelect(newName.trim())
+  }
+
+  if (!visible) return null
+
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+      </TouchableWithoutFeedback>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1, justifyContent: 'flex-end' }}
+        pointerEvents="box-none"
+      >
+        <Animated.View style={{
+          backgroundColor: colors.surface,
+          borderTopLeftRadius: 20, borderTopRightRadius: 20,
+          paddingTop: 12,
+          paddingBottom: insets.bottom + 16,
+          maxHeight: '82%',
+          transform: [{ translateY }],
+        }}>
+          <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 16 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 12 }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Choose exercise</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
+          </View>
+
+          <View style={{ paddingHorizontal: 20, marginBottom: 8 }}>
+            <TextInput
+              ref={searchRef}
+              style={{
+                backgroundColor: colors.elevated, borderRadius: 10,
+                borderWidth: 1, borderColor: colors.border,
+                paddingHorizontal: 14, paddingVertical: 11,
+                fontSize: 14, color: colors.textPrimary,
+              }}
+              value={search}
+              onChangeText={v => { setSearch(v); setShowNew(false) }}
+              placeholder="Search exercises..."
+              placeholderTextColor={colors.borderMuted}
+              returnKeyType="search"
+            />
+          </View>
+
+          <ScrollView
+            style={{ maxHeight: 340 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {filtered.map((name, idx) => (
+              <View key={name}>
+                {idx > 0 && <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: 20 }} />}
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 13, gap: 12 }}
+                  onPress={() => handleSelect(name)}
+                  activeOpacity={0.6}
+                >
+                  <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.accent + '18', alignItems: 'center', justifyContent: 'center' }}>
+                    <Dumbbell size={14} color={colors.accent} />
+                  </View>
+                  <Text style={{ fontSize: 14, fontWeight: '500', color: colors.textPrimary, flex: 1 }}>{name}</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+
+            {filtered.length === 0 && !showNew && (
+              <Text style={{ fontSize: 13, color: colors.textMuted, textAlign: 'center', paddingVertical: 20 }}>
+                No matches — add as new below
+              </Text>
+            )}
+
+            <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: 20, marginVertical: 4 }} />
+
+            {showNew ? (
+              <View style={{ paddingHorizontal: 20, paddingVertical: 12, gap: 10 }}>
+                <TextInput
+                  ref={newRef}
+                  style={{
+                    backgroundColor: colors.elevated, borderRadius: 10,
+                    borderWidth: 1, borderColor: colors.accent,
+                    paddingHorizontal: 14, paddingVertical: 11,
+                    fontSize: 14, color: colors.textPrimary,
+                  }}
+                  value={newName}
+                  onChangeText={setNewName}
+                  placeholder="e.g. Bench Press"
+                  placeholderTextColor={colors.borderMuted}
+                  returnKeyType="done"
+                  onSubmitEditing={handleNewConfirm}
+                  autoFocus
+                />
+                <TouchableOpacity
+                  style={{ backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 12, alignItems: 'center' }}
+                  onPress={handleNewConfirm}
+                  activeOpacity={0.85}
+                >
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>Add</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, gap: 12 }}
+                onPress={() => { setShowNew(true); setTimeout(() => newRef.current?.focus(), 50) }}
+                activeOpacity={0.6}
+              >
+                <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.accent + '18', alignItems: 'center', justifyContent: 'center' }}>
+                  <Plus size={15} color={colors.accent} />
+                </View>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>New exercise</Text>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </Modal>
+  )
+}
+
 export default function WorkoutScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
@@ -246,6 +420,7 @@ export default function WorkoutScreen() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [logSheetVisible, setLogSheetVisible] = useState(false)
+  const [pickerVisible, setPickerVisible] = useState(false)
   const [prefill, setPrefill] = useState<PrefillData | undefined>()
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
   const [menuVisible, setMenuVisible] = useState(false)
@@ -500,7 +675,7 @@ export default function WorkoutScreen() {
                 <Text style={styles.emptySubtitle}>Log sets one by one — no save needed</Text>
                 <TouchableOpacity
                   style={styles.emptyAddBtn}
-                  onPress={() => { setPrefill(undefined); setLogSheetVisible(true) }}
+                  onPress={() => { setPrefill(undefined); setPickerVisible(true) }}
                   activeOpacity={0.85}
                 >
                   <Plus size={17} color="#fff" />
@@ -575,7 +750,7 @@ export default function WorkoutScreen() {
             <View style={styles.footer}>
               <TouchableOpacity
                 style={styles.logSetBtn}
-                onPress={() => { setPrefill(undefined); setLogSheetVisible(true) }}
+                onPress={() => { setPrefill(undefined); setPickerVisible(true) }}
                 activeOpacity={0.85}
               >
                 <Plus size={17} color="#fff" />
@@ -585,6 +760,17 @@ export default function WorkoutScreen() {
           )}
         </>
       )}
+
+      <ExercisePickerSheet
+        visible={pickerVisible}
+        onClose={() => setPickerVisible(false)}
+        onSelect={name => {
+          setPrefill({ exerciseName: name })
+          setPickerVisible(false)
+          setLogSheetVisible(true)
+        }}
+        colors={colors}
+      />
 
       <LogSetSheet
         visible={logSheetVisible}

@@ -126,7 +126,8 @@ export default function HistoryScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 12 }}
+          style={{ marginBottom: 4 }}
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 10 }}
         >
           <TouchableOpacity
             style={[styles.filterPill, selectedSplitId === null && styles.filterPillActive]}
@@ -158,6 +159,7 @@ export default function HistoryScreen() {
         </View>
       ) : (
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
@@ -209,7 +211,7 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16,
     },
-    headerCenter: { alignItems: 'center', gap: 2 },
+    headerCenter: { flex: 1, alignItems: 'center', gap: 2 },
     title: { fontSize: 17, fontWeight: '700', color: c.textPrimary },
     headerSub: { fontSize: 11, color: c.textMuted },
     scroll: { paddingHorizontal: 20, paddingBottom: 120, gap: 10 },

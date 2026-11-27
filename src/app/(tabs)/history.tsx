@@ -1,10 +1,10 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl,
+  ActivityIndicator, RefreshControl, TextInput,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, Dumbbell, ClipboardList, TrendingUp } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Dumbbell, ClipboardList, TrendingUp, Search, X } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -74,8 +74,12 @@ export default function HistoryScreen() {
   const [groups, setGroups] = useState<DayGroup[]>([])
   const [splits, setSplits] = useState<Split[]>([])
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+
+  const PAGE_SIZE = 15
 
   const load = useCallback(async () => {
     try {
@@ -89,9 +93,20 @@ export default function HistoryScreen() {
   }, [])
 
   const filteredGroups = useMemo(() => {
-    if (!selectedSplitId) return groups
-    return groups.filter(g => g.splitId === selectedSplitId)
-  }, [groups, selectedSplitId])
+    let result = groups
+    if (selectedSplitId) result = result.filter(g => g.splitId === selectedSplitId)
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase()
+      result = result.filter(g => g.exerciseNames.some(n => n.toLowerCase().includes(q)))
+    }
+    return result
+  }, [groups, selectedSplitId, searchQuery])
+
+  // Reset page whenever filter or search changes
+  useEffect(() => { setPage(1) }, [selectedSplitId, searchQuery])
+
+  const pagedGroups = useMemo(() => filteredGroups.slice(0, page * PAGE_SIZE), [filteredGroups, page])
+  const hasMore = filteredGroups.length > pagedGroups.length
 
   useEffect(() => {
     setLoading(true)
@@ -119,6 +134,25 @@ export default function HistoryScreen() {
         <TouchableOpacity onPress={() => router.push('/(tabs)/progress')} hitSlop={8}>
           <TrendingUp size={20} color={colors.textSecondary} />
         </TouchableOpacity>
+      </View>
+
+      {/* Search bar */}
+      <View style={styles.searchRow}>
+        <Search size={15} color={colors.textMuted} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search exercises…"
+          placeholderTextColor={colors.textMuted}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8}>
+            <X size={14} color={colors.textMuted} />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Split filter */}
@@ -154,8 +188,8 @@ export default function HistoryScreen() {
       ) : filteredGroups.length === 0 ? (
         <View style={styles.empty}>
           <ClipboardList size={44} color={colors.border} />
-          <Text style={styles.emptyTxt}>{groups.length === 0 ? 'No workouts yet' : 'No sessions for this split'}</Text>
-          <Text style={styles.emptyHint}>{groups.length === 0 ? 'Add your first workout to see it here' : 'Try selecting a different filter'}</Text>
+          <Text style={styles.emptyTxt}>{groups.length === 0 ? 'No workouts yet' : 'No results found'}</Text>
+          <Text style={styles.emptyHint}>{groups.length === 0 ? 'Add your first workout to see it here' : 'Try a different search or filter'}</Text>
         </View>
       ) : (
         <ScrollView
@@ -164,7 +198,7 @@ export default function HistoryScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         >
-          {filteredGroups.map(g => {
+          {pagedGroups.map(g => {
             const today = isToday(g.date)
             return (
               <TouchableOpacity
@@ -198,6 +232,11 @@ export default function HistoryScreen() {
               </TouchableOpacity>
             )
           })}
+          {hasMore && (
+            <TouchableOpacity style={styles.loadMore} onPress={() => setPage(p => p + 1)} activeOpacity={0.7}>
+              <Text style={styles.loadMoreTxt}>Load more ({filteredGroups.length - pagedGroups.length} remaining)</Text>
+            </TouchableOpacity>
+          )}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -246,5 +285,17 @@ function makeStyles(c: ThemeColors) {
     filterPillActive: { backgroundColor: c.accent + '18', borderColor: c.accent + '55' },
     filterPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
     filterPillTxtActive: { fontSize: 12, fontWeight: '700', color: c.accent },
+    searchRow: {
+      flexDirection: 'row', alignItems: 'center', gap: 8,
+      marginHorizontal: 20, marginBottom: 10,
+      backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 12, paddingVertical: 9,
+    },
+    searchInput: { flex: 1, fontSize: 14, color: c.textPrimary, padding: 0 },
+    loadMore: {
+      marginTop: 4, paddingVertical: 14, alignItems: 'center',
+      backgroundColor: c.elevated, borderRadius: 12, borderWidth: 1, borderColor: c.border,
+    },
+    loadMoreTxt: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
   })
 }

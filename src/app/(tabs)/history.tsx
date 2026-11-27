@@ -4,7 +4,7 @@ import {
   ActivityIndicator, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, Dumbbell, ClipboardList } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Dumbbell, ClipboardList, TrendingUp } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -116,7 +116,9 @@ export default function HistoryScreen() {
             <Text style={styles.headerSub}>{filteredGroups.length} session{filteredGroups.length !== 1 ? 's' : ''}</Text>
           )}
         </View>
-        <View style={{ width: 22 }} />
+        <TouchableOpacity onPress={() => router.push('/(tabs)/progress')} hitSlop={8}>
+          <TrendingUp size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
       </View>
 
       {/* Split filter */}

@@ -7,6 +7,8 @@ import { AuthProvider, useAuth } from '@/context/auth'
 import { ThemeProvider } from '@/context/theme'
 import { requestNotificationPermissions, scheduleDailyNotifications, registerPushToken } from '@/lib/notifications'
 import { api } from '@/lib/api'
+import '@/lib/i18n'
+import { loadSavedLanguage } from '@/lib/i18n'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -48,6 +50,7 @@ function AuthGuard() {
   }
 
   useEffect(() => {
+    loadSavedLanguage()
     getOnboardingSeen().then(seen => {
       setOnboardingSeen(seen)
       setOnboardingChecked(true)

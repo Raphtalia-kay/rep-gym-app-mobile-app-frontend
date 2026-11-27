@@ -10,6 +10,7 @@ import Svg, { Path, Circle, Line, Text as SvgText } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 
 const ACCENT = '#5B8DC8'
@@ -105,6 +106,7 @@ function LogWeightSheet({
   colors: ThemeColors
   unit: WeightUnit
 }) {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(400)).current
   const [weight, setWeight] = useState('')
@@ -126,13 +128,13 @@ function LogWeightSheet({
 
   async function handleLog() {
     const w = parseFloat(weight)
-    if (!w || w <= 0) { setError('Enter a valid weight'); return }
+    if (!w || w <= 0) { setError(t('weight.enterValidWeight')); return }
     setSaving(true)
     try {
       await onLog(toKg(w, unit), note.trim())
       onClose()
     } catch {
-      setError('Failed to save')
+      setError(t('weight.failedToSave'))
       setSaving(false)
     }
   }
@@ -158,11 +160,11 @@ function LogWeightSheet({
         }}>
           <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Log Weight</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>{t('weight.logTitle')}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
 
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight ({unit})</Text>
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('weight.weightLabel')} ({unit})</Text>
           <TextInput
             ref={inputRef}
             style={{
@@ -181,7 +183,7 @@ function LogWeightSheet({
           />
 
           <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>
-            Note <Text style={{ color: colors.textMuted, fontWeight: '400' }}>(optional)</Text>
+            {t('weight.note')} <Text style={{ color: colors.textMuted, fontWeight: '400' }}>({t('common.optional').toLowerCase()})</Text>
           </Text>
           <TextInput
             style={{
@@ -209,7 +211,7 @@ function LogWeightSheet({
           >
             {saving
               ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Save</Text>
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -221,6 +223,7 @@ function LogWeightSheet({
 export default function WeightScreen() {
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [logs, setLogs] = useState<WeightLog[]>([])
   const [loading, setLoading] = useState(true)
@@ -256,15 +259,15 @@ export default function WeightScreen() {
   }
 
   function handleDelete(log: WeightLog) {
-    Alert.alert('Delete entry', `Delete ${toDisplay(log.weight, unit).toFixed(1)} ${unit}?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('weight.deleteTitle'), `${toDisplay(log.weight, unit).toFixed(1)} ${unit}?`, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete', style: 'destructive', onPress: async () => {
+        text: t('common.delete'), style: 'destructive', onPress: async () => {
           try {
             await api.delete(`/api/weight/${log.id}`)
             setLogs(prev => prev.filter(l => l.id !== log.id))
           } catch {
-            Alert.alert('Error', 'Failed to delete entry')
+            Alert.alert(t('common.error'), t('weight.failedToDelete'))
           }
         },
       },
@@ -316,8 +319,8 @@ export default function WeightScreen() {
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.title}>Body Weight</Text>
-          {!loading && logs.length > 0 && <Text style={styles.headerSub}>{logs.length} entries</Text>}
+          <Text style={styles.title}>{t('weight.title')}</Text>
+          {!loading && logs.length > 0 && <Text style={styles.headerSub}>{logs.length} {t('weight.entries')}</Text>}
         </View>
         <TouchableOpacity onPress={() => setSheetVisible(true)} hitSlop={8}>
           <Plus size={22} color={ACCENT} />
@@ -329,11 +332,11 @@ export default function WeightScreen() {
       ) : logs.length === 0 ? (
         <View style={styles.empty}>
           <Scale size={48} color={colors.border} />
-          <Text style={styles.emptyTxt}>No weigh-ins yet</Text>
-          <Text style={styles.emptyHint}>Log your first weight to start tracking</Text>
+          <Text style={styles.emptyTxt}>{t('weight.noWeighIns')}</Text>
+          <Text style={styles.emptyHint}>{t('weight.hint')}</Text>
           <TouchableOpacity style={styles.emptyBtn} onPress={() => setSheetVisible(true)} activeOpacity={0.85}>
             <Plus size={16} color="#fff" />
-            <Text style={styles.emptyBtnTxt}>Log weight</Text>
+            <Text style={styles.emptyBtnTxt}>{t('weight.logWeight')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -344,7 +347,7 @@ export default function WeightScreen() {
         >
           {/* Latest */}
           <View style={styles.heroCard}>
-            <Text style={styles.heroLabel}>Current</Text>
+            <Text style={styles.heroLabel}>{t('weight.current')}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
               <Text style={styles.heroValue}>{toDisplay(latest.weight, unit).toFixed(1)}</Text>
               <Text style={styles.heroUnit}>{unit}</Text>
@@ -367,11 +370,11 @@ export default function WeightScreen() {
           {/* Averages */}
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
-              <Text style={styles.statLabel}>7-day avg</Text>
+              <Text style={styles.statLabel}>{t('weight.sevenDayAvg')}</Text>
               <Text style={styles.statValue}>{weekAvg ? toDisplay(weekAvg, unit).toFixed(1) : '—'}<Text style={styles.statUnit}> {unit}</Text></Text>
             </View>
             <View style={styles.statCard}>
-              <Text style={styles.statLabel}>30-day avg</Text>
+              <Text style={styles.statLabel}>{t('weight.thirtyDayAvg')}</Text>
               <Text style={styles.statValue}>{monthAvg ? toDisplay(monthAvg, unit).toFixed(1) : '—'}<Text style={styles.statUnit}> {unit}</Text></Text>
             </View>
           </View>
@@ -379,7 +382,7 @@ export default function WeightScreen() {
           {/* Chart */}
           {logs.length >= 2 && (
             <View style={styles.chartCard}>
-              <Text style={styles.chartTitle}>Trend (last 30 days)</Text>
+              <Text style={styles.chartTitle}>{t('weight.trend')}</Text>
               <WeightChart logs={logs} colors={colors} />
             </View>
           )}
@@ -387,7 +390,7 @@ export default function WeightScreen() {
           {/* Log button */}
           <TouchableOpacity style={styles.logBtn} onPress={() => setSheetVisible(true)} activeOpacity={0.85}>
             <Plus size={17} color="#fff" />
-            <Text style={styles.logBtnTxt}>Log weight</Text>
+            <Text style={styles.logBtnTxt}>{t('weight.logWeight')}</Text>
           </TouchableOpacity>
 
           {/* History grouped by date */}

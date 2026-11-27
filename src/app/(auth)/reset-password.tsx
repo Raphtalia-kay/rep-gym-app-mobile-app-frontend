@@ -6,6 +6,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 function RepLogo() {
   return (
@@ -49,6 +50,7 @@ export default function ResetPasswordScreen() {
   const { resendOTP } = useAuth()
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const [otp, setOtp] = useState('')
@@ -71,14 +73,14 @@ export default function ResetPasswordScreen() {
       setCooldown(60)
       setOtp('')
     } catch {
-      setError('Failed to resend. Try again.')
+      setError(t('auth.failedToResend'))
     } finally {
       setResending(false)
     }
   }
 
   function handleContinue() {
-    if (otp.length !== 6) { setError('Enter the full 6-digit code'); return }
+    if (otp.length !== 6) { setError(t('auth.enterFullCode')); return }
     router.push(`/(auth)/new-password?email=${encodeURIComponent(email)}&otp=${otp}`)
   }
 
@@ -87,13 +89,13 @@ export default function ResetPasswordScreen() {
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <RepLogo />
-          <Text style={styles.title}>Check your email</Text>
-          <Text style={styles.subtitle}>Enter the code sent to</Text>
+          <Text style={styles.title}>{t('auth.checkEmail')}</Text>
+          <Text style={styles.subtitle}>{t('auth.sentCodeTo')}</Text>
           <Text style={styles.email}>{email}</Text>
         </View>
 
         <View style={styles.form}>
-          <Text style={styles.sectionLabel}>Verification code</Text>
+          <Text style={styles.sectionLabel}>{t('auth.verificationCode')}</Text>
           <TouchableOpacity activeOpacity={1} onPress={() => otpInputRef.current?.focus()}>
             <OTPBoxes value={otp} colors={colors} />
             <TextInput
@@ -108,14 +110,14 @@ export default function ResetPasswordScreen() {
           </TouchableOpacity>
 
           <View style={styles.resendRow}>
-            <Text style={styles.resendLabel}>Didn't receive it? </Text>
+            <Text style={styles.resendLabel}>{t('auth.didntReceiveIt')}</Text>
             {cooldown > 0 ? (
-              <Text style={styles.resendCooldown}>Resend in {cooldown}s</Text>
+              <Text style={styles.resendCooldown}>{t('auth.resendIn', { count: cooldown })}</Text>
             ) : (
               <TouchableOpacity onPress={handleResend} disabled={resending}>
                 {resending
                   ? <ActivityIndicator size="small" color={colors.accent} />
-                  : <Text style={styles.resendLink}>Resend code</Text>
+                  : <Text style={styles.resendLink}>{t('auth.resendCode')}</Text>
                 }
               </TouchableOpacity>
             )}
@@ -128,7 +130,7 @@ export default function ResetPasswordScreen() {
             onPress={handleContinue}
             disabled={otp.length !== 6}
           >
-            <Text style={styles.buttonText}>Continue</Text>
+            <Text style={styles.buttonText}>{t('auth.continueBtn')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

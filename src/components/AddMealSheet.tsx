@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import GymCat, { GymCatPose } from './DumbbellCharacter'
 import { ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
@@ -37,6 +38,7 @@ type Props = {
 }
 
 export default function AddMealSheet({ visible, onClose, onAdd, colors, initial }: Props) {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
   const [mealType, setMealType] = useState<MealType>(getDefaultMealType())
@@ -62,15 +64,15 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
   }, [visible])
 
   async function handleAdd() {
-    if (!mealName.trim()) { setError('Enter a meal name'); return }
+    if (!mealName.trim()) { setError(t('nutrition.enterMealName')); return }
     const cal = parseInt(calories) || 0
     const prot = parseInt(protein) || 0
-    if (cal === 0 && prot === 0) { setError('Enter calories or protein (or both)'); return }
+    if (cal === 0 && prot === 0) { setError(t('nutrition.enterCaloriesOrProtein')); return }
     try {
       await onAdd(mealName.trim(), cal, prot, mealType)
       onClose()
     } catch (e: any) {
-      setError(e?.response?.data?.error ?? e?.message ?? 'Failed to add meal')
+      setError(e?.response?.data?.error ?? e?.message ?? t('common.error'))
     }
   }
 
@@ -96,7 +98,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
 
           {/* Header */}
           <View style={styles.headerRow}>
-            <Text style={[styles.headerTxt, { color: colors.textPrimary }]}>Add meal</Text>
+            <Text style={[styles.headerTxt, { color: colors.textPrimary }]}>{t('nutrition.addMeal')}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}>
               <X size={20} color={colors.textMuted} />
             </TouchableOpacity>
@@ -120,14 +122,14 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
                   color: mealType === key ? colors.textPrimary : colors.textMuted,
                   fontWeight: mealType === key ? '700' : '500',
                 }]}>
-                  {label}
+                  {t(`nutrition.${key}`)}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
 
           {/* Meal name */}
-          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Meal name</Text>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('nutrition.mealName')}</Text>
           <TextInput
             ref={nameRef}
             style={[styles.input, {
@@ -146,7 +148,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
           <View style={styles.macroRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                Calories {''}
+                {t('nutrition.calories')} {''}
                 <Text style={{ color: colors.textMuted, fontWeight: '400' }}>(kcal)</Text>
               </Text>
               <TextInput
@@ -166,7 +168,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                Protein {''}
+                {t('nutrition.protein')} {''}
                 <Text style={{ color: colors.textMuted, fontWeight: '400' }}>(g)</Text>
               </Text>
               <TextInput
@@ -196,7 +198,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
             onPress={handleAdd}
             activeOpacity={0.85}
           >
-            <Text style={[styles.addBtnTxt, { color: colors.bg }]}>Add meal</Text>
+            <Text style={[styles.addBtnTxt, { color: colors.bg }]}>{t('nutrition.addMeal')}</Text>
           </TouchableOpacity>
         </Animated.View>
       </KeyboardAvoidingView>

@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 function RepLogo() {
   return (
@@ -23,6 +24,7 @@ export default function NewPasswordScreen() {
   const { resetPasswordWithOTP } = useAuth()
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const [password, setPassword] = useState('')
@@ -36,15 +38,15 @@ export default function NewPasswordScreen() {
 
   async function handleReset() {
     setError('')
-    if (!otp || !/^\d{6}$/.test(otp)) { setError('Invalid or missing reset code'); return }
-    if (password.length < 8) { setError('Password must be at least 8 characters'); return }
-    if (password !== confirmPassword) { setError('Passwords do not match'); return }
+    if (!otp || !/^\d{6}$/.test(otp)) { setError(t('auth.invalidOrMissingCode')); return }
+    if (password.length < 8) { setError(t('auth.passwordMinLength')); return }
+    if (password !== confirmPassword) { setError(t('auth.passwordsDoNotMatch')); return }
     setLoading(true)
     try {
       await resetPasswordWithOTP(email, otp, password)
       setSuccess(true)
     } catch (e: any) {
-      const msg = e?.response?.data?.message || e?.response?.data?.error || 'Invalid code or request expired'
+      const msg = e?.response?.data?.message || e?.response?.data?.error || t('auth.invalidCodeExpired')
       setError(msg)
     } finally {
       setLoading(false)
@@ -57,11 +59,11 @@ export default function NewPasswordScreen() {
         <ScrollView contentContainerStyle={styles.inner}>
           <View style={styles.header}>
             <RepLogo />
-            <Text style={styles.title}>Password reset!</Text>
-            <Text style={styles.subtitle}>Your password has been updated. You can now log in.</Text>
+            <Text style={styles.title}>{t('auth.passwordReset')}</Text>
+            <Text style={styles.subtitle}>{t('auth.passwordUpdated')}</Text>
           </View>
           <TouchableOpacity style={styles.button} onPress={() => router.replace('/(auth)/sign-in')}>
-            <Text style={styles.buttonText}>Go to log in</Text>
+            <Text style={styles.buttonText}>{t('auth.goToLogin')}</Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -73,12 +75,12 @@ export default function NewPasswordScreen() {
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <RepLogo />
-          <Text style={styles.title}>New password</Text>
-          <Text style={styles.subtitle}>Choose a strong password for your account</Text>
+          <Text style={styles.title}>{t('auth.newPassword')}</Text>
+          <Text style={styles.subtitle}>{t('auth.newPasswordSubtitle')}</Text>
         </View>
 
         <View style={styles.form}>
-          <Text style={styles.sectionLabel}>New password</Text>
+          <Text style={styles.sectionLabel}>{t('auth.newPassword')}</Text>
           <View style={[styles.inputWrapper, error && password.length < 8 ? styles.inputError : null]}>
             <TextInput
               style={styles.inputFlex}
@@ -96,7 +98,7 @@ export default function NewPasswordScreen() {
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.sectionLabel}>Confirm password</Text>
+          <Text style={styles.sectionLabel}>{t('auth.confirmPassword')}</Text>
           <View style={[styles.inputWrapper, error && password !== confirmPassword ? styles.inputError : null]}>
             <TextInput
               ref={confirmRef}
@@ -121,7 +123,7 @@ export default function NewPasswordScreen() {
             onPress={handleReset}
             disabled={loading || !password || !confirmPassword}
           >
-            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>Reset password</Text>}
+            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>{t('auth.resetPassword')}</Text>}
           </TouchableOpacity>
         </View>
       </ScrollView>

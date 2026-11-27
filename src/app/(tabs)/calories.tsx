@@ -11,6 +11,7 @@ import AddMealSheet, { MealType, MEAL_TYPES, getDefaultMealType } from '@/compon
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 const CAL_COLOR = '#C8893E'
 
@@ -30,6 +31,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   onConfirm: () => void
   colors: ThemeColors
 }) {
+  const { t } = useTranslation()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }} pointerEvents="box-none">
@@ -44,9 +46,9 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
           }}>
             <Trash2 size={24} color={CAL_COLOR} />
           </View>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete meal?</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>{t('nutrition.deleteMeal')}</Text>
           <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
-            This action cannot be undone.
+            {t('nutrition.cannotBeUndone')}
           </Text>
           <TouchableOpacity
             style={{
@@ -56,7 +58,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
             onPress={onConfirm}
             activeOpacity={0.85}
           >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.delete')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={{
@@ -67,7 +69,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
             onPress={onCancel}
             activeOpacity={0.7}
           >
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -80,6 +82,7 @@ export default function CaloriesScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
@@ -97,8 +100,8 @@ export default function CaloriesScreen() {
   }
 
   function formatDateLabel(d: string) {
-    if (d === today) return 'Today'
-    if (d === shiftDate(today, -1)) return 'Yesterday'
+    if (d === today) return t('common.today')
+    if (d === shiftDate(today, -1)) return t('common.yesterday')
     const [y, m, day] = d.split('-').map(Number)
     return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   }
@@ -168,12 +171,12 @@ export default function CaloriesScreen() {
     }
     return order.filter(k => groups[k]?.length > 0).map(k => ({
       key: k,
-      label: MEAL_TYPES.find(m => m.key === k)?.label ?? 'Other',
+      label: t(`nutrition.${k}`),
       pose: (MEAL_TYPES.find(m => m.key === k)?.pose ?? 'default') as GymCatPose,
       entries: groups[k],
       subtotal: groups[k].reduce((s, e) => s + e.calories, 0),
     }))
-  }, [data.entries])
+  }, [data.entries, t])
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -186,7 +189,7 @@ export default function CaloriesScreen() {
           <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} hitSlop={8} style={styles.backBtn}>
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.title}>Calories</Text>
+          <Text style={styles.title}>{t('nutrition.calories')}</Text>
           <View style={{ flex: 1 }} />
           <View style={styles.dateNav}>
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
@@ -222,7 +225,7 @@ export default function CaloriesScreen() {
           </View>
           {pct >= 100 && (
             <Text style={{ fontSize: 13, color: colors.error, fontWeight: '600', textAlign: 'center' }}>
-              Daily limit reached!
+              {t('nutrition.dailyLimitReached')}
             </Text>
           )}
         </View>
@@ -234,7 +237,7 @@ export default function CaloriesScreen() {
           activeOpacity={0.85}
         >
           <Plus size={18} color="#fff" />
-          <Text style={styles.addBtnTxt}>Add meal</Text>
+          <Text style={styles.addBtnTxt}>{t('nutrition.addMeal')}</Text>
         </TouchableOpacity>
 
         {/* Grouped entries */}
@@ -242,8 +245,8 @@ export default function CaloriesScreen() {
           <ActivityIndicator color={CAL_COLOR} style={{ marginTop: 32 }} />
         ) : grouped.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTxt}>No meals logged today</Text>
-            <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>
+            <Text style={styles.emptyTxt}>{t('nutrition.noMealsToday')}</Text>
+            <Text style={styles.emptyHint}>{t('nutrition.tapToAddFirst')}</Text>
           </View>
         ) : (
           grouped.map(group => (

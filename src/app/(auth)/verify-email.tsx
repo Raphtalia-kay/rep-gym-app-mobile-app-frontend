@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Mail } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 function RepLogo() {
   return (
@@ -50,6 +51,7 @@ export default function VerifyEmailScreen() {
   const { verifyEmail, resendOTP } = useAuth()
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const [otp, setOtp] = useState('')
@@ -67,7 +69,7 @@ export default function VerifyEmailScreen() {
 
   async function handleVerify() {
     if (otp.length !== 6) {
-      setError('Enter the full 6-digit code')
+      setError(t('auth.enterFullCode'))
       return
     }
     setError('')
@@ -76,7 +78,7 @@ export default function VerifyEmailScreen() {
       await verifyEmail(email, otp)
       router.replace('/(auth)/profile-setup')
     } catch (e: any) {
-      const msg = e?.response?.data?.message || e?.response?.data?.error || 'Invalid code, please try again'
+      const msg = e?.response?.data?.message || e?.response?.data?.error || t('auth.invalidCode')
       setError(msg)
       setOtp('')
     } finally {
@@ -92,7 +94,7 @@ export default function VerifyEmailScreen() {
       setCooldown(60)
       setOtp('')
     } catch {
-      setError('Failed to resend. Try again.')
+      setError(t('auth.failedToResend'))
     } finally {
       setResending(false)
     }
@@ -106,8 +108,8 @@ export default function VerifyEmailScreen() {
           <View style={styles.iconWrap}>
             <Mail size={28} color={colors.accent} />
           </View>
-          <Text style={styles.title}>Check your email</Text>
-          <Text style={styles.subtitle}>We sent a 6-digit code to</Text>
+          <Text style={styles.title}>{t('auth.checkEmail')}</Text>
+          <Text style={styles.subtitle}>{t('auth.sentCodeTo')}</Text>
           <Text style={styles.email}>{email}</Text>
         </View>
 
@@ -138,19 +140,19 @@ export default function VerifyEmailScreen() {
           >
             {loading
               ? <ActivityIndicator color="#000" />
-              : <Text style={styles.buttonText}>Verify email</Text>
+              : <Text style={styles.buttonText}>{t('auth.verifyEmail')}</Text>
             }
           </TouchableOpacity>
 
           <View style={styles.resendRow}>
-            <Text style={styles.resendLabel}>Didn't receive it? </Text>
+            <Text style={styles.resendLabel}>{t('auth.didntReceiveIt')}</Text>
             {cooldown > 0 ? (
-              <Text style={styles.resendCooldown}>Resend in {cooldown}s</Text>
+              <Text style={styles.resendCooldown}>{t('auth.resendIn', { count: cooldown })}</Text>
             ) : (
               <TouchableOpacity onPress={handleResend} disabled={resending}>
                 {resending
                   ? <ActivityIndicator size="small" color={colors.accent} />
-                  : <Text style={styles.resendLink}>Resend code</Text>
+                  : <Text style={styles.resendLink}>{t('auth.resendCode')}</Text>
                 }
               </TouchableOpacity>
             )}

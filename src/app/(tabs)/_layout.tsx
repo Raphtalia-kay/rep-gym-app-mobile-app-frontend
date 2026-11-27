@@ -1,8 +1,10 @@
 import { Tabs } from 'expo-router'
 import { Home, Dumbbell, Sparkles, User } from 'lucide-react-native'
 import FloatingTabBar from '@/components/floating-tab-bar'
+import { useTranslation } from 'react-i18next'
 
 export default function TabsLayout() {
+  const { t } = useTranslation()
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
@@ -11,28 +13,28 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="(home)"
         options={{
-          title: 'Home',
+          title: t('tabs.home'),
           tabBarIcon: ({ color }) => <Home color={color} size={20} />,
         }}
       />
       <Tabs.Screen
         name="workout"
         options={{
-          title: 'Workout',
+          title: t('tabs.workout'),
           tabBarIcon: ({ color }) => <Dumbbell color={color} size={20} />,
         }}
       />
       <Tabs.Screen
         name="ai"
         options={{
-          title: 'AI',
+          title: t('tabs.ai'),
           tabBarIcon: ({ color }) => <Sparkles color={color} size={20} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: t('tabs.profile'),
           tabBarIcon: ({ color }) => <User color={color} size={20} />,
         }}
       />

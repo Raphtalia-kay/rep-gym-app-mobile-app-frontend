@@ -8,10 +8,12 @@ import { ChevronLeft, Beef, Footprints, Flame, Droplets } from 'lucide-react-nat
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 export default function EditTargetsScreen() {
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [protein, setProtein] = useState('')
   const [steps, setSteps] = useState('')
@@ -41,7 +43,7 @@ export default function EditTargetsScreen() {
       })
       router.replace('/(tabs)/profile')
     } catch {
-      Alert.alert('Error', 'Failed to save targets')
+      Alert.alert(t('common.error'), t('editTargets.failedToSave'))
     }
     setSaving(false)
   }
@@ -62,8 +64,8 @@ export default function EditTargetsScreen() {
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
 
-          <Text style={styles.title}>Daily targets</Text>
-          <Text style={styles.subtitle}>Set your daily goals</Text>
+          <Text style={styles.title}>{t('profile.dailyTargets')}</Text>
+          <Text style={styles.subtitle}>{t('editTargets.subtitle')}</Text>
           <View style={{ height: 28 }} />
 
           {loading ? (
@@ -76,7 +78,7 @@ export default function EditTargetsScreen() {
                   <View style={[styles.labelIcon, { backgroundColor: colors.warningBg }]}>
                     <Beef size={13} color={colors.warning} />
                   </View>
-                  <Text style={[styles.label, { color: colors.warning }]}>Protein goal</Text>
+                  <Text style={[styles.label, { color: colors.warning }]}>{t('editTargets.proteinGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: colors.warning + '33' }]}>
                   <TextInput
@@ -87,7 +89,7 @@ export default function EditTargetsScreen() {
                     placeholder="120"
                     placeholderTextColor={colors.textMuted}
                   />
-                  <Text style={styles.unit}>grams / day</Text>
+                  <Text style={styles.unit}>{t('editTargets.gramsPerDay')}</Text>
                 </View>
               </View>
 
@@ -97,7 +99,7 @@ export default function EditTargetsScreen() {
                   <View style={[styles.labelIcon, { backgroundColor: '#0F2744' }]}>
                     <Footprints size={13} color="#60A5FA" />
                   </View>
-                  <Text style={[styles.label, { color: '#60A5FA' }]}>Steps goal</Text>
+                  <Text style={[styles.label, { color: '#60A5FA' }]}>{t('editTargets.stepsGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
                   <TextInput
@@ -108,7 +110,7 @@ export default function EditTargetsScreen() {
                     placeholder="10000"
                     placeholderTextColor={colors.textMuted}
                   />
-                  <Text style={styles.unit}>steps / day</Text>
+                  <Text style={styles.unit}>{t('editTargets.stepsPerDay')}</Text>
                 </View>
               </View>
 
@@ -118,7 +120,7 @@ export default function EditTargetsScreen() {
                   <View style={[styles.labelIcon, { backgroundColor: '#2A1A06' }]}>
                     <Flame size={13} color="#C8893E" />
                   </View>
-                  <Text style={[styles.label, { color: '#C8893E' }]}>Calories goal</Text>
+                  <Text style={[styles.label, { color: '#C8893E' }]}>{t('editTargets.caloriesGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
                   <TextInput
@@ -129,7 +131,7 @@ export default function EditTargetsScreen() {
                     placeholder="2000"
                     placeholderTextColor={colors.textMuted}
                   />
-                  <Text style={styles.unit}>kcal / day</Text>
+                  <Text style={styles.unit}>{t('editTargets.kcalPerDay')}</Text>
                 </View>
               </View>
 
@@ -139,7 +141,7 @@ export default function EditTargetsScreen() {
                   <View style={[styles.labelIcon, { backgroundColor: '#172554' }]}>
                     <Droplets size={13} color="#60A5FA" />
                   </View>
-                  <Text style={[styles.label, { color: '#60A5FA' }]}>Water goal</Text>
+                  <Text style={[styles.label, { color: '#60A5FA' }]}>{t('editTargets.waterGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
                   <TextInput
@@ -150,7 +152,7 @@ export default function EditTargetsScreen() {
                     placeholder="2000"
                     placeholderTextColor={colors.textMuted}
                   />
-                  <Text style={styles.unit}>ml / day</Text>
+                  <Text style={styles.unit}>{t('editTargets.mlPerDay')}</Text>
                 </View>
               </View>
             </View>
@@ -160,7 +162,7 @@ export default function EditTargetsScreen() {
           <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving} activeOpacity={0.9}>
             {saving
               ? <ActivityIndicator color={colors.accentText} />
-              : <Text style={styles.saveTxt}>Save</Text>
+              : <Text style={styles.saveTxt}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </ScrollView>

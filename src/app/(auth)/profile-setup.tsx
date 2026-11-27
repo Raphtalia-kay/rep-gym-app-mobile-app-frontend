@@ -7,22 +7,23 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'
 type GoalType = 'lose' | 'maintain' | 'gain'
 
-const ACTIVITY_OPTIONS: { key: ActivityLevel; label: string; desc: string; multiplier: number }[] = [
-  { key: 'sedentary',  label: 'Sedentary',   desc: 'Little or no exercise',      multiplier: 1.2 },
-  { key: 'light',      label: 'Light',        desc: '1–3 days/week',              multiplier: 1.375 },
-  { key: 'moderate',   label: 'Moderate',     desc: '3–5 days/week',              multiplier: 1.55 },
-  { key: 'active',     label: 'Active',       desc: '6–7 days/week',              multiplier: 1.725 },
-  { key: 'very_active',label: 'Very active',  desc: 'Hard exercise + physical job', multiplier: 1.9 },
+const ACTIVITY_OPTIONS: { key: ActivityLevel; labelKey: string; descKey: string; multiplier: number }[] = [
+  { key: 'sedentary',   labelKey: 'profileSetup.sedentary',  descKey: 'profileSetup.sedentaryDesc',  multiplier: 1.2 },
+  { key: 'light',       labelKey: 'profileSetup.light',      descKey: 'profileSetup.lightDesc',      multiplier: 1.375 },
+  { key: 'moderate',    labelKey: 'profileSetup.moderate',   descKey: 'profileSetup.moderateDesc',   multiplier: 1.55 },
+  { key: 'active',      labelKey: 'profileSetup.active',     descKey: 'profileSetup.activeDesc',     multiplier: 1.725 },
+  { key: 'very_active', labelKey: 'profileSetup.veryActive', descKey: 'profileSetup.veryActiveDesc', multiplier: 1.9 },
 ]
 
-const GOAL_OPTIONS: { key: GoalType; label: string; desc: string; calAdj: number; proteinMultiplier: number }[] = [
-  { key: 'lose',     label: 'Lose weight',   desc: '−500 kcal/day deficit',  calAdj: -500, proteinMultiplier: 2.0 },
-  { key: 'maintain', label: 'Maintain',      desc: 'Stay at current weight', calAdj: 0,    proteinMultiplier: 1.6 },
-  { key: 'gain',     label: 'Gain muscle',   desc: '+300 kcal/day surplus',  calAdj: 300,  proteinMultiplier: 2.2 },
+const GOAL_OPTIONS: { key: GoalType; labelKey: string; descKey: string; calAdj: number; proteinMultiplier: number }[] = [
+  { key: 'lose',     labelKey: 'profileSetup.loseWeight',  descKey: 'profileSetup.loseWeightDesc',  calAdj: -500, proteinMultiplier: 2.0 },
+  { key: 'maintain', labelKey: 'profileSetup.maintain',    descKey: 'profileSetup.maintainDesc',    calAdj: 0,    proteinMultiplier: 1.6 },
+  { key: 'gain',     labelKey: 'profileSetup.gainMuscle',  descKey: 'profileSetup.gainMuscleDesc',  calAdj: 300,  proteinMultiplier: 2.2 },
 ]
 
 function calcBMR(weight: number, height: number, age: number, gender: string): number {
@@ -49,6 +50,7 @@ function RepLogoSmall({ colors }: { colors: ThemeColors }) {
 export default function ProfileSetupScreen() {
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const [name, setName] = useState('')
@@ -109,16 +111,16 @@ export default function ProfileSetupScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <RepLogoSmall colors={colors} />
           <View style={{ height: 20 }} />
-          <Text style={styles.title}>Set up your profile</Text>
-          <Text style={styles.subtitle}>We'll calculate your personalised calorie & protein targets</Text>
+          <Text style={styles.title}>{t('profileSetup.title')}</Text>
+          <Text style={styles.subtitle}>{t('profileSetup.subtitle')}</Text>
           <View style={{ height: 24 }} />
 
           {/* Basic info */}
-          <Text style={styles.sectionLabel}>BASIC INFO</Text>
+          <Text style={styles.sectionLabel}>{t('profileSetup.basicInfo')}</Text>
           <View style={styles.form}>
             <TextInput
               style={styles.input}
-              placeholder="Full name (optional)"
+              placeholder={t('profileSetup.fullName')}
               placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}
@@ -126,7 +128,7 @@ export default function ProfileSetupScreen() {
             <View style={styles.row}>
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                placeholder="Weight (kg)"
+                placeholder={t('profileSetup.weightPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 value={weight}
                 onChangeText={setWeight}
@@ -134,7 +136,7 @@ export default function ProfileSetupScreen() {
               />
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                placeholder="Height (cm)"
+                placeholder={t('profileSetup.heightPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 value={height}
                 onChangeText={setHeight}
@@ -143,7 +145,7 @@ export default function ProfileSetupScreen() {
             </View>
             <TextInput
               style={styles.input}
-              placeholder="Age"
+              placeholder={t('profileSetup.agePlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={age}
               onChangeText={setAge}
@@ -160,7 +162,7 @@ export default function ProfileSetupScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={[styles.pillTxt, gender === g && styles.pillTxtActive]}>
-                    {g === 'male' ? '♂ Male' : '♀ Female'}
+                    {g === 'male' ? t('profileSetup.male') : t('profileSetup.female')}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -170,7 +172,7 @@ export default function ProfileSetupScreen() {
           <View style={{ height: 24 }} />
 
           {/* Activity level */}
-          <Text style={styles.sectionLabel}>ACTIVITY LEVEL</Text>
+          <Text style={styles.sectionLabel}>{t('profileSetup.activityLevel')}</Text>
           <View style={styles.optionList}>
             {ACTIVITY_OPTIONS.map(opt => (
               <TouchableOpacity
@@ -180,8 +182,8 @@ export default function ProfileSetupScreen() {
                 activeOpacity={0.7}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.optionLabel, activity === opt.key && { color: colors.accent }]}>{opt.label}</Text>
-                  <Text style={styles.optionDesc}>{opt.desc}</Text>
+                  <Text style={[styles.optionLabel, activity === opt.key && { color: colors.accent }]}>{t(opt.labelKey)}</Text>
+                  <Text style={styles.optionDesc}>{t(opt.descKey)}</Text>
                 </View>
                 <View style={[styles.radio, activity === opt.key && styles.radioActive]}>
                   {activity === opt.key && <View style={styles.radioDot} />}
@@ -193,7 +195,7 @@ export default function ProfileSetupScreen() {
           <View style={{ height: 24 }} />
 
           {/* Goal */}
-          <Text style={styles.sectionLabel}>YOUR GOAL</Text>
+          <Text style={styles.sectionLabel}>{t('profileSetup.yourGoal')}</Text>
           <View style={styles.pillRow}>
             {GOAL_OPTIONS.map(opt => (
               <TouchableOpacity
@@ -202,8 +204,8 @@ export default function ProfileSetupScreen() {
                 onPress={() => setGoal(opt.key)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.goalPillTxt, goal === opt.key && styles.goalPillTxtActive]}>{opt.label}</Text>
-                <Text style={[styles.goalPillDesc, goal === opt.key && { color: colors.accent }]}>{opt.desc}</Text>
+                <Text style={[styles.goalPillTxt, goal === opt.key && styles.goalPillTxtActive]}>{t(opt.labelKey)}</Text>
+                <Text style={[styles.goalPillDesc, goal === opt.key && { color: colors.accent }]}>{t(opt.descKey)}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -211,21 +213,21 @@ export default function ProfileSetupScreen() {
           {/* BMR preview */}
           {preview && (
             <View style={styles.previewCard}>
-              <Text style={styles.previewTitle}>Your calculated targets</Text>
+              <Text style={styles.previewTitle}>{t('profileSetup.calculatedTargets')}</Text>
               <View style={styles.previewRow}>
                 <View style={styles.previewItem}>
                   <Text style={[styles.previewValue, { color: '#C8893E' }]}>{preview.caloriesGoal.toLocaleString()}</Text>
-                  <Text style={styles.previewLabel}>kcal / day</Text>
+                  <Text style={styles.previewLabel}>{t('profileSetup.kcalPerDay')}</Text>
                 </View>
                 <View style={styles.previewDivider} />
                 <View style={styles.previewItem}>
                   <Text style={[styles.previewValue, { color: colors.warning }]}>{preview.proteinGoal}g</Text>
-                  <Text style={styles.previewLabel}>protein / day</Text>
+                  <Text style={styles.previewLabel}>{t('profileSetup.proteinPerDay')}</Text>
                 </View>
                 <View style={styles.previewDivider} />
                 <View style={styles.previewItem}>
                   <Text style={[styles.previewValue, { color: colors.textSecondary }]}>{preview.tdee.toLocaleString()}</Text>
-                  <Text style={styles.previewLabel}>TDEE</Text>
+                  <Text style={styles.previewLabel}>{t('profileSetup.tdee')}</Text>
                 </View>
               </View>
             </View>
@@ -234,12 +236,12 @@ export default function ProfileSetupScreen() {
           <View style={{ height: 24 }} />
 
           <TouchableOpacity style={styles.btn} onPress={handleContinue} disabled={loading} activeOpacity={0.9}>
-            {loading ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.btnTxt}>Continue</Text>}
+            {loading ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.btnTxt}>{t('profileSetup.continueBtn')}</Text>}
           </TouchableOpacity>
 
           <View style={{ height: 16 }} />
           <TouchableOpacity onPress={() => router.replace('/(tabs)')} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-            <Text style={styles.skipTxt}>Skip for now</Text>
+            <Text style={styles.skipTxt}>{t('profileSetup.skipForNow')}</Text>
           </TouchableOpacity>
           <View style={{ height: 16 }} />
         </ScrollView>

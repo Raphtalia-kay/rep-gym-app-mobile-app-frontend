@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 import Animated, {
   useSharedValue, useAnimatedStyle,
   withSpring, withTiming, withDelay, withRepeat, withSequence,
@@ -91,6 +92,7 @@ function Dots({ active }: { active: number }) {
 export default function SplashScreen() {
   const router = useRouter()
   const { colors, isDark } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const [poseIndex, setPoseIndex] = useState(0)
@@ -196,12 +198,12 @@ export default function SplashScreen() {
       {/* ── Text ── */}
       <Animated.View style={[{ alignItems: 'center', gap: 10 }, textStyle]}>
         <Text style={styles.rep}>REP</Text>
-        <Text style={styles.tagline}>Three things. Every day.</Text>
+        <Text style={styles.tagline}>{t('splash.tagline')}</Text>
       </Animated.View>
 
       <View style={styles.spacerSm} />
       <Animated.Text style={[styles.body, textStyle]}>
-        Track your workouts, protein intake, and daily steps — all in one place.
+        {t('splash.body')}
       </Animated.Text>
 
       <View style={styles.spacer} />

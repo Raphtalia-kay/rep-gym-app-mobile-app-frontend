@@ -3,40 +3,24 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 import Animated, {
   useSharedValue, useAnimatedStyle,
   withSpring, withTiming,
 } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 
-const SLIDES: { pose: GymCatPose; title: string; subtitle: string; body: string; btn: string }[] = [
-  {
-    pose: 'workout',
-    title: 'Track your workouts',
-    subtitle: 'Track every set, rep, and weight',
-    body: 'Add exercises manually or paste your notes — our AI parses them instantly.',
-    btn: 'Next',
-  },
-  {
-    pose: 'protein',
-    title: 'Track your protein',
-    subtitle: 'Hit your daily target',
-    body: 'Quick-add common amounts or log custom meals. See your progress in real time.',
-    btn: 'Next',
-  },
-  {
-    pose: 'steps',
-    title: 'Count your steps',
-    subtitle: 'Stay active every day',
-    body: 'Automatic step tracking from your phone. See morning, afternoon, and evening breakdown.',
-    btn: 'Next',
-  },
+const SLIDES: { pose: GymCatPose; titleKey: string; subtitleKey: string; bodyKey: string }[] = [
+  { pose: 'workout', titleKey: 'onboarding.slide1Title', subtitleKey: 'onboarding.slide1Sub', bodyKey: 'onboarding.slide1Body' },
+  { pose: 'protein', titleKey: 'onboarding.slide2Title', subtitleKey: 'onboarding.slide2Sub', bodyKey: 'onboarding.slide2Body' },
+  { pose: 'steps',   titleKey: 'onboarding.slide3Title', subtitleKey: 'onboarding.slide3Sub', bodyKey: 'onboarding.slide3Body' },
 ]
 
 export default function OnboardingScreen() {
   const [step, setStep] = useState(0)
   const router = useRouter()
   const { colors, isDark } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const slide = SLIDES[step]
   const isFirstRender = useRef(true)
@@ -96,11 +80,11 @@ export default function OnboardingScreen() {
         </Animated.View>
         <View style={{ height: 20 }} />
         <View style={styles.textGroup}>
-          <Text style={styles.title}>{slide.title}</Text>
-          <Text style={styles.subtitle}>{slide.subtitle}</Text>
+          <Text style={styles.title}>{t(slide.titleKey)}</Text>
+          <Text style={styles.subtitle}>{t(slide.subtitleKey)}</Text>
         </View>
         <View style={{ height: 16 }} />
-        <Text style={styles.body}>{slide.body}</Text>
+        <Text style={styles.body}>{t(slide.bodyKey)}</Text>
       </Animated.View>
 
       <View style={styles.spacer} />
@@ -122,10 +106,10 @@ export default function OnboardingScreen() {
 
       <View style={{ height: 20 }} />
       <TouchableOpacity style={styles.btn} onPress={advance} activeOpacity={0.9}>
-        <Text style={styles.btnTxt}>{slide.btn}</Text>
+        <Text style={styles.btnTxt}>{t('onboarding.next')}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.skipBtn} onPress={finish} activeOpacity={0.7}>
-        <Text style={styles.skipTxt}>Skip</Text>
+        <Text style={styles.skipTxt}>{t('onboarding.skip')}</Text>
       </TouchableOpacity>
     </SafeAreaView>
   )

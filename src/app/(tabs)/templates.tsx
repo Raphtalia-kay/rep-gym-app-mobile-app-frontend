@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, Dumbbell, X, ChevronRight } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 import { WORKOUT_TEMPLATES, WorkoutTemplate, templateSelection } from '@/data/templates'
 
 function ExercisePreviewSheet({
@@ -20,6 +21,7 @@ function ExercisePreviewSheet({
   onUse: () => void
   colors: ThemeColors
 }) {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
 
@@ -70,11 +72,11 @@ function ExercisePreviewSheet({
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 16 }}>
           <View style={{ flex: 1, backgroundColor: colors.elevated, borderRadius: 10, padding: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}>
             <Text style={{ fontSize: 20, fontWeight: '700', color: colors.textPrimary }}>{template.exercises.length}</Text>
-            <Text style={{ fontSize: 12, color: colors.textMuted }}>Exercises</Text>
+            <Text style={{ fontSize: 12, color: colors.textMuted }}>{t('templates.exercises')}</Text>
           </View>
           <View style={{ flex: 1, backgroundColor: colors.elevated, borderRadius: 10, padding: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}>
             <Text style={{ fontSize: 20, fontWeight: '700', color: colors.textPrimary }}>{totalSets}</Text>
-            <Text style={{ fontSize: 12, color: colors.textMuted }}>Total sets</Text>
+            <Text style={{ fontSize: 12, color: colors.textMuted }}>{t('templates.totalSets')}</Text>
           </View>
         </View>
 
@@ -102,7 +104,7 @@ function ExercisePreviewSheet({
           onPress={onUse}
           activeOpacity={0.85}
         >
-          <Text style={{ fontSize: 15, fontWeight: '700', color: '#000' }}>Use this template</Text>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: '#000' }}>{t('templates.useTemplate')}</Text>
         </TouchableOpacity>
       </Animated.View>
     </Modal>
@@ -112,6 +114,7 @@ function ExercisePreviewSheet({
 export default function TemplatesScreen() {
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [preview, setPreview] = useState<WorkoutTemplate | null>(null)
 
@@ -134,12 +137,12 @@ export default function TemplatesScreen() {
         >
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Templates</Text>
+        <Text style={styles.title}>{t('templates.title')}</Text>
         <View style={{ width: 22 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.sectionLabel}>Quick start</Text>
+        <Text style={styles.sectionLabel}>{t('templates.quickStart')}</Text>
 
         {WORKOUT_TEMPLATES.map(template => {
           const totalSets = template.exercises.reduce((s, e) => s + e.sets, 0)
@@ -157,9 +160,9 @@ export default function TemplatesScreen() {
                 <Text style={styles.cardName}>{template.name}</Text>
                 <Text style={styles.cardDesc}>{template.desc}</Text>
                 <View style={styles.cardMeta}>
-                  <Text style={styles.cardMetaTxt}>{template.exercises.length} exercises</Text>
+                  <Text style={styles.cardMetaTxt}>{template.exercises.length} {t('history.exercises')}</Text>
                   <View style={styles.dot} />
-                  <Text style={styles.cardMetaTxt}>{totalSets} sets</Text>
+                  <Text style={styles.cardMetaTxt}>{totalSets} {t('history.sets')}</Text>
                 </View>
               </View>
               <ChevronRight size={16} color={colors.borderMuted} />

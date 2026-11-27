@@ -9,6 +9,7 @@ import { ChevronLeft, Plus, Pencil, Trash2, LayoutList, X } from 'lucide-react-n
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 type Split = { id: string; name: string; createdAt: string }
 
@@ -21,6 +22,7 @@ function SplitNameSheet({
   initialName: string
   colors: ThemeColors
 }) {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(400)).current
   const [name, setName] = useState(initialName)
@@ -42,13 +44,13 @@ function SplitNameSheet({
   }, [visible])
 
   async function handleSave() {
-    if (!name.trim()) { setError('Enter a name'); return }
+    if (!name.trim()) { setError(t('splits.enterName')); return }
     setSaving(true)
     try {
       await onSave(name.trim())
       onClose()
     } catch {
-      setError('Failed to save')
+      setError(t('splits.failedToSave'))
       setSaving(false)
     }
   }
@@ -75,12 +77,12 @@ function SplitNameSheet({
           <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>
-              {initialName ? 'Rename split' : 'New split'}
+              {initialName ? t('splits.renameSplit') : t('splits.newSplit')}
             </Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
 
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Name</Text>
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('common.name')}</Text>
           <TextInput
             ref={inputRef}
             style={{
@@ -108,7 +110,7 @@ function SplitNameSheet({
           >
             {saving
               ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Save</Text>
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -120,6 +122,7 @@ function SplitNameSheet({
 export default function SplitsScreen() {
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [splits, setSplits] = useState<Split[]>([])
   const [loading, setLoading] = useState(true)
@@ -157,15 +160,15 @@ export default function SplitsScreen() {
   }
 
   function handleDelete(split: Split) {
-    Alert.alert('Delete split', `Delete "${split.name}"? This won't delete workouts assigned to it.`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('splits.deleteTitle'), `"${split.name}"? ${t('splits.deleteMessageSuffix')}`, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete', style: 'destructive', onPress: async () => {
+        text: t('common.delete'), style: 'destructive', onPress: async () => {
           try {
             await api.delete(`/api/splits/${split.id}`)
             setSplits(prev => prev.filter(s => s.id !== split.id))
           } catch {
-            Alert.alert('Error', 'Failed to delete split')
+            Alert.alert(t('common.error'), t('splits.failedToDelete'))
           }
         },
       },
@@ -179,8 +182,8 @@ export default function SplitsScreen() {
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.title}>Splits</Text>
-          {!loading && <Text style={styles.headerSub}>{splits.length} split{splits.length !== 1 ? 's' : ''}</Text>}
+          <Text style={styles.title}>{t('profile.splits')}</Text>
+          {!loading && <Text style={styles.headerSub}>{splits.length} {splits.length !== 1 ? t('splits.splits') : t('splits.split')}</Text>}
         </View>
         <TouchableOpacity onPress={() => setSheet({ visible: true, split: null })} hitSlop={8}>
           <Plus size={22} color={colors.accent} />
@@ -198,15 +201,15 @@ export default function SplitsScreen() {
           {splits.length === 0 ? (
             <View style={styles.empty}>
               <LayoutList size={44} color={colors.border} />
-              <Text style={styles.emptyTxt}>No splits yet</Text>
-              <Text style={styles.emptyHint}>Create splits to organise your workouts</Text>
+              <Text style={styles.emptyTxt}>{t('splits.noSplits')}</Text>
+              <Text style={styles.emptyHint}>{t('splits.hint')}</Text>
               <TouchableOpacity
                 style={styles.emptyBtn}
                 onPress={() => setSheet({ visible: true, split: null })}
                 activeOpacity={0.85}
               >
                 <Plus size={16} color="#fff" />
-                <Text style={styles.emptyBtnTxt}>Create split</Text>
+                <Text style={styles.emptyBtnTxt}>{t('splits.createSplit')}</Text>
               </TouchableOpacity>
             </View>
           ) : (

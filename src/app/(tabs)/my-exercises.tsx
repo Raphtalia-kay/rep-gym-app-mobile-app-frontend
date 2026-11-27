@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -82,6 +83,7 @@ function formatDate(dateStr: string) {
 export default function MyExercisesScreen() {
   const router = useRouter()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [prs, setPRs] = useState<ExercisePR[]>([])
   const [loading, setLoading] = useState(true)
@@ -109,10 +111,10 @@ export default function MyExercisesScreen() {
   }, [load])
 
   function removeExercise(name: string) {
-    Alert.alert('Remove exercise', `Remove "${name}" from your records?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('myExercises.removeTitle'), `"${name}" — ${t('myExercises.removeMessage')}`, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Remove', style: 'destructive', onPress: async () => {
+        text: t('common.remove'), style: 'destructive', onPress: async () => {
           setPRs(prev => prev.filter(e => e.name !== name))
           const hidden = await getHidden()
           if (!hidden.includes(name)) await saveHidden([...hidden, name])
@@ -128,8 +130,8 @@ export default function MyExercisesScreen() {
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.title}>My Exercises</Text>
-          <Text style={styles.headerSub}>Personal records</Text>
+          <Text style={styles.title}>{t('profile.myExercises')}</Text>
+          <Text style={styles.headerSub}>{t('myExercises.personalRecords')}</Text>
         </View>
         <View style={{ width: 22 }} />
       </View>
@@ -143,14 +145,14 @@ export default function MyExercisesScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         >
           <Text style={styles.countLabel}>
-            {prs.length} exercise{prs.length !== 1 ? 's' : ''} tracked
+            {prs.length} {prs.length !== 1 ? t('history.exercises') : t('history.exercise')} {t('myExercises.tracked')}
           </Text>
 
           {prs.length === 0 ? (
             <View style={styles.empty}>
               <Dumbbell size={40} color={colors.border} />
-              <Text style={styles.emptyTxt}>No exercises yet</Text>
-              <Text style={styles.emptyHint}>Log workouts to build your record book</Text>
+              <Text style={styles.emptyTxt}>{t('myExercises.noExercises')}</Text>
+              <Text style={styles.emptyHint}>{t('myExercises.hint')}</Text>
             </View>
           ) : (
             <View style={styles.list}>
@@ -174,7 +176,7 @@ export default function MyExercisesScreen() {
                       <Text style={styles.prBadgeTxt}>PR</Text>
                     </View>
                     <Text style={styles.prValue}>
-                      {pr.prWeight > 0 ? `${pr.prWeight} kg` : 'Bodyweight'} × {pr.prReps} reps
+                      {pr.prWeight > 0 ? `${pr.prWeight} kg` : t('myExercises.bodyweight')} × {pr.prReps} {t('workout.repsLabel')}
                     </Text>
                   </View>
 
@@ -182,7 +184,7 @@ export default function MyExercisesScreen() {
                   <View style={styles.metaRow}>
                     <Text style={styles.metaTxt}>{formatDate(pr.prDate)}</Text>
                     <Text style={styles.metaDot}>·</Text>
-                    <Text style={styles.metaTxt}>{pr.sessions} session{pr.sessions !== 1 ? 's' : ''}</Text>
+                    <Text style={styles.metaTxt}>{pr.sessions} {pr.sessions !== 1 ? t('myExercises.sessions') : t('myExercises.session')}</Text>
                   </View>
                 </View>
               ))}

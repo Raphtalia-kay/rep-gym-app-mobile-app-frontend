@@ -8,6 +8,7 @@ import { ChevronLeft, Pencil, Dumbbell } from 'lucide-react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 type WorkoutSet = {
   id: string
@@ -52,6 +53,7 @@ export default function WorkoutDetailScreen() {
   const router = useRouter()
   const { date } = useLocalSearchParams<{ date: string }>()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [workout, setWorkout] = useState<Workout | null>(null)
   const [loading, setLoading] = useState(true)
@@ -88,7 +90,7 @@ export default function WorkoutDetailScreen() {
         >
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title} numberOfLines={1}>{date ? formatDate(date) : 'Workout'}</Text>
+        <Text style={styles.title} numberOfLines={1}>{date ? formatDate(date) : t('workout.title')}</Text>
         <TouchableOpacity
           hitSlop={8}
           onPress={() => router.navigate(`/(tabs)/workout?date=${date}`)}
@@ -102,7 +104,7 @@ export default function WorkoutDetailScreen() {
       ) : !workout ? (
         <View style={styles.empty}>
           <Dumbbell size={40} color={colors.border} />
-          <Text style={styles.emptyTxt}>No workout found</Text>
+          <Text style={styles.emptyTxt}>{t('workoutDetail.noWorkout')}</Text>
         </View>
       ) : (
         <ScrollView
@@ -114,12 +116,12 @@ export default function WorkoutDetailScreen() {
           <View style={styles.summaryRow}>
             <View style={styles.summaryChip}>
               <Text style={styles.summaryVal}>{groups.length}</Text>
-              <Text style={styles.summaryLbl}>Exercises</Text>
+              <Text style={styles.summaryLbl}>{t('templates.exercises')}</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryChip}>
               <Text style={styles.summaryVal}>{totalSets}</Text>
-              <Text style={styles.summaryLbl}>Total sets</Text>
+              <Text style={styles.summaryLbl}>{t('workoutDetail.totalSets')}</Text>
             </View>
           </View>
 
@@ -132,14 +134,14 @@ export default function WorkoutDetailScreen() {
                   <Dumbbell size={14} color={colors.accent} />
                 </View>
                 <Text style={styles.exName}>{group.name}</Text>
-                <Text style={styles.exSetCount}>{group.rows.length} sets</Text>
+                <Text style={styles.exSetCount}>{group.rows.length} {t('workout.sets')}</Text>
               </View>
 
               {/* Set rows */}
               <View style={styles.tableHead}>
-                <Text style={[styles.colLbl, styles.colSet]}>Set</Text>
-                <Text style={[styles.colLbl, styles.colReps]}>Reps</Text>
-                <Text style={[styles.colLbl, styles.colWeight]}>Weight</Text>
+                <Text style={[styles.colLbl, styles.colSet]}>{t('workout.set')}</Text>
+                <Text style={[styles.colLbl, styles.colReps]}>{t('workout.reps')}</Text>
+                <Text style={[styles.colLbl, styles.colWeight]}>{t('workout.weight')}</Text>
               </View>
 
               {group.rows.map((row, ri) => (

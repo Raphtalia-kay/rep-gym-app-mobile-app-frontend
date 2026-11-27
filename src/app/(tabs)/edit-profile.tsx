@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 type FieldKey = 'name' | 'weight' | 'height' | 'age' | 'gender'
 
@@ -25,6 +26,7 @@ const GENDER_OPTIONS = ['male', 'female', 'other']
 function GenderDropdown({ value, onChange, colors, styles }: {
   value: string; onChange: (v: string) => void; colors: any; styles: any
 }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const insets = useSafeAreaInsets()
   const label = value ? value.charAt(0).toUpperCase() + value.slice(1) : ''
@@ -34,7 +36,7 @@ function GenderDropdown({ value, onChange, colors, styles }: {
       <TouchableOpacity style={styles.inputWrap} onPress={() => setOpen(true)} activeOpacity={0.7}>
         <Users size={18} color={colors.textMuted} style={styles.inputIcon} />
         <Text style={[styles.input, { paddingVertical: 15 }, !value && { color: colors.textMuted }]}>
-          {label || 'Gender'}
+          {label || t('editProfile.gender')}
         </Text>
         <ChevronDown size={16} color={colors.textMuted} />
       </TouchableOpacity>
@@ -49,7 +51,7 @@ function GenderDropdown({ value, onChange, colors, styles }: {
                 paddingBottom: insets.bottom + 16, paddingTop: 8,
               }}>
                 <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 16 }} />
-                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textMuted, textAlign: 'center', marginBottom: 8 }}>Select gender</Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textMuted, textAlign: 'center', marginBottom: 8 }}>{t('editProfile.selectGender')}</Text>
                 {GENDER_OPTIONS.map(g => (
                   <TouchableOpacity
                     key={g}
@@ -76,6 +78,7 @@ export default function EditProfileScreen() {
   const router = useRouter()
   const { user } = useAuth()
   const { colors } = useTheme()
+  const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [values, setValues] = useState<Record<FieldKey, string>>({
     name: '', weight: '', height: '', age: '', gender: '',
@@ -126,7 +129,7 @@ export default function EditProfileScreen() {
         router.canGoBack() ? router.back() : router.navigate('/(tabs)/profile')
       }, 2000)
     } catch {
-      Alert.alert('Error', 'Failed to save profile')
+      Alert.alert(t('common.error'), t('editProfile.failedToSave'))
     }
     setSaving(false)
   }
@@ -147,8 +150,8 @@ export default function EditProfileScreen() {
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
 
-          <Text style={styles.title}>Edit profile</Text>
-          <Text style={styles.subtitle}>Update your personal info</Text>
+          <Text style={styles.title}>{t('editProfile.title')}</Text>
+          <Text style={styles.subtitle}>{t('editProfile.subtitle')}</Text>
           <View style={{ height: 32 }} />
 
           {loading ? (
@@ -163,7 +166,12 @@ export default function EditProfileScreen() {
                     value={values[f.key]}
                     onChangeText={v => set(f.key, v)}
                     keyboardType={f.kbType as any}
-                    placeholder={f.placeholder}
+                    placeholder={
+                      f.key === 'name'   ? t('editProfile.yourName') :
+                      f.key === 'weight' ? t('editProfile.weightKg') :
+                      f.key === 'height' ? t('editProfile.heightCm') :
+                      t('editProfile.age')
+                    }
                     placeholderTextColor={colors.textMuted}
                   />
                 </View>
@@ -176,7 +184,7 @@ export default function EditProfileScreen() {
           <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving} activeOpacity={0.9}>
             {saving
               ? <ActivityIndicator color={colors.btnPrimaryText} />
-              : <Text style={styles.saveTxt}>Save</Text>
+              : <Text style={styles.saveTxt}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </ScrollView>
@@ -184,7 +192,7 @@ export default function EditProfileScreen() {
 
       <Animated.View style={[styles.toast, { opacity: toastOpacity }]} pointerEvents="none">
         <Check size={16} color="#fff" strokeWidth={3} />
-        <Text style={styles.toastTxt}>Profile saved!</Text>
+        <Text style={styles.toastTxt}>{t('editProfile.saved')}</Text>
       </Animated.View>
     </SafeAreaView>
   )

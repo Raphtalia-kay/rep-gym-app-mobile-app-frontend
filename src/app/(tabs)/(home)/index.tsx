@@ -3,7 +3,7 @@ import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets, Home } from 'lucide-react-native'
+import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets, TrendingUp } from 'lucide-react-native'
 
 import { useRouter, useFocusEffect } from 'expo-router'
 import { api } from '@/lib/api'
@@ -47,20 +47,25 @@ export default function HomeScreen() {
   const [water, setWater] = useState({ total: 0 })
   const [workouts, setWorkouts] = useState<any[]>([])
   const [targets, setTargets] = useState({ proteinGoal: 120, stepsGoal: 10000, caloriesGoal: 2000, waterGoal: 2000 })
+  const [consistency, setConsistency] = useState<{ sessionsThisWeek: number; avgPerWeek: number; daysSinceLast: number | null } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [greeting] = useState(getGreeting())
   const [dateLabel] = useState(formatDate())
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get(`/api/summary/${today}`)
-      const d = res.data
+      const [summaryRes, statsRes] = await Promise.all([
+        api.get(`/api/summary/${today}`),
+        api.get('/api/workouts/stats'),
+      ])
+      const d = summaryRes.data
       setSteps(d.steps)
       setProtein({ total: d.proteinTotal })
       setCalories({ total: d.caloriesTotal })
       setWater({ total: d.waterTotal })
       setWorkouts(d.workouts)
       if (d.targets) setTargets(d.targets)
+      setConsistency(statsRes.data)
     } catch {}
   }, [today])
 
@@ -240,6 +245,36 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* ── CONSISTENCY ── */}
+        {consistency && (
+          <>
+            <Text style={styles.sectionLabel}>CONSISTENCY</Text>
+            <View style={styles.card}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
+                <TrendingUp size={20} color={colors.accent} />
+                <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <View style={{ alignItems: 'center', flex: 1 }}>
+                    <Text style={[styles.statVal, { color: colors.accent }]}>{consistency.sessionsThisWeek}</Text>
+                    <Text style={styles.statLabel}>This week</Text>
+                  </View>
+                  <View style={{ width: 1, backgroundColor: colors.border }} />
+                  <View style={{ alignItems: 'center', flex: 1 }}>
+                    <Text style={[styles.statVal, { color: colors.accent }]}>{consistency.avgPerWeek}</Text>
+                    <Text style={styles.statLabel}>Avg / week</Text>
+                  </View>
+                  <View style={{ width: 1, backgroundColor: colors.border }} />
+                  <View style={{ alignItems: 'center', flex: 1 }}>
+                    <Text style={[styles.statVal, { color: consistency.daysSinceLast === 0 ? colors.accent : colors.textPrimary }]}>
+                      {consistency.daysSinceLast === null ? '—' : consistency.daysSinceLast === 0 ? 'Today' : `${consistency.daysSinceLast}d`}
+                    </Text>
+                    <Text style={styles.statLabel}>Last session</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          </>
+        )}
+
       </ScrollView>
     </SafeAreaView>
   )
@@ -279,6 +314,8 @@ function makeStyles(c: ThemeColors) {
       width: 24, height: 24, alignItems: 'center', justifyContent: 'center',
     },
     divider: { height: 1, backgroundColor: c.border, marginHorizontal: 16 },
+    statVal: { fontSize: 20, fontWeight: '700', color: c.textPrimary },
+    statLabel: { fontSize: 11, color: c.textSecondary, marginTop: 2, fontWeight: '500' },
   })
 }
 

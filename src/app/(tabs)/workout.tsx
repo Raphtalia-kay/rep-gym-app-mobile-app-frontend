@@ -12,6 +12,7 @@ import { useTheme, ThemeColors } from '@/context/theme'
 import GymCat from '@/components/DumbbellCharacter'
 import TabHeader from '@/components/TabHeader'
 import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
+import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 
 type Split = { id: string; name: string; createdAt: string }
 
@@ -58,7 +59,7 @@ type PrefillData = {
 }
 
 function LogSetSheet({
-  visible, onClose, onLog, colors, prefill, nextSetNumber,
+  visible, onClose, onLog, colors, prefill, nextSetNumber, unit,
 }: {
   visible: boolean
   onClose: () => void
@@ -66,6 +67,7 @@ function LogSetSheet({
   colors: ThemeColors
   prefill?: PrefillData
   nextSetNumber?: number
+  unit: WeightUnit
 }) {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
@@ -83,7 +85,7 @@ function LogSetSheet({
     if (visible) {
       setExerciseName(prefill?.exerciseName ?? '')
       setSetNumber(String(nextSetNumber ?? 1))
-      setWeight(prefill?.weight ? String(prefill.weight) : '')
+      setWeight(prefill?.weight ? String(toDisplay(prefill.weight, unit)) : '')
       setReps(prefill?.reps ? String(prefill.reps) : '')
       setPartialReps(prefill?.partialReps ? String(prefill.partialReps) : '')
       setNotes(''); setError('')
@@ -106,7 +108,7 @@ function LogSetSheet({
         setNumber: parseInt(setNumber) || 1,
         reps: repsNum,
         partialReps: parseInt(partialReps) || 0,
-        weight: parseFloat(weight) || 0,
+        weight: toKg(parseFloat(weight) || 0, unit),
         notes: notes.trim(),
       })
       setLogging(false)
@@ -174,7 +176,7 @@ function LogSetSheet({
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight (kg)</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight ({unit})</Text>
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={weight}
@@ -250,13 +252,14 @@ function LogSetSheet({
 }
 
 function EditSetSheet({
-  visible, onClose, onSave, set, colors,
+  visible, onClose, onSave, set, colors, unit,
 }: {
   visible: boolean
   onClose: () => void
   onSave: (data: { setNumber: number; weight: number; reps: number; partialReps: number; notes: string }) => Promise<void>
   set: WorkoutSet | null
   colors: ThemeColors
+  unit: WeightUnit
 }) {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
@@ -271,7 +274,7 @@ function EditSetSheet({
   useEffect(() => {
     if (visible && set) {
       setSetNum(String(set.setNumber))
-      setWeight(set.weight > 0 ? String(set.weight) : '')
+      setWeight(set.weight > 0 ? String(toDisplay(set.weight, unit)) : '')
       setReps(String(set.reps))
       setPartialReps(set.partialReps > 0 ? String(set.partialReps) : '')
       setNotes(set.notes ?? '')
@@ -290,7 +293,7 @@ function EditSetSheet({
     try {
       await onSave({
         setNumber: parseInt(setNum) || 1,
-        weight: parseFloat(weight) || 0,
+        weight: toKg(parseFloat(weight) || 0, unit),
         reps: repsNum,
         partialReps: parseInt(partialReps) || 0,
         notes: notes.trim(),
@@ -344,7 +347,7 @@ function EditSetSheet({
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight (kg)</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight ({unit})</Text>
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={weight}
@@ -595,6 +598,7 @@ export default function WorkoutScreen() {
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [unit, setUnit] = useState<WeightUnit>('kg')
   const [logSheetVisible, setLogSheetVisible] = useState(false)
   const [pickerVisible, setPickerVisible] = useState(false)
   const [prefill, setPrefill] = useState<PrefillData | undefined>()
@@ -636,8 +640,8 @@ export default function WorkoutScreen() {
   }, [session])
 
   function exerciseVolume(sets: WorkoutSet[]) {
-    const vol = Math.round(sets.reduce((sum, s) => sum + s.reps * s.weight, 0))
-    return vol > 0 ? `${vol} kg` : null
+    const vol = Math.round(sets.reduce((sum, s) => sum + s.reps * toDisplay(s.weight, unit), 0))
+    return vol > 0 ? `${vol} ${unit}` : null
   }
 
   const loadData = useCallback(async (): Promise<Session | null> => {
@@ -665,6 +669,7 @@ export default function WorkoutScreen() {
   }, [workingDate])
 
   useFocusEffect(useCallback(() => {
+    getUnit().then(setUnit)
     async function init() {
       const existingSession = await loadData()
 
@@ -908,7 +913,7 @@ export default function WorkoutScreen() {
                         <View style={styles.setMacros}>
                           {set.weight > 0 ? (
                             <Text style={styles.setWeightHero}>
-                              {set.weight}<Text style={styles.setUnit}> kg</Text>
+                              {toDisplay(set.weight, unit)}<Text style={styles.setUnit}> {unit}</Text>
                             </Text>
                           ) : (
                             <Text style={styles.setWeightHero}>
@@ -961,6 +966,7 @@ export default function WorkoutScreen() {
         onSave={handleSaveSet}
         set={editSetTarget}
         colors={colors}
+        unit={unit}
       />
 
       <ExercisePickerSheet
@@ -981,6 +987,7 @@ export default function WorkoutScreen() {
         colors={colors}
         prefill={prefill}
         nextSetNumber={nextSetNumber}
+        unit={unit}
       />
 
       {/* Delete set confirm */}
@@ -998,7 +1005,7 @@ export default function WorkoutScreen() {
             <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete set?</Text>
             {deleteSetTarget && (
               <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' }}>
-                {deleteSetTarget.weight > 0 ? `${deleteSetTarget.weight} kg` : 'BW'}
+                {deleteSetTarget.weight > 0 ? `${toDisplay(deleteSetTarget.weight, unit)} ${unit}` : 'BW'}
                 {' × '}
                 {deleteSetTarget.partialReps > 0
                   ? `${deleteSetTarget.reps}+${deleteSetTarget.partialReps}`

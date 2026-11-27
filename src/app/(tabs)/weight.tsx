@@ -10,6 +10,7 @@ import Svg, { Path, Circle, Line, Text as SvgText } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 
 const ACCENT = '#5B8DC8'
 
@@ -96,12 +97,13 @@ function WeightChart({ logs, colors }: { logs: WeightLog[]; colors: ThemeColors 
 }
 
 function LogWeightSheet({
-  visible, onClose, onLog, colors,
+  visible, onClose, onLog, colors, unit,
 }: {
   visible: boolean
   onClose: () => void
   onLog: (weight: number, note: string) => Promise<void>
   colors: ThemeColors
+  unit: WeightUnit
 }) {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(400)).current
@@ -127,7 +129,7 @@ function LogWeightSheet({
     if (!w || w <= 0) { setError('Enter a valid weight'); return }
     setSaving(true)
     try {
-      await onLog(w, note.trim())
+      await onLog(toKg(w, unit), note.trim())
       onClose()
     } catch {
       setError('Failed to save')
@@ -160,7 +162,7 @@ function LogWeightSheet({
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
 
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight (kg)</Text>
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Weight ({unit})</Text>
           <TextInput
             ref={inputRef}
             style={{
@@ -224,11 +226,16 @@ export default function WeightScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
+  const [unit, setUnit] = useState<WeightUnit>('kg')
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get('/api/weight?limit=90')
+      const [res, savedUnit] = await Promise.all([
+        api.get('/api/weight?limit=90'),
+        getUnit(),
+      ])
       setLogs(res.data)
+      setUnit(savedUnit)
     } catch {}
   }, [])
 
@@ -249,7 +256,7 @@ export default function WeightScreen() {
   }
 
   function handleDelete(log: WeightLog) {
-    Alert.alert('Delete entry', `Delete ${log.weight} kg?`, [
+    Alert.alert('Delete entry', `Delete ${toDisplay(log.weight, unit).toFixed(1)} ${unit}?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive', onPress: async () => {
@@ -339,8 +346,8 @@ export default function WeightScreen() {
           <View style={styles.heroCard}>
             <Text style={styles.heroLabel}>Current</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-              <Text style={styles.heroValue}>{latest.weight.toFixed(1)}</Text>
-              <Text style={styles.heroUnit}>kg</Text>
+              <Text style={styles.heroValue}>{toDisplay(latest.weight, unit).toFixed(1)}</Text>
+              <Text style={styles.heroUnit}>{unit}</Text>
               {trend !== null && (
                 <View style={[styles.trendBadge, { backgroundColor: trend <= 0 ? '#14532d' : '#431407' }]}>
                   {trend < -0.05
@@ -349,7 +356,7 @@ export default function WeightScreen() {
                     ? <TrendingUp size={11} color="#f97316" />
                     : <Minus size={11} color={colors.textMuted} />}
                   <Text style={[styles.trendTxt, { color: trend <= -0.05 ? '#4ade80' : trend >= 0.05 ? '#f97316' : colors.textMuted }]}>
-                    {trend > 0 ? '+' : ''}{trend.toFixed(1)} kg
+                    {trend > 0 ? '+' : ''}{toDisplay(trend, unit).toFixed(1)} {unit}
                   </Text>
                 </View>
               )}
@@ -361,11 +368,11 @@ export default function WeightScreen() {
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
               <Text style={styles.statLabel}>7-day avg</Text>
-              <Text style={styles.statValue}>{weekAvg ? weekAvg.toFixed(1) : '—'}<Text style={styles.statUnit}> kg</Text></Text>
+              <Text style={styles.statValue}>{weekAvg ? toDisplay(weekAvg, unit).toFixed(1) : '—'}<Text style={styles.statUnit}> {unit}</Text></Text>
             </View>
             <View style={styles.statCard}>
               <Text style={styles.statLabel}>30-day avg</Text>
-              <Text style={styles.statValue}>{monthAvg ? monthAvg.toFixed(1) : '—'}<Text style={styles.statUnit}> kg</Text></Text>
+              <Text style={styles.statValue}>{monthAvg ? toDisplay(monthAvg, unit).toFixed(1) : '—'}<Text style={styles.statUnit}> {unit}</Text></Text>
             </View>
           </View>
 
@@ -396,7 +403,7 @@ export default function WeightScreen() {
                         <Scale size={14} color={ACCENT} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.rowWeight}>{log.weight.toFixed(1)} kg</Text>
+                        <Text style={styles.rowWeight}>{toDisplay(log.weight, unit).toFixed(1)} {unit}</Text>
                         {log.note ? <Text style={styles.rowNote}>{log.note}</Text> : null}
                       </View>
                       <TouchableOpacity
@@ -420,6 +427,7 @@ export default function WeightScreen() {
         onClose={() => setSheetVisible(false)}
         onLog={handleLog}
         colors={colors}
+        unit={unit}
       />
     </SafeAreaView>
   )

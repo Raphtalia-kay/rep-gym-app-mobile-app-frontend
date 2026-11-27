@@ -4,12 +4,13 @@ import {
   ScrollView, ActivityIndicator, Alert, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, Target, Download, Trash2, GripVertical, UserX } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Target, Download, Trash2, GripVertical, UserX, Scale } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useAuth } from '@/context/auth'
+import { getUnit, saveUnit, WeightUnit } from '@/lib/unit'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -42,15 +43,18 @@ export default function SettingsScreen() {
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [unit, setUnit] = useState<WeightUnit>('kg')
   const { signOut } = useAuth()
 
   const load = useCallback(async () => {
     try {
-      const [profileRes, workoutsRes, hidden] = await Promise.all([
+      const [profileRes, workoutsRes, hidden, savedUnit] = await Promise.all([
         api.get('/api/profile'),
         api.get('/api/workouts'),
         getHidden(),
+        getUnit(),
       ])
+      setUnit(savedUnit)
       setTargets(profileRes.data?.targets ?? null)
       const names = new Set<string>()
       for (const w of workoutsRes.data ?? []) {
@@ -150,6 +154,31 @@ export default function SettingsScreen() {
                   </View>
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>Preferences</Text>
+              <View style={styles.card}>
+                <View style={styles.row}>
+                  <Scale size={16} color={colors.textSecondary} />
+                  <Text style={[styles.rowLabel, { flex: 1 }]}>Weight unit</Text>
+                  <View style={{ flexDirection: 'row', backgroundColor: colors.elevated, borderRadius: 8, padding: 2 }}>
+                    {(['kg', 'lb'] as WeightUnit[]).map(u => (
+                      <TouchableOpacity
+                        key={u}
+                        onPress={async () => { setUnit(u); await saveUnit(u) }}
+                        style={{
+                          paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6,
+                          backgroundColor: unit === u ? colors.accent : 'transparent',
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: unit === u ? '#fff' : colors.textMuted }}>{u}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
               </View>
             </View>
 

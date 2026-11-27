@@ -636,8 +636,8 @@ export default function WorkoutScreen() {
 
   const totalVolume = useMemo(() => {
     if (!session) return 0
-    return Math.round(session.sets.reduce((sum, s) => sum + s.reps * s.weight, 0))
-  }, [session])
+    return Math.round(session.sets.reduce((sum, s) => sum + s.reps * toDisplay(s.weight, unit), 0))
+  }, [session, unit])
 
   function exerciseVolume(sets: WorkoutSet[]) {
     const vol = Math.round(sets.reduce((sum, s) => sum + s.reps * toDisplay(s.weight, unit), 0))
@@ -826,7 +826,7 @@ export default function WorkoutScreen() {
           <Text style={styles.sessionStatsTxt}>
             {exerciseGroups.length} exercise{exerciseGroups.length !== 1 ? 's' : ''}
             {'  ·  '}{session.sets.length} sets
-            {totalVolume > 0 ? `  ·  ${totalVolume.toLocaleString()} kg` : ''}
+            {totalVolume > 0 ? `  ·  ${totalVolume.toLocaleString()} ${unit}` : ''}
           </Text>
         </View>
       )}

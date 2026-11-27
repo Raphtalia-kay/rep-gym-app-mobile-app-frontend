@@ -5,7 +5,7 @@ import {
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Droplets, Trash2, X, ChevronLeft, Plus, Settings2 } from 'lucide-react-native'
+import { Droplets, Trash2, X, ChevronLeft, ChevronRight, Plus, Settings2 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -164,23 +164,38 @@ export default function WaterScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
-  const [data, setData] = useState<WaterData>({ date: today, entries: [], total: 0 })
+  const [date, setDate] = useState(today)
+  const isToday = date === today
+  const [data, setData] = useState<WaterData>({ date, entries: [], total: 0 })
   const [goal, setGoal] = useState(2000)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; ml: number } | null>(null)
   const [customVisible, setCustomVisible] = useState(false)
 
+  function shiftDate(d: string, days: number) {
+    const dt = new Date(d)
+    dt.setDate(dt.getDate() + days)
+    return dt.toISOString().split('T')[0]
+  }
+
+  function formatDateLabel(d: string) {
+    if (d === today) return 'Today'
+    if (d === shiftDate(today, -1)) return 'Yesterday'
+    const [y, m, day] = d.split('-').map(Number)
+    return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  }
+
   const load = useCallback(async () => {
     try {
       const [waterRes, profileRes] = await Promise.all([
-        api.get(`/api/water/${today}`),
+        api.get(`/api/water/${date}`),
         api.get('/api/profile'),
       ])
       setData(waterRes.data)
       if (profileRes.data.targets?.waterGoal) setGoal(profileRes.data.targets.waterGoal)
     } catch {}
-  }, [today])
+  }, [date])
 
   useEffect(() => {
     setLoading(true)
@@ -195,7 +210,7 @@ export default function WaterScreen() {
 
   async function handleAdd(ml: number) {
     try {
-      const res = await api.post('/api/water', { date: today, ml })
+      const res = await api.post('/api/water', { date, ml })
       setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + ml }))
     } catch (e: any) {
       Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add water')
@@ -236,6 +251,16 @@ export default function WaterScreen() {
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Water</Text>
+          <View style={{ flex: 1 }} />
+          <View style={styles.dateNav}>
+            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
+              <ChevronLeft size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, 1))} hitSlop={8} disabled={isToday}>
+              <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Cat hero */}
@@ -388,5 +413,7 @@ function makeStyles(c: ThemeColors) {
     entryVal: { fontSize: 13, fontWeight: '700', color: WATER_COLOR },
     entryUnit: { fontSize: 11, fontWeight: '500', color: WATER_COLOR, opacity: 0.75 },
     entryTime: { fontSize: 13, color: c.textSecondary, fontWeight: '500' },
+    dateNav: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    dateNavTxt: { fontSize: 13, fontWeight: '600', color: c.textSecondary, minWidth: 72, textAlign: 'center' },
   })
 }

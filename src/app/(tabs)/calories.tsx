@@ -4,7 +4,7 @@ import {
   ActivityIndicator, RefreshControl, Modal, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Plus, Flame, Trash2, ChevronLeft, Settings2 } from 'lucide-react-native'
+import { Plus, Flame, Trash2, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react-native'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import CalorieCat from '@/components/CalorieCat'
 import AddMealSheet, { MealType, MEAL_TYPES, getDefaultMealType } from '@/components/AddMealSheet'
@@ -81,23 +81,38 @@ export default function CaloriesScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const today = getToday()
-  const [data, setData] = useState<MealsData>({ date: today, entries: [], caloriesTotal: 0 })
+  const [date, setDate] = useState(today)
+  const isToday = date === today
+  const [data, setData] = useState<MealsData>({ date, entries: [], caloriesTotal: 0 })
   const [goal, setGoal] = useState(2000)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; calories: number } | null>(null)
 
+  function shiftDate(d: string, days: number) {
+    const dt = new Date(d)
+    dt.setDate(dt.getDate() + days)
+    return dt.toISOString().split('T')[0]
+  }
+
+  function formatDateLabel(d: string) {
+    if (d === today) return 'Today'
+    if (d === shiftDate(today, -1)) return 'Yesterday'
+    const [y, m, day] = d.split('-').map(Number)
+    return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  }
+
   const load = useCallback(async () => {
     try {
       const [mealsRes, profileRes] = await Promise.all([
-        api.get(`/api/meals/${today}`),
+        api.get(`/api/meals/${date}`),
         api.get('/api/profile'),
       ])
       setData(mealsRes.data)
       if (profileRes.data.targets?.caloriesGoal) setGoal(profileRes.data.targets.caloriesGoal)
     } catch {}
-  }, [today])
+  }, [date])
 
   useEffect(() => {
     setLoading(true)
@@ -111,7 +126,7 @@ export default function CaloriesScreen() {
   }, [load])
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
-    const res = await api.post('/api/meals', { date: today, mealName, calories, protein, mealType })
+    const res = await api.post('/api/meals', { date, mealName, calories, protein, mealType })
     setData(d => ({
       ...d,
       entries: [res.data, ...d.entries],
@@ -172,6 +187,16 @@ export default function CaloriesScreen() {
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Calories</Text>
+          <View style={{ flex: 1 }} />
+          <View style={styles.dateNav}>
+            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
+              <ChevronLeft size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, 1))} hitSlop={8} disabled={isToday}>
+              <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Cat hero */}
@@ -321,5 +346,7 @@ function makeStyles(c: ThemeColors) {
     entryVal: { fontSize: 13, fontWeight: '700', color: CAL_COLOR },
     entryUnit: { fontSize: 11, fontWeight: '500', color: CAL_COLOR, opacity: 0.75 },
     deleteBtn: { padding: 4 },
+    dateNav: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    dateNavTxt: { fontSize: 13, fontWeight: '600', color: c.textSecondary, minWidth: 72, textAlign: 'center' },
   })
 }

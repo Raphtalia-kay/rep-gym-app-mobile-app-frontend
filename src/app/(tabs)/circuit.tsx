@@ -1,0 +1,534 @@
+import { useState, useEffect, useRef, useMemo } from 'react'
+import {
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  TextInput, Alert, Vibration, Platform,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import {
+  ChevronLeft, Play, Pause, Square, Plus, Trash2, Timer, Edit2, Check,
+} from 'lucide-react-native'
+import * as SecureStore from 'expo-secure-store'
+import { useRouter } from 'expo-router'
+import { useTheme, ThemeColors } from '@/context/theme'
+
+const CIRCUITS_KEY = 'hiit_circuits'
+const ACCENT = '#C8893E'
+
+// ── Types ──────────────────────────────────────────────────────────────────
+type Circuit = {
+  id: string
+  name: string
+  rounds: number
+  workTime: number   // seconds per exercise
+  restTime: number   // seconds between exercises
+  roundRest: number  // seconds between rounds
+  exercises: string[]
+}
+
+type Phase = 'get-ready' | 'work' | 'exercise-rest' | 'round-rest' | 'done'
+type ScreenView = 'list' | 'create' | 'timer'
+
+// ── Storage ────────────────────────────────────────────────────────────────
+async function loadCircuits(): Promise<Circuit[]> {
+  try {
+    const val = Platform.OS === 'web'
+      ? localStorage.getItem(CIRCUITS_KEY)
+      : await SecureStore.getItemAsync(CIRCUITS_KEY)
+    return val ? JSON.parse(val) : []
+  } catch { return [] }
+}
+
+async function persistCircuits(circuits: Circuit[]): Promise<void> {
+  try {
+    const val = JSON.stringify(circuits)
+    Platform.OS === 'web'
+      ? localStorage.setItem(CIRCUITS_KEY, val)
+      : await SecureStore.setItemAsync(CIRCUITS_KEY, val)
+  } catch {}
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function formatTime(s: number): string {
+  if (s >= 60) return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
+  return s.toString()
+}
+
+function phaseLabel(p: Phase): string {
+  switch (p) {
+    case 'get-ready': return 'GET READY'
+    case 'work': return 'WORK'
+    case 'exercise-rest': return 'REST'
+    case 'round-rest': return 'ROUND REST'
+    case 'done': return 'DONE'
+  }
+}
+
+function phaseColor(p: Phase): string {
+  switch (p) {
+    case 'get-ready': return '#94a3b8'
+    case 'work': return '#4ade80'
+    case 'exercise-rest': return ACCENT
+    case 'round-rest': return '#60a5fa'
+    case 'done': return '#4ade80'
+  }
+}
+
+// ── Interval hook ──────────────────────────────────────────────────────────
+function useInterval(cb: () => void, delay: number | null) {
+  const ref = useRef(cb)
+  useEffect(() => { ref.current = cb })
+  useEffect(() => {
+    if (delay === null) return
+    const id = setInterval(() => ref.current(), delay)
+    return () => clearInterval(id)
+  }, [delay])
+}
+
+// ── Stepper ────────────────────────────────────────────────────────────────
+function Stepper({ value, onChange, min = 1, max = 999, step = 1, suffix = '' }: {
+  value: number; onChange: (v: number) => void
+  min?: number; max?: number; step?: number; suffix?: string
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <TouchableOpacity
+        onPress={() => onChange(Math.max(min, value - step))}
+        style={stepperStyles.btn}
+        activeOpacity={0.7}
+      >
+        <Text style={stepperStyles.sign}>−</Text>
+      </TouchableOpacity>
+      <Text style={stepperStyles.val}>{value}{suffix}</Text>
+      <TouchableOpacity
+        onPress={() => onChange(Math.min(max, value + step))}
+        style={stepperStyles.btn}
+        activeOpacity={0.7}
+      >
+        <Text style={stepperStyles.sign}>+</Text>
+      </TouchableOpacity>
+    </View>
+  )
+}
+
+const stepperStyles = StyleSheet.create({
+  btn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  sign: { fontSize: 20, color: ACCENT, fontWeight: '700', lineHeight: 24 },
+  val: { fontSize: 15, fontWeight: '700', color: '#fff', minWidth: 44, textAlign: 'center' },
+})
+
+// ── Main ───────────────────────────────────────────────────────────────────
+export default function CircuitScreen() {
+  const router = useRouter()
+  const { colors } = useTheme()
+  const styles = useMemo(() => makeStyles(colors), [colors])
+
+  const [view, setView] = useState<ScreenView>('list')
+  const [circuits, setCircuits] = useState<Circuit[]>([])
+  const [editId, setEditId] = useState<string | null>(null)
+
+  // Form fields
+  const [fname, setFname] = useState('My Circuit')
+  const [frounds, setFrounds] = useState(3)
+  const [fwork, setFwork] = useState(40)
+  const [frest, setFrest] = useState(20)
+  const [froundRest, setFroundRest] = useState(60)
+  const [fexercises, setFexercises] = useState(['Exercise 1', 'Exercise 2'])
+
+  // Timer state
+  const [activeCircuit, setActiveCircuit] = useState<Circuit | null>(null)
+  const [phase, setPhase] = useState<Phase>('get-ready')
+  const [round, setRound] = useState(1)
+  const [exerciseIdx, setExerciseIdx] = useState(0)
+  const [timeLeft, setTimeLeft] = useState(3)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => { loadCircuits().then(setCircuits) }, [])
+
+  // ── Timer tick ───────────────────────────────────────────────────────────
+  useInterval(() => {
+    if (!activeCircuit || phase === 'done') return
+
+    setTimeLeft(prev => {
+      // Countdown beep for last 3s of work
+      if (phase === 'work' && prev <= 3 && prev > 1) Vibration.vibrate(60)
+
+      if (prev > 1) return prev - 1
+
+      const c = activeCircuit
+
+      if (phase === 'get-ready') {
+        Vibration.vibrate(200)
+        setPhase('work')
+        return c.workTime
+      }
+
+      if (phase === 'work') {
+        if (exerciseIdx < c.exercises.length - 1) {
+          Vibration.vibrate(150)
+          setExerciseIdx(ei => ei + 1)
+          setPhase('exercise-rest')
+          return c.restTime
+        }
+        if (round < c.rounds) {
+          Vibration.vibrate(150)
+          setRound(r => r + 1)
+          setExerciseIdx(0)
+          setPhase('round-rest')
+          return c.roundRest
+        }
+        // All done
+        Vibration.vibrate([0, 300, 100, 300, 100, 500])
+        setPhase('done')
+        return 0
+      }
+
+      if (phase === 'exercise-rest' || phase === 'round-rest') {
+        Vibration.vibrate(200)
+        setPhase('work')
+        return c.workTime
+      }
+
+      return 0
+    })
+  }, view === 'timer' && !paused && phase !== 'done' ? 1000 : null)
+
+  // ── Circuit actions ──────────────────────────────────────────────────────
+  function openCreate() {
+    setEditId(null)
+    setFname('My Circuit')
+    setFrounds(3); setFwork(40); setFrest(20); setFroundRest(60)
+    setFexercises(['Exercise 1', 'Exercise 2'])
+    setView('create')
+  }
+
+  function openEdit(c: Circuit) {
+    setEditId(c.id)
+    setFname(c.name)
+    setFrounds(c.rounds); setFwork(c.workTime); setFrest(c.restTime); setFroundRest(c.roundRest)
+    setFexercises([...c.exercises])
+    setView('create')
+  }
+
+  async function saveCircuit() {
+    const exercises = fexercises.map(e => e.trim()).filter(Boolean)
+    if (!exercises.length) { Alert.alert('Add at least one exercise'); return }
+    const circuit: Circuit = {
+      id: editId ?? Date.now().toString(),
+      name: fname.trim() || 'Circuit',
+      rounds: frounds, workTime: fwork, restTime: frest, roundRest: froundRest, exercises,
+    }
+    const updated = editId ? circuits.map(c => c.id === editId ? circuit : c) : [...circuits, circuit]
+    setCircuits(updated)
+    await persistCircuits(updated)
+    setView('list')
+  }
+
+  function deleteCircuit(id: string) {
+    Alert.alert('Delete circuit?', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete', style: 'destructive', onPress: async () => {
+          const updated = circuits.filter(c => c.id !== id)
+          setCircuits(updated)
+          await persistCircuits(updated)
+        },
+      },
+    ])
+  }
+
+  function startCircuit(c: Circuit) {
+    setActiveCircuit(c)
+    setPhase('get-ready'); setRound(1); setExerciseIdx(0); setTimeLeft(3); setPaused(false)
+    setView('timer')
+  }
+
+  function stopTimer() { setView('list'); setActiveCircuit(null) }
+
+  // ── Timer view ───────────────────────────────────────────────────────────
+  if (view === 'timer' && activeCircuit) {
+    const color = phaseColor(phase)
+    const urgent = phase === 'work' && timeLeft <= 3
+    const currentEx = activeCircuit.exercises[exerciseIdx] ?? ''
+    const nextEx = exerciseIdx < activeCircuit.exercises.length - 1
+      ? activeCircuit.exercises[exerciseIdx + 1]
+      : null
+
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: '#0a0a0a' }]} edges={['top', 'bottom']}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          {/* Round pill */}
+          <View style={timerSt.roundPill}>
+            <Text style={timerSt.roundTxt}>Round {round} / {activeCircuit.rounds}</Text>
+          </View>
+
+          {/* Phase label */}
+          <Text style={[timerSt.phaseLabel, { color }]}>{phaseLabel(phase)}</Text>
+
+          {/* Exercise name */}
+          <Text style={timerSt.exerciseTxt} numberOfLines={2}>
+            {phase === 'done' ? 'Workout Complete!' : currentEx}
+          </Text>
+
+          {/* Countdown */}
+          <Text style={[timerSt.countdown, { color: urgent ? '#f97316' : color }]}>
+            {phase === 'done' ? '✓' : formatTime(timeLeft)}
+          </Text>
+
+          {/* Next up hint */}
+          {phase === 'work' && nextEx && (
+            <Text style={timerSt.nextTxt}>Next: {nextEx}</Text>
+          )}
+          {phase === 'work' && !nextEx && round < activeCircuit.rounds && (
+            <Text style={timerSt.nextTxt}>Next: Round rest ({formatTime(activeCircuit.roundRest)})</Text>
+          )}
+          {(phase === 'exercise-rest') && (
+            <Text style={timerSt.nextTxt}>Up next: {currentEx}</Text>
+          )}
+          {phase === 'round-rest' && (
+            <Text style={timerSt.nextTxt}>Up next: Round {round} · {activeCircuit.exercises[0]}</Text>
+          )}
+
+          {/* Controls */}
+          <View style={timerSt.controls}>
+            {phase !== 'done' && (
+              <TouchableOpacity
+                style={[timerSt.btn, paused && { borderColor: '#4ade8055', backgroundColor: '#4ade8012' }]}
+                onPress={() => setPaused(p => !p)}
+                activeOpacity={0.8}
+              >
+                {paused ? <Play size={28} color="#4ade80" /> : <Pause size={28} color="#aaa" />}
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={[timerSt.btn, { borderColor: '#ef444455' }]} onPress={stopTimer} activeOpacity={0.8}>
+              <Square size={22} color="#ef4444" fill="#ef4444" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </SafeAreaView>
+    )
+  }
+
+  // ── Create / Edit view ───────────────────────────────────────────────────
+  if (view === 'create') {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => setView('list')} hitSlop={8}>
+            <ChevronLeft size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.title}>{editId ? 'Edit Circuit' : 'New Circuit'}</Text>
+          <TouchableOpacity onPress={saveCircuit} hitSlop={8}>
+            <Check size={20} color={ACCENT} />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.createScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {/* Name */}
+          <View style={styles.formSection}>
+            <Text style={styles.sectionLabel}>Name</Text>
+            <TextInput
+              style={styles.nameInput}
+              value={fname}
+              onChangeText={setFname}
+              placeholder="Circuit name"
+              placeholderTextColor={colors.textMuted}
+            />
+          </View>
+
+          {/* Settings */}
+          <View style={styles.formSection}>
+            <Text style={styles.sectionLabel}>Settings</Text>
+            <View style={styles.card}>
+              {[
+                { label: 'Rounds', value: frounds, set: setFrounds, min: 1, max: 20 },
+                { label: 'Work time', value: fwork, set: setFwork, min: 5, max: 300, step: 5, suffix: 's' },
+                { label: 'Rest (between exercises)', value: frest, set: setFrest, min: 0, max: 120, step: 5, suffix: 's' },
+                { label: 'Rest (between rounds)', value: froundRest, set: setFroundRest, min: 0, max: 300, step: 5, suffix: 's' },
+              ].map((row, i) => (
+                <View key={row.label}>
+                  {i > 0 && <View style={styles.divider} />}
+                  <View style={styles.settingRow}>
+                    <Text style={styles.settingLabel}>{row.label}</Text>
+                    <Stepper
+                      value={row.value} onChange={row.set}
+                      min={row.min} max={row.max} step={row.step} suffix={row.suffix}
+                    />
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Exercises */}
+          <View style={styles.formSection}>
+            <Text style={styles.sectionLabel}>Exercises</Text>
+            <View style={styles.card}>
+              {fexercises.map((ex, i) => (
+                <View key={i}>
+                  {i > 0 && <View style={styles.divider} />}
+                  <View style={styles.exRow}>
+                    <Text style={styles.exNum}>{i + 1}</Text>
+                    <TextInput
+                      style={styles.exInput}
+                      value={ex}
+                      onChangeText={v => setFexercises(prev => prev.map((e, j) => j === i ? v : e))}
+                      placeholder={`Exercise ${i + 1}`}
+                      placeholderTextColor={colors.textMuted}
+                    />
+                    {fexercises.length > 1 && (
+                      <TouchableOpacity onPress={() => setFexercises(prev => prev.filter((_, j) => j !== i))} hitSlop={8}>
+                        <Trash2 size={15} color={colors.textMuted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              ))}
+            </View>
+            <TouchableOpacity style={styles.addExRow} onPress={() => setFexercises(prev => [...prev, ''])} activeOpacity={0.7}>
+              <Plus size={14} color={ACCENT} />
+              <Text style={styles.addExTxt}>Add exercise</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    )
+  }
+
+  // ── List view ────────────────────────────────────────────────────────────
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.replace('/(tabs)/profile')} hitSlop={8}>
+          <ChevronLeft size={22} color={colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.title}>Circuit / HIIT</Text>
+        <TouchableOpacity onPress={openCreate} hitSlop={8}>
+          <Plus size={22} color={ACCENT} />
+        </TouchableOpacity>
+      </View>
+
+      {circuits.length === 0 ? (
+        <View style={styles.empty}>
+          <Timer size={44} color={colors.border} />
+          <Text style={styles.emptyTxt}>No circuits yet</Text>
+          <Text style={styles.emptyHint}>Create a circuit to get started</Text>
+          <TouchableOpacity style={styles.createBtn} onPress={openCreate} activeOpacity={0.8}>
+            <Plus size={16} color="#fff" />
+            <Text style={styles.createBtnTxt}>New Circuit</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.listScroll} showsVerticalScrollIndicator={false}>
+          {circuits.map(c => (
+            <View key={c.id} style={styles.circuitCard}>
+              <View style={styles.circuitTop}>
+                <Text style={styles.circuitName}>{c.name}</Text>
+                <View style={{ flexDirection: 'row', gap: 14 }}>
+                  <TouchableOpacity onPress={() => openEdit(c)} hitSlop={8}>
+                    <Edit2 size={15} color={colors.textMuted} />
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => deleteCircuit(c.id)} hitSlop={8}>
+                    <Trash2 size={15} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+              <Text style={styles.circuitMeta}>
+                {c.rounds} rounds · {c.workTime}s work / {c.restTime}s rest · {c.exercises.length} exercise{c.exercises.length !== 1 ? 's' : ''}
+              </Text>
+              <Text style={styles.circuitExercises} numberOfLines={1}>
+                {c.exercises.join(' · ')}
+              </Text>
+              <TouchableOpacity style={styles.startBtn} onPress={() => startCircuit(c)} activeOpacity={0.8}>
+                <Play size={14} color="#fff" fill="#fff" />
+                <Text style={styles.startBtnTxt}>Start</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  )
+}
+
+// ── Timer stylesheet (dark-only) ───────────────────────────────────────────
+const timerSt = StyleSheet.create({
+  roundPill: {
+    backgroundColor: '#1a1a1a', borderRadius: 20, borderWidth: 1, borderColor: '#333',
+    paddingHorizontal: 14, paddingVertical: 5, marginBottom: 20,
+  },
+  roundTxt: { fontSize: 12, color: '#777', fontWeight: '600', letterSpacing: 0.5 },
+  phaseLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 3, marginBottom: 16 },
+  exerciseTxt: {
+    fontSize: 22, fontWeight: '700', color: '#fff', textAlign: 'center',
+    paddingHorizontal: 36, marginBottom: 8,
+  },
+  countdown: { fontSize: 100, fontWeight: '800', lineHeight: 110, textAlign: 'center' },
+  nextTxt: { fontSize: 13, color: '#555', marginTop: 12 },
+  controls: { flexDirection: 'row', gap: 20, marginTop: 48 },
+  btn: {
+    width: 72, height: 72, borderRadius: 36,
+    backgroundColor: '#1a1a1a', borderWidth: 1, borderColor: '#333',
+    alignItems: 'center', justifyContent: 'center',
+  },
+})
+
+// ── App stylesheet ─────────────────────────────────────────────────────────
+function makeStyles(c: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.bg },
+    header: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16,
+    },
+    title: { fontSize: 17, fontWeight: '700', color: c.textPrimary },
+
+    // List
+    listScroll: { paddingHorizontal: 20, paddingBottom: 120, gap: 12 },
+    circuitCard: {
+      backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.border,
+      padding: 16, gap: 6,
+    },
+    circuitTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    circuitName: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
+    circuitMeta: { fontSize: 12, color: c.textSecondary },
+    circuitExercises: { fontSize: 12, color: c.textMuted },
+    startBtn: {
+      flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+      marginTop: 6, backgroundColor: ACCENT, borderRadius: 8,
+      paddingHorizontal: 16, paddingVertical: 8,
+    },
+    startBtnTxt: { fontSize: 13, fontWeight: '700', color: '#fff' },
+
+    // Empty
+    empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+    emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
+    emptyHint: { fontSize: 13, color: c.borderMuted },
+    createBtn: {
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      marginTop: 8, backgroundColor: ACCENT, borderRadius: 10,
+      paddingHorizontal: 20, paddingVertical: 10,
+    },
+    createBtnTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
+
+    // Create form
+    createScroll: { paddingHorizontal: 20, paddingBottom: 120, gap: 20 },
+    formSection: { gap: 8 },
+    sectionLabel: { fontSize: 11, fontWeight: '600', color: c.textSecondary, letterSpacing: 0.5 },
+    nameInput: {
+      backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: c.textPrimary,
+    },
+    card: {
+      backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14, overflow: 'hidden',
+    },
+    divider: { height: 1, backgroundColor: c.elevated },
+    settingRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+    settingLabel: { flex: 1, fontSize: 13, color: c.textPrimary },
+    exRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+    exNum: { fontSize: 12, fontWeight: '600', color: c.textMuted, width: 18, textAlign: 'center' },
+    exInput: { flex: 1, fontSize: 14, color: c.textPrimary, padding: 0 },
+    addExRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+    addExTxt: { fontSize: 13, fontWeight: '600', color: ACCENT },
+  })
+}

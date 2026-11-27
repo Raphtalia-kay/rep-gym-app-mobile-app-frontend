@@ -160,8 +160,8 @@ export default function HistoryScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ marginBottom: 4 }}
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 10 }}
+          style={{ flexGrow: 0, marginBottom: 8 }}
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: 'center' }}
         >
           <TouchableOpacity
             style={[styles.filterPill, selectedSplitId === null && styles.filterPillActive]}

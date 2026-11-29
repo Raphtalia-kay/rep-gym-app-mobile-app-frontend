@@ -118,7 +118,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
                 }]}
                 activeOpacity={0.7}
               >
-                <GymCat size={40} pose={pose} isDark={isDark} />
+                <GymCat size={64} pose={pose} isDark={isDark} />
                 <Text
                   style={[styles.pillTxt, {
                     color: mealType === key ? colors.textPrimary : colors.textMuted,
@@ -224,8 +224,8 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   headerTxt: { fontSize: 18, fontWeight: '700' },
   pillsRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  pill: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
-  pillTxt: { fontSize: 10, marginTop: 2 },
+  pill: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 12 },
+  pillTxt: { fontSize: 11, marginTop: 4 },
   fieldLabel: { fontSize: 13, fontWeight: '500', marginBottom: 6 },
   input: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, marginBottom: 12 },
   macroRow: { flexDirection: 'row', gap: 10 },

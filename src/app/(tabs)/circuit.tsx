@@ -124,19 +124,63 @@ export default function CircuitScreen() {
   const [timeLeft, setTimeLeft] = useState(3)
   const [paused, setPaused] = useState(false)
   const phaseDeadlineRef = useRef<number>(0)
+  // Always-current refs so the AppState callback avoids stale closures
+  const phaseRef = useRef<Phase>('get-ready')
+  phaseRef.current = phase
+  const roundRef = useRef(1)
+  roundRef.current = round
+  const exerciseIdxRef = useRef(0)
+  exerciseIdxRef.current = exerciseIdx
+  const activeCircuitRef = useRef<Circuit | null>(null)
+  activeCircuitRef.current = activeCircuit
 
   useEffect(() => {
     api.get('/api/circuits').then(res => setCircuits(res.data as Circuit[])).catch(() => {})
   }, [])
 
-  // Resync timeLeft when app returns from background
+  // Advance through ALL phases that elapsed while the phone was locked
   useEffect(() => {
     if (view !== 'timer' || paused || phase === 'done') return
     const sub = AppState.addEventListener('change', nextState => {
-      if (nextState === 'active') {
-        const remaining = Math.max(0, Math.ceil((phaseDeadlineRef.current - Date.now()) / 1000))
-        setTimeLeft(remaining)
+      if (nextState !== 'active') return
+      const circuit = activeCircuitRef.current
+      if (!circuit) return
+
+      const now = Date.now()
+      let p = phaseRef.current
+      let r = roundRef.current
+      let ei = exerciseIdxRef.current
+      let deadline = phaseDeadlineRef.current
+
+      while (deadline <= now && p !== 'done') {
+        if (p === 'get-ready') {
+          p = 'work'
+          deadline += circuit.workTime * 1000
+        } else if (p === 'work') {
+          if (ei < circuit.exercises.length - 1) {
+            ei++
+            p = 'exercise-rest'
+            deadline += circuit.restTime * 1000
+          } else if (r < circuit.rounds) {
+            r++; ei = 0
+            p = 'round-rest'
+            deadline += circuit.roundRest * 1000
+          } else {
+            p = 'done'
+            break
+          }
+        } else if (p === 'exercise-rest' || p === 'round-rest') {
+          p = 'work'
+          deadline += circuit.workTime * 1000
+        }
       }
+
+      phaseDeadlineRef.current = deadline
+      setPhase(p)
+      setRound(r)
+      setExerciseIdx(ei)
+      setTimeLeft(Math.max(0, Math.ceil((deadline - now) / 1000)))
+      if (p === 'done') Vibration.vibrate([0, 300, 100, 300, 100, 500])
     })
     return () => sub.remove()
   }, [view, paused, phase])

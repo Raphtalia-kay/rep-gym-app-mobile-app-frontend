@@ -92,7 +92,7 @@ function SplitNameSheet({
               fontSize: 15, color: colors.textPrimary, marginBottom: 16,
             }}
             value={name}
-            onChangeText={v => { setName(v); setError('') }}
+            onChangeText={v => { setName(v.replace(/\b\w/g, c => c.toUpperCase())); setError('') }}
             placeholder="e.g. Push Day"
             placeholderTextColor={colors.borderMuted}
             maxLength={50}
@@ -178,7 +178,7 @@ export default function SplitsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} hitSlop={8}>
+        <TouchableOpacity onPress={() => router.replace('/(tabs)/profile')} hitSlop={8}>
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>

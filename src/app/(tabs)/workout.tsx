@@ -16,6 +16,7 @@ import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
+import { getCatalog, addToCatalog } from '@/lib/exerciseCatalog'
 
 const HIDDEN_EXERCISES_KEY = 'hidden_exercises'
 async function getHiddenExercises(): Promise<Set<string>> {
@@ -171,7 +172,7 @@ function LogSetSheet({
               fontSize: 15, color: colors.textPrimary, marginBottom: 16,
             }, { borderColor: error && !exerciseName.trim() ? colors.error : colors.border }]}
             value={exerciseName}
-            onChangeText={v => { setExerciseName(v); setError('') }}
+            onChangeText={v => { setExerciseName(v.replace(/\b\w/g, c => c.toUpperCase())); setError('') }}
             placeholder="e.g. Bench Press"
             placeholderTextColor={colors.borderMuted}
             returnKeyType="next"
@@ -454,8 +455,10 @@ function ExercisePickerSheet({
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
         searchRef.current?.focus()
       })
-      Promise.all([api.get('/api/workouts'), getHiddenExercises()]).then(([res, hidden]) => {
-        const keyMap = new Map<string, string>() // lowercase → first-seen display name
+      Promise.all([api.get('/api/workouts'), getHiddenExercises(), getCatalog()]).then(([res, hidden, catalog]) => {
+        // Build map: lowercase → display name (catalog name preferred over history name)
+        const keyMap = new Map<string, string>()
+        // Add history exercises
         for (const w of res.data ?? []) {
           for (const s of w.sets ?? []) {
             if (!s.exerciseName) continue
@@ -463,6 +466,11 @@ function ExercisePickerSheet({
             if (hidden.has(key)) continue
             if (!keyMap.has(key)) keyMap.set(key, s.exerciseName.trim())
           }
+        }
+        // Overlay catalog (catalog casing wins, also adds catalog-only exercises)
+        for (const name of catalog) {
+          const key = name.toLowerCase()
+          if (!hidden.has(key)) keyMap.set(key, name)
         }
         const sorted = [...keyMap.values()].sort((a, b) => a.localeCompare(b))
         setExercises(sorted)
@@ -486,7 +494,9 @@ function ExercisePickerSheet({
 
   function handleNewConfirm() {
     if (!newName.trim()) return
-    handleSelect(newName.trim())
+    const name = newName.trim()
+    addToCatalog(name).catch(() => {})
+    handleSelect(name)
   }
 
   if (!visible) return null
@@ -572,7 +582,7 @@ function ExercisePickerSheet({
                     fontSize: 14, color: colors.textPrimary,
                   }}
                   value={newName}
-                  onChangeText={setNewName}
+                  onChangeText={v => setNewName(v.replace(/\b\w/g, c => c.toUpperCase()))}
                   placeholder="e.g. Bench Press"
                   placeholderTextColor={colors.borderMuted}
                   returnKeyType="done"
@@ -934,7 +944,7 @@ export default function WorkoutScreen() {
               exerciseGroups.map(group => (
                 <View key={group.name} style={styles.exGroup}>
                   <View style={styles.exGroupHeader}>
-                    <Text style={styles.exGroupName}>{group.name}</Text>
+                    <Text style={styles.exGroupName}>{group.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       {exerciseVolume(group.sets) && (
                         <Text style={styles.exVolume}>{exerciseVolume(group.sets)}</Text>

@@ -1,16 +1,19 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   ActivityIndicator, Alert, RefreshControl, Platform,
+  Modal, TextInput, Animated, TouchableWithoutFeedback,
+  KeyboardAvoidingView,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, Dumbbell, Trophy, Trash2 } from 'lucide-react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ChevronLeft, Dumbbell, Trophy, Trash2, Plus, X } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
+import { getCatalog, addToCatalog, removeFromCatalog } from '@/lib/exerciseCatalog'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -32,47 +35,63 @@ async function saveHidden(list: string[]): Promise<void> {
   } catch {}
 }
 
-type ExercisePR = {
+type ExerciseItem = {
   name: string
-  prWeight: number
-  prReps: number
-  prDate: string
-  sessions: number
+  catalogOnly: boolean
+  prWeight?: number
+  prReps?: number
+  prDate?: string
+  sessions?: number
 }
 
-function computePRs(workouts: any[], hidden: string[]): ExercisePR[] {
-  const map = new Map<string, { weight: number; reps: number; date: string; sessions: Set<string> }>()
+function buildExerciseList(workouts: any[], catalog: string[], hidden: string[]): ExerciseItem[] {
+  const hiddenSet = new Set(hidden.map(h => h.trim().toLowerCase()))
 
+  // Build history map: lowercase key → { name, weight, reps, date, sessions }
+  const historyMap = new Map<string, { name: string; weight: number; reps: number; date: string; sessions: Set<string> }>()
   for (const w of workouts ?? []) {
     for (const s of w.sets ?? []) {
       const name: string = s.exerciseName
-      if (!name || hidden.includes(name)) continue
+      if (!name || hiddenSet.has(name.trim().toLowerCase())) continue
       const weight = parseFloat(s.weight) || 0
       const reps = parseInt(s.reps) || 0
-
-      if (!map.has(name)) {
-        map.set(name, { weight, reps, date: w.date ?? '', sessions: new Set([w.date]) })
+      const key = name.trim().toLowerCase()
+      if (!historyMap.has(key)) {
+        historyMap.set(key, { name: name.trim(), weight, reps, date: w.date ?? '', sessions: new Set([w.date]) })
       } else {
-        const cur = map.get(name)!
+        const cur = historyMap.get(key)!
         cur.sessions.add(w.date)
         if (weight > cur.weight || (weight === cur.weight && reps > cur.reps)) {
-          cur.weight = weight
-          cur.reps = reps
-          cur.date = w.date ?? ''
+          cur.weight = weight; cur.reps = reps; cur.date = w.date ?? ''
         }
       }
     }
   }
 
-  return [...map.entries()]
-    .map(([name, v]) => ({
-      name,
-      prWeight: v.weight,
-      prReps: v.reps,
-      prDate: v.date,
-      sessions: v.sessions.size,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const result: ExerciseItem[] = []
+  const seen = new Set<string>()
+
+  // Catalog exercises (prefer catalog casing)
+  for (const catalogName of catalog) {
+    if (hiddenSet.has(catalogName.toLowerCase())) continue
+    const key = catalogName.toLowerCase()
+    seen.add(key)
+    const h = historyMap.get(key)
+    if (h) {
+      result.push({ name: catalogName, catalogOnly: false, prWeight: h.weight, prReps: h.reps, prDate: h.date, sessions: h.sessions.size })
+    } else {
+      result.push({ name: catalogName, catalogOnly: true })
+    }
+  }
+
+  // History-only exercises (not in catalog)
+  for (const [key, h] of historyMap) {
+    if (!seen.has(key)) {
+      result.push({ name: h.name, catalogOnly: false, prWeight: h.weight, prReps: h.reps, prDate: h.date, sessions: h.sessions.size })
+    }
+  }
+
+  return result.sort((a, b) => a.name.localeCompare(b.name))
 }
 
 function formatDate(dateStr: string) {
@@ -81,22 +100,125 @@ function formatDate(dateStr: string) {
   return d.toLocaleDateString(localeCode(i18n.language), { month: 'short', day: 'numeric' })
 }
 
+function AddExerciseSheet({
+  visible, onClose, onSave, colors,
+}: {
+  visible: boolean
+  onClose: () => void
+  onSave: (name: string) => Promise<void>
+  colors: ThemeColors
+}) {
+  const { t } = useTranslation()
+  const insets = useSafeAreaInsets()
+  const translateY = useRef(new Animated.Value(400)).current
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const inputRef = useRef<TextInput>(null)
+
+  useEffect(() => {
+    if (visible) {
+      setName(''); setError(''); setSaving(false)
+      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
+        inputRef.current?.focus()
+      })
+    } else {
+      Animated.timing(translateY, { toValue: 400, duration: 200, useNativeDriver: true }).start()
+    }
+  }, [visible])
+
+  async function handleSave() {
+    if (!name.trim()) { setError(t('workout.enterExerciseName')); return }
+    setSaving(true)
+    try {
+      await onSave(name.trim())
+      onClose()
+    } catch {
+      setError(t('splits.failedToSave'))
+      setSaving(false)
+    }
+  }
+
+  if (!visible) return null
+
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+      </TouchableWithoutFeedback>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1, justifyContent: 'flex-end' }}
+        pointerEvents="box-none"
+      >
+        <Animated.View style={{
+          backgroundColor: colors.surface,
+          borderTopLeftRadius: 20, borderTopRightRadius: 20,
+          paddingHorizontal: 20, paddingTop: 12,
+          paddingBottom: insets.bottom + 16,
+          transform: [{ translateY }],
+        }}>
+          <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>{t('myExercises.newExercise')}</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
+          </View>
+
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('common.name')}</Text>
+          <TextInput
+            ref={inputRef}
+            style={{
+              backgroundColor: colors.elevated, borderRadius: 10,
+              borderWidth: 1, borderColor: error ? colors.error : colors.border,
+              paddingHorizontal: 14, paddingVertical: 13,
+              fontSize: 15, color: colors.textPrimary, marginBottom: 16,
+            }}
+            value={name}
+            onChangeText={v => { setName(v.replace(/\b\w/g, c => c.toUpperCase())); setError('') }}
+            placeholder="e.g. Bench Press"
+            placeholderTextColor={colors.borderMuted}
+            maxLength={60}
+            returnKeyType="done"
+            onSubmitEditing={handleSave}
+          />
+
+          {!!error && <Text style={{ fontSize: 12, color: colors.error, marginBottom: 12 }}>{error}</Text>}
+
+          <TouchableOpacity
+            style={[{ backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 15, alignItems: 'center' }, saving && { opacity: 0.6 }]}
+            onPress={handleSave}
+            disabled={saving}
+            activeOpacity={0.85}
+          >
+            {saving
+              ? <ActivityIndicator color="#fff" size="small" />
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.save')}</Text>
+            }
+          </TouchableOpacity>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </Modal>
+  )
+}
+
 export default function MyExercisesScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
-  const [prs, setPRs] = useState<ExercisePR[]>([])
+  const [exercises, setExercises] = useState<ExerciseItem[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [sheetVisible, setSheetVisible] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const [res, hidden] = await Promise.all([
+      const [res, hidden, catalog] = await Promise.all([
         api.get('/api/workouts'),
         getHidden(),
+        getCatalog(),
       ])
-      setPRs(computePRs(res.data ?? [], hidden))
+      setExercises(buildExerciseList(res.data ?? [], catalog, hidden))
     } catch {}
   }, [])
 
@@ -111,18 +233,32 @@ export default function MyExercisesScreen() {
     setRefreshing(false)
   }, [load])
 
-  function removeExercise(name: string) {
-    Alert.alert(t('myExercises.removeTitle'), `"${name}" — ${t('myExercises.removeMessage')}`, [
+  async function handleSaveExercise(name: string) {
+    await addToCatalog(name)
+    setExercises(prev => {
+      const key = name.toLowerCase()
+      if (prev.some(e => e.name.toLowerCase() === key)) return prev
+      return [...prev, { name, catalogOnly: true }].sort((a, b) => a.name.localeCompare(b.name))
+    })
+  }
+
+  function removeExercise(item: ExerciseItem) {
+    Alert.alert(t('myExercises.removeTitle'), `"${item.name}" — ${t('myExercises.removeMessage')}`, [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.remove'), style: 'destructive', onPress: async () => {
-          setPRs(prev => prev.filter(e => e.name !== name))
-          const hidden = await getHidden()
-          if (!hidden.includes(name)) await saveHidden([...hidden, name])
+          setExercises(prev => prev.filter(e => e.name !== item.name))
+          await removeFromCatalog(item.name)
+          if (!item.catalogOnly) {
+            const hidden = await getHidden()
+            if (!hidden.includes(item.name)) await saveHidden([...hidden, item.name])
+          }
         },
       },
     ])
   }
+
+  const loggedCount = exercises.filter(e => !e.catalogOnly).length
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -134,7 +270,9 @@ export default function MyExercisesScreen() {
           <Text style={styles.title}>{t('profile.myExercises')}</Text>
           <Text style={styles.headerSub}>{t('myExercises.personalRecords')}</Text>
         </View>
-        <View style={{ width: 22 }} />
+        <TouchableOpacity onPress={() => setSheetVisible(true)} hitSlop={8}>
+          <Plus size={22} color={colors.accent} />
+        </TouchableOpacity>
       </View>
 
       {loading ? (
@@ -146,53 +284,70 @@ export default function MyExercisesScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         >
           <Text style={styles.countLabel}>
-            {prs.length} {prs.length !== 1 ? t('history.exercises') : t('history.exercise')} {t('myExercises.tracked')}
+            {loggedCount} {loggedCount !== 1 ? t('history.exercises') : t('history.exercise')} {t('myExercises.tracked')}
           </Text>
 
-          {prs.length === 0 ? (
+          {exercises.length === 0 ? (
             <View style={styles.empty}>
               <Dumbbell size={40} color={colors.border} />
               <Text style={styles.emptyTxt}>{t('myExercises.noExercises')}</Text>
               <Text style={styles.emptyHint}>{t('myExercises.hint')}</Text>
+              <TouchableOpacity
+                style={styles.emptyBtn}
+                onPress={() => setSheetVisible(true)}
+                activeOpacity={0.85}
+              >
+                <Plus size={16} color="#fff" />
+                <Text style={styles.emptyBtnTxt}>{t('myExercises.addExercise')}</Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <View style={styles.list}>
-              {prs.map(pr => (
-                <View key={pr.name} style={styles.card}>
-                  {/* Top row */}
+              {exercises.map(item => (
+                <View key={item.name} style={styles.card}>
                   <View style={styles.cardTop}>
                     <View style={styles.iconBox}>
                       <Dumbbell size={14} color={colors.accent} />
                     </View>
-                    <Text style={styles.exName}>{pr.name}</Text>
-                    <TouchableOpacity onPress={() => removeExercise(pr.name)} hitSlop={8}>
+                    <Text style={styles.exName}>{item.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
+                    <TouchableOpacity onPress={() => removeExercise(item)} hitSlop={8}>
                       <Trash2 size={15} color={colors.textMuted} />
                     </TouchableOpacity>
                   </View>
 
-                  {/* PR row */}
-                  <View style={styles.prRow}>
-                    <View style={styles.prBadge}>
-                      <Trophy size={10} color="#C8893E" />
-                      <Text style={styles.prBadgeTxt}>PR</Text>
-                    </View>
-                    <Text style={styles.prValue}>
-                      {pr.prWeight > 0 ? `${pr.prWeight} kg` : t('myExercises.bodyweight')} × {pr.prReps} {t('workout.repsLabel')}
-                    </Text>
-                  </View>
-
-                  {/* Meta row */}
-                  <View style={styles.metaRow}>
-                    <Text style={styles.metaTxt}>{formatDate(pr.prDate)}</Text>
-                    <Text style={styles.metaDot}>·</Text>
-                    <Text style={styles.metaTxt}>{pr.sessions} {pr.sessions !== 1 ? t('myExercises.sessions') : t('myExercises.session')}</Text>
-                  </View>
+                  {item.catalogOnly ? (
+                    <Text style={styles.notLoggedTxt}>{t('myExercises.notLoggedYet')}</Text>
+                  ) : (
+                    <>
+                      <View style={styles.prRow}>
+                        <View style={styles.prBadge}>
+                          <Trophy size={10} color="#C8893E" />
+                          <Text style={styles.prBadgeTxt}>PR</Text>
+                        </View>
+                        <Text style={styles.prValue}>
+                          {(item.prWeight ?? 0) > 0 ? `${item.prWeight} kg` : t('myExercises.bodyweight')} × {item.prReps} {t('workout.repsLabel')}
+                        </Text>
+                      </View>
+                      <View style={styles.metaRow}>
+                        <Text style={styles.metaTxt}>{formatDate(item.prDate ?? '')}</Text>
+                        <Text style={styles.metaDot}>·</Text>
+                        <Text style={styles.metaTxt}>{item.sessions} {(item.sessions ?? 0) !== 1 ? t('myExercises.sessions') : t('myExercises.session')}</Text>
+                      </View>
+                    </>
+                  )}
                 </View>
               ))}
             </View>
           )}
         </ScrollView>
       )}
+
+      <AddExerciseSheet
+        visible={sheetVisible}
+        onClose={() => setSheetVisible(false)}
+        onSave={handleSaveExercise}
+        colors={colors}
+      />
     </SafeAreaView>
   )
 }
@@ -212,6 +367,12 @@ function makeStyles(c: ThemeColors) {
     empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
     emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
     emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
+    emptyBtn: {
+      flexDirection: 'row', alignItems: 'center', gap: 8,
+      backgroundColor: c.accent, borderRadius: 12,
+      paddingHorizontal: 24, paddingVertical: 13, marginTop: 8,
+    },
+    emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
     list: { gap: 10 },
     card: {
       backgroundColor: c.surface, borderRadius: 16,
@@ -225,6 +386,7 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center', justifyContent: 'center',
     },
     exName: { flex: 1, fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    notLoggedTxt: { fontSize: 12, color: c.textMuted, fontStyle: 'italic' },
     prRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     prBadge: {
       flexDirection: 'row', alignItems: 'center', gap: 3,

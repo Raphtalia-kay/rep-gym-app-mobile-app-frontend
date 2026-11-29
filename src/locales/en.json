@@ -369,7 +369,10 @@
     "session": "session",
     "sessions": "sessions",
     "removeTitle": "Remove exercise",
-    "removeMessage": "Remove from your records?"
+    "removeMessage": "Remove from your records?",
+    "newExercise": "New Exercise",
+    "notLoggedYet": "Not logged yet",
+    "addExercise": "Add Exercise"
   },
   "splits": {
     "renameSplit": "Rename split",

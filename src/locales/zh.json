@@ -369,7 +369,10 @@
     "session": "次",
     "sessions": "次",
     "removeTitle": "移除动作",
-    "removeMessage": "从记录中移除？"
+    "removeMessage": "从记录中移除？",
+    "newExercise": "新建动作",
+    "notLoggedYet": "尚未记录",
+    "addExercise": "添加动作"
   },
   "splits": {
     "renameSplit": "重命名计划",

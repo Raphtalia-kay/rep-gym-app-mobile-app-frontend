@@ -369,7 +369,10 @@
     "session": "เซสชัน",
     "sessions": "เซสชัน",
     "removeTitle": "ลบท่าออกกำลังกาย",
-    "removeMessage": "ลบออกจากสถิติ?"
+    "removeMessage": "ลบออกจากสถิติ?",
+    "newExercise": "เพิ่มท่าใหม่",
+    "notLoggedYet": "ยังไม่ได้บันทึก",
+    "addExercise": "เพิ่มท่าออกกำลังกาย"
   },
   "splits": {
     "renameSplit": "เปลี่ยนชื่อ",

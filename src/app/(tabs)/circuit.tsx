@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, Alert, Vibration,
+  TextInput, Alert, Vibration, AppState,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
@@ -123,26 +123,42 @@ export default function CircuitScreen() {
   const [exerciseIdx, setExerciseIdx] = useState(0)
   const [timeLeft, setTimeLeft] = useState(3)
   const [paused, setPaused] = useState(false)
+  const phaseDeadlineRef = useRef<number>(0)
 
   useEffect(() => {
     api.get('/api/circuits').then(res => setCircuits(res.data as Circuit[])).catch(() => {})
   }, [])
 
+  // Resync timeLeft when app returns from background
+  useEffect(() => {
+    if (view !== 'timer' || paused || phase === 'done') return
+    const sub = AppState.addEventListener('change', nextState => {
+      if (nextState === 'active') {
+        const remaining = Math.max(0, Math.ceil((phaseDeadlineRef.current - Date.now()) / 1000))
+        setTimeLeft(remaining)
+      }
+    })
+    return () => sub.remove()
+  }, [view, paused, phase])
+
   // ── Timer tick ───────────────────────────────────────────────────────────
   useInterval(() => {
     if (!activeCircuit || phase === 'done') return
 
-    setTimeLeft(prev => {
-      // Countdown beep for last 3s of work
-      if (phase === 'work' && prev <= 3 && prev > 1) Vibration.vibrate(60)
+    setTimeLeft(() => {
+      const remaining = Math.max(0, Math.ceil((phaseDeadlineRef.current - Date.now()) / 1000))
 
-      if (prev > 1) return prev - 1
+      // Countdown beep for last 3s of work
+      if (phase === 'work' && remaining <= 3 && remaining > 1) Vibration.vibrate(60)
+
+      if (remaining > 0) return remaining
 
       const c = activeCircuit
 
       if (phase === 'get-ready') {
         Vibration.vibrate(200)
         setPhase('work')
+        phaseDeadlineRef.current = Date.now() + c.workTime * 1000
         return c.workTime
       }
 
@@ -151,6 +167,7 @@ export default function CircuitScreen() {
           Vibration.vibrate(150)
           setExerciseIdx(ei => ei + 1)
           setPhase('exercise-rest')
+          phaseDeadlineRef.current = Date.now() + c.restTime * 1000
           return c.restTime
         }
         if (round < c.rounds) {
@@ -158,6 +175,7 @@ export default function CircuitScreen() {
           setRound(r => r + 1)
           setExerciseIdx(0)
           setPhase('round-rest')
+          phaseDeadlineRef.current = Date.now() + c.roundRest * 1000
           return c.roundRest
         }
         // All done
@@ -169,6 +187,7 @@ export default function CircuitScreen() {
       if (phase === 'exercise-rest' || phase === 'round-rest') {
         Vibration.vibrate(200)
         setPhase('work')
+        phaseDeadlineRef.current = Date.now() + c.workTime * 1000
         return c.workTime
       }
 
@@ -224,6 +243,7 @@ export default function CircuitScreen() {
   function startCircuit(c: Circuit) {
     setActiveCircuit(c)
     setPhase('get-ready'); setRound(1); setExerciseIdx(0); setTimeLeft(3); setPaused(false)
+    phaseDeadlineRef.current = Date.now() + 3000
     setView('timer')
   }
 
@@ -278,7 +298,12 @@ export default function CircuitScreen() {
             {phase !== 'done' && (
               <TouchableOpacity
                 style={[timerSt.btn, paused && { borderColor: '#4ade8055', backgroundColor: '#4ade8012' }]}
-                onPress={() => setPaused(p => !p)}
+                onPress={() => {
+                  setPaused(p => {
+                    if (p) phaseDeadlineRef.current = Date.now() + timeLeft * 1000
+                    return !p
+                  })
+                }}
                 activeOpacity={0.8}
               >
                 {paused ? <Play size={28} color="#4ade80" /> : <Pause size={28} color="#aaa" />}

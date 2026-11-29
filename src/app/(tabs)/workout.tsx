@@ -7,6 +7,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { Plus, Trash2, X, MoreHorizontal, ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native'
+import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import GymCat from '@/components/DumbbellCharacter'
@@ -15,6 +16,17 @@ import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
+
+const HIDDEN_EXERCISES_KEY = 'hidden_exercises'
+async function getHiddenExercises(): Promise<Set<string>> {
+  try {
+    const val = Platform.OS === 'web'
+      ? localStorage.getItem(HIDDEN_EXERCISES_KEY)
+      : await SecureStore.getItemAsync(HIDDEN_EXERCISES_KEY)
+    const list: string[] = val ? JSON.parse(val) : []
+    return new Set(list.map(h => h.trim().toLowerCase()))
+  } catch { return new Set() }
+}
 
 type Split = { id: string; name: string; createdAt: string }
 
@@ -442,14 +454,17 @@ function ExercisePickerSheet({
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
         searchRef.current?.focus()
       })
-      api.get('/api/workouts').then(res => {
-        const names = new Set<string>()
+      Promise.all([api.get('/api/workouts'), getHiddenExercises()]).then(([res, hidden]) => {
+        const keyMap = new Map<string, string>() // lowercase → first-seen display name
         for (const w of res.data ?? []) {
           for (const s of w.sets ?? []) {
-            if (s.exerciseName) names.add(s.exerciseName.trim())
+            if (!s.exerciseName) continue
+            const key = s.exerciseName.trim().toLowerCase()
+            if (hidden.has(key)) continue
+            if (!keyMap.has(key)) keyMap.set(key, s.exerciseName.trim())
           }
         }
-        const sorted = [...names].sort((a, b) => a.localeCompare(b))
+        const sorted = [...keyMap.values()].sort((a, b) => a.localeCompare(b))
         setExercises(sorted)
         if (sorted.length === 0) setShowNew(true)
       }).catch(() => {})

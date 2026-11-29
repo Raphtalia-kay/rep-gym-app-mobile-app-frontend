@@ -465,5 +465,17 @@
     "maintainDesc": "คงน้ำหนักปัจจุบัน",
     "gainMuscle": "เพิ่มกล้ามเนื้อ",
     "gainMuscleDesc": "เกิน +300 กิโลแคล/วัน"
+  },
+  "notifications": {
+    "workoutTitle": "ถึงเวลาออกกำลังกายแล้ว!",
+    "workoutBody": "คุณยังไม่ได้บันทึกการออกกำลังกายวันนี้ รักษาสถิติต่อไป!",
+    "proteinTitle": "เช็กโปรตีน",
+    "proteinDone": "คุณถึงเป้าโปรตีนแล้ว! บันทึก {{total}}g วันนี้",
+    "proteinRemaining": "คุณบันทึก {{total}}g / {{goal}}g แล้ว เหลืออีก {{remaining}}g!",
+    "summaryTitle": "สรุปวันนี้",
+    "summaryWorkoutDone": "บันทึก 1 ครั้งแล้ว",
+    "summaryNoWorkout": "ไม่มีการออกกำลังกายวันนี้",
+    "summaryStepsDone": "{{steps}} ก้าว (ถึงเป้าแล้ว!)",
+    "summaryStepsProgress": "{{steps}} / {{goal}} ก้าว"
   }
 }

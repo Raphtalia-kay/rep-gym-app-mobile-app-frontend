@@ -465,5 +465,17 @@
     "maintainDesc": "Stay at current weight",
     "gainMuscle": "Gain muscle",
     "gainMuscleDesc": "+300 kcal/day surplus"
+  },
+  "notifications": {
+    "workoutTitle": "Time to work out!",
+    "workoutBody": "You haven't logged a workout today. Keep your streak going!",
+    "proteinTitle": "Protein check-in",
+    "proteinDone": "You hit your protein goal! {{total}}g logged today.",
+    "proteinRemaining": "You've logged {{total}}g / {{goal}}g. {{remaining}}g to go!",
+    "summaryTitle": "Today's summary",
+    "summaryWorkoutDone": "1 workout logged",
+    "summaryNoWorkout": "No workout today",
+    "summaryStepsDone": "{{steps}} steps (goal hit!)",
+    "summaryStepsProgress": "{{steps}} / {{goal}} steps"
   }
 }

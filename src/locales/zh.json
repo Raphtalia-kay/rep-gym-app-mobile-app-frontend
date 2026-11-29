@@ -465,5 +465,17 @@
     "maintainDesc": "保持当前体重",
     "gainMuscle": "增肌",
     "gainMuscleDesc": "每天盈余+300千卡"
+  },
+  "notifications": {
+    "workoutTitle": "该锻炼了！",
+    "workoutBody": "你今天还没有记录锻炼，坚持下去！",
+    "proteinTitle": "蛋白质提醒",
+    "proteinDone": "你达到了蛋白质目标！今天已记录 {{total}}g",
+    "proteinRemaining": "你已记录 {{total}}g / {{goal}}g，还差 {{remaining}}g！",
+    "summaryTitle": "今日总结",
+    "summaryWorkoutDone": "已记录1次锻炼",
+    "summaryNoWorkout": "今天没有锻炼",
+    "summaryStepsDone": "{{steps}} 步（已达标！）",
+    "summaryStepsProgress": "{{steps}} / {{goal}} 步"
   }
 }

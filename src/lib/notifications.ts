@@ -3,6 +3,7 @@ import * as Device from 'expo-device'
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 import { api } from './api'
+import i18n from './i18n'
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -64,14 +65,16 @@ export async function scheduleDailyNotifications(data: DailyData) {
 
   await Notifications.cancelAllScheduledNotificationsAsync()
 
+  const t = i18n.t.bind(i18n)
+
   // 6pm — workout reminder (skip if already done)
   const sixPm = todayAt(18)
   if (!workoutLogged && now < sixPm) {
     await Notifications.scheduleNotificationAsync({
       identifier: 'workout-reminder',
       content: {
-        title: 'Time to work out!',
-        body: "You haven't logged a workout today. Keep your streak going!",
+        title: t('notifications.workoutTitle'),
+        body: t('notifications.workoutBody'),
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -84,13 +87,12 @@ export async function scheduleDailyNotifications(data: DailyData) {
   const sevenPm = todayAt(19)
   if (now < sevenPm) {
     const remaining = Math.max(0, proteinGoal - proteinTotal)
-    const body =
-      remaining === 0
-        ? `You hit your protein goal! ${proteinTotal}g logged today.`
-        : `You've logged ${proteinTotal}g / ${proteinGoal}g. ${remaining}g to go!`
+    const body = remaining === 0
+      ? t('notifications.proteinDone', { total: proteinTotal })
+      : t('notifications.proteinRemaining', { total: proteinTotal, goal: proteinGoal, remaining })
     await Notifications.scheduleNotificationAsync({
       identifier: 'protein-reminder',
-      content: { title: 'Protein check-in', body },
+      content: { title: t('notifications.proteinTitle'), body },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: sevenPm,
@@ -101,15 +103,16 @@ export async function scheduleDailyNotifications(data: DailyData) {
   // 9pm — daily summary
   const ninePm = todayAt(21)
   if (now < ninePm) {
-    const workoutStr = workoutLogged ? '1 workout logged' : 'No workout today'
-    const stepsStr =
-      steps >= stepsGoal
-        ? `${steps.toLocaleString()} steps (goal hit!)`
-        : `${steps.toLocaleString()} / ${stepsGoal.toLocaleString()} steps`
+    const workoutStr = workoutLogged
+      ? t('notifications.summaryWorkoutDone')
+      : t('notifications.summaryNoWorkout')
+    const stepsStr = steps >= stepsGoal
+      ? t('notifications.summaryStepsDone', { steps: steps.toLocaleString() })
+      : t('notifications.summaryStepsProgress', { steps: steps.toLocaleString(), goal: stepsGoal.toLocaleString() })
     await Notifications.scheduleNotificationAsync({
       identifier: 'daily-summary',
       content: {
-        title: "Today's summary",
+        title: t('notifications.summaryTitle'),
         body: `${proteinTotal}g protein · ${stepsStr} · ${workoutStr}`,
       },
       trigger: {

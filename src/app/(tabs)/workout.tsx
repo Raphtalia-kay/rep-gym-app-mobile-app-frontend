@@ -907,16 +907,6 @@ export default function WorkoutScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Session stats */}
-      {session && exerciseGroups.length > 0 && (
-        <View style={styles.sessionStats}>
-          <Text style={styles.sessionStatsTxt}>
-            {exerciseGroups.length} exercise{exerciseGroups.length !== 1 ? 's' : ''}
-            {'  ·  '}{session.sets.length} sets
-            {totalVolume > 0 ? `  ·  ${totalVolume.toLocaleString()} ${unit}` : ''}
-          </Text>
-        </View>
-      )}
 
       {/* Split selector */}
       <View style={styles.splitRow}>

@@ -942,21 +942,6 @@ export default function WorkoutScreen() {
         </ScrollView>
       </View>
 
-      {/* View all split sets link */}
-      {selectedSplitId && !loading && (() => {
-        const activeSplit = splits.find(s => s.id === selectedSplitId)
-        if (!activeSplit) return null
-        return (
-          <TouchableOpacity
-            style={styles.viewAllLink}
-            onPress={() => router.push(`/(tabs)/(home)/split-log?splitId=${selectedSplitId}&splitName=${encodeURIComponent(activeSplit.name)}`)}
-            activeOpacity={0.6}
-          >
-            <Text style={styles.viewAllTxt}>View all {activeSplit.name} sets</Text>
-            <ChevronRight size={13} color={colors.accent} />
-          </TouchableOpacity>
-        )
-      })()}
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>

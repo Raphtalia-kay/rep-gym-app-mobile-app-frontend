@@ -81,7 +81,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
 
 export default function CaloriesScreen() {
   const router = useRouter()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
   const today = getToday()
@@ -255,7 +255,7 @@ export default function CaloriesScreen() {
               {/* Section header */}
               <View style={styles.groupHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <GymCat size={24} pose={group.pose} isDark={true} />
+                  <GymCat size={24} pose={group.pose} isDark={isDark} />
                   <Text style={styles.groupLabel}>{group.label}</Text>
                 </View>
                 <Text style={[styles.groupSubtotal, { color: CAL_COLOR }]}>{group.subtotal} kcal</Text>

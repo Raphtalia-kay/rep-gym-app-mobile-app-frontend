@@ -607,7 +607,7 @@ function ExercisePickerSheet({
 }
 
 export default function WorkoutScreen() {
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
   const today = getToday()
@@ -908,7 +908,7 @@ export default function WorkoutScreen() {
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
             {exerciseGroups.length === 0 ? (
               <View style={styles.emptyState}>
-                <GymCat size={160} pose="workout" isDark={true} />
+                <GymCat size={160} pose="workout" isDark={isDark} />
                 <Text style={styles.emptyTitle}>{t('workout.startSession')}</Text>
                 <Text style={styles.emptySubtitle}>{t('workout.logOneByOne')}</Text>
                 <TouchableOpacity

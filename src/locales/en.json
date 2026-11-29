@@ -71,7 +71,8 @@
     "continueBtn": "Continue",
     "sentCodeTo": "We sent a 6-digit code to",
     "invalidCode": "Invalid code, please try again",
-    "somethingWentWrong": "Something went wrong"
+    "somethingWentWrong": "Something went wrong",
+    "yourName": "Your name"
   },
   "tabs": {
     "home": "Home",
@@ -184,7 +185,8 @@
     "logWorkoutsHint": "Log some workouts to see your progress",
     "est1rm": "Est 1RM",
     "perSession": "per session",
-    "perDay": "per day"
+    "perDay": "per day",
+    "notEnoughData": "Not enough data"
   },
   "circuit": {
     "title": "Circuit / HIIT",
@@ -219,7 +221,8 @@
     "nameLabel": "Name",
     "settingsLabel": "Settings",
     "seconds": "s",
-    "addAtLeastOneExercise": "Add at least one exercise"
+    "addAtLeastOneExercise": "Add at least one exercise",
+    "circuitNamePlaceholder": "Circuit name"
   },
   "profile": {
     "title": "Profile",
@@ -243,7 +246,8 @@
     "bodyWeight": "Body weight",
     "lightMode": "Light mode",
     "logOut": "Log out",
-    "chooseYourAvatar": "Choose your avatar"
+    "chooseYourAvatar": "Choose your avatar",
+    "joined": "Joined"
   },
   "settings": {
     "title": "Settings",

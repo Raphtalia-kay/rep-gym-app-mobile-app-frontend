@@ -28,9 +28,10 @@ function LineChart({ points, color, unit: unitLabel }: {
   color: string
   unit: string
 }) {
+  const { t } = useTranslation()
   if (points.length < 2) return (
     <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 12, color: '#666' }}>Not enough data</Text>
+      <Text style={{ fontSize: 12, color: '#666' }}>{t('progress.notEnoughData')}</Text>
     </View>
   )
 

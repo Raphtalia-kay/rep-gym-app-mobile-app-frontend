@@ -154,7 +154,7 @@ export default function CaloriesScreen() {
         caloriesTotal: Math.max(0, d.caloriesTotal - calories),
       }))
     } catch {
-      Alert.alert('Error', 'Failed to delete entry')
+      Alert.alert(t('common.error'), t('nutrition.failedToDeleteEntry'))
     }
   }
 

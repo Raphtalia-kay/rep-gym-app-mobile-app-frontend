@@ -71,7 +71,8 @@
     "continueBtn": "继续",
     "sentCodeTo": "我们已向以下地址发送6位代码",
     "invalidCode": "无效代码，请重试",
-    "somethingWentWrong": "出现错误"
+    "somethingWentWrong": "出现错误",
+    "yourName": "你的名字"
   },
   "tabs": {
     "home": "首页",
@@ -184,7 +185,8 @@
     "logWorkoutsHint": "记录锻炼以查看进度",
     "est1rm": "预估1RM",
     "perSession": "每次",
-    "perDay": "每天"
+    "perDay": "每天",
+    "notEnoughData": "数据不足"
   },
   "circuit": {
     "title": "循环 / HIIT",
@@ -219,7 +221,8 @@
     "nameLabel": "名称",
     "settingsLabel": "设置",
     "seconds": "秒",
-    "addAtLeastOneExercise": "请至少添加一个动作"
+    "addAtLeastOneExercise": "请至少添加一个动作",
+    "circuitNamePlaceholder": "训练名称"
   },
   "profile": {
     "title": "我的",
@@ -243,7 +246,8 @@
     "bodyWeight": "体重记录",
     "lightMode": "浅色模式",
     "logOut": "退出登录",
-    "chooseYourAvatar": "选择头像"
+    "chooseYourAvatar": "选择头像",
+    "joined": "加入于"
   },
   "settings": {
     "title": "设置",

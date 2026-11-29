@@ -167,7 +167,7 @@ export default function ProfileScreen() {
     const ts = (user as any)?.createdAt
     if (ts) {
       const d = new Date(ts)
-      setJoinLabel(`Joined ${d.toLocaleDateString(localeCode(i18n.language), { month: 'short', year: 'numeric' })}`)
+      setJoinLabel(`${t('profile.joined')} ${d.toLocaleDateString(localeCode(i18n.language), { month: 'short', year: 'numeric' })}`)
     }
   }, [user])
 

@@ -50,7 +50,7 @@ i18n.use(initReactI18next).init({
 /** Maps app language code to BCP-47 locale for Intl / toLocaleDateString */
 export function localeCode(lang?: string): string {
   if (lang === 'th') return 'th-TH'
-  if (lang === 'zh') return 'zh-TW'
+  if (lang === 'zh') return 'zh-CN'
   return 'en-US'
 }
 

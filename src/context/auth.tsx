@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import axios from 'axios'
 import { api, saveSession, clearSession, getSession } from '@/lib/api'
+import i18n from '@/lib/i18n'
 
 const BASE_URL = 'https://rep-gym-app.rep-gym-app.workers.dev'
 const H = { headers: { Origin: BASE_URL } }
@@ -52,11 +53,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadSession()
   }, [])
 
+  function syncLanguage() {
+    api.put('/api/profile', { language: i18n.language }).catch(() => {})
+  }
+
   async function signIn(email: string, password: string) {
     const res = await axios.post(`${BASE_URL}/api/auth/sign-in/email`, { email, password }, H)
     const token = res.data.token
     await saveSession(token)
     setUser(res.data.user)
+    syncLanguage()
   }
 
   async function signUp(name: string, email: string, password: string) {
@@ -64,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const token = res.data.token
     await saveSession(token)
     setUser(res.data.user)
+    syncLanguage()
   }
 
   async function signInWithGoogle(idToken: string) {
@@ -74,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const token = res.data.token
     await saveSession(token)
     setUser(res.data.user)
+    syncLanguage()
   }
 
   async function signInWithApple(identityToken: string) {
@@ -84,6 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const token = res.data.token
     await saveSession(token)
     setUser(res.data.user)
+    syncLanguage()
   }
 
   async function signOut() {

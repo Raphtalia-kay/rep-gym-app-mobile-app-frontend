@@ -29,7 +29,7 @@ function getToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 
 
 function formatTime(val: string | number) {
   const d = new Date(typeof val === 'number' ? val * 1000 : val)
-  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleTimeString(localeCode(i18n.language), { hour: '2-digit', minute: '2-digit' })
 }
 
 function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {

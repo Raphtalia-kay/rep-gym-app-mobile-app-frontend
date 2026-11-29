@@ -127,7 +127,7 @@ export default function SignUpScreen() {
             <Text style={styles.label}>{t('auth.name')}</Text>
             <TextInput
               style={[styles.input, nameError ? styles.inputError : null]}
-              placeholder="Your name"
+              placeholder={t('auth.yourName')}
               placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}

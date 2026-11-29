@@ -315,7 +315,7 @@ export default function CircuitScreen() {
               style={styles.nameInput}
               value={fname}
               onChangeText={setFname}
-              placeholder="Circuit name"
+              placeholder={t('circuit.circuitNamePlaceholder')}
               placeholderTextColor={colors.textMuted}
             />
           </View>

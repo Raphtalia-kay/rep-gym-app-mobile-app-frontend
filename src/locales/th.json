@@ -71,7 +71,8 @@
     "continueBtn": "ดำเนินการต่อ",
     "sentCodeTo": "เราส่งรหัส 6 หลักไปที่",
     "invalidCode": "รหัสไม่ถูกต้อง กรุณาลองใหม่",
-    "somethingWentWrong": "เกิดข้อผิดพลาด"
+    "somethingWentWrong": "เกิดข้อผิดพลาด",
+    "yourName": "ชื่อของคุณ"
   },
   "tabs": {
     "home": "หน้าหลัก",
@@ -184,13 +185,14 @@
     "logWorkoutsHint": "บันทึกการออกกำลังกายเพื่อดูความคืบหน้า",
     "est1rm": "1RM โดยประมาณ",
     "perSession": "ต่อครั้ง",
-    "perDay": "ต่อวัน"
+    "perDay": "ต่อวัน",
+    "notEnoughData": "ข้อมูลไม่เพียงพอ"
   },
   "circuit": {
-    "title": "วงจร / HIIT",
-    "newCircuit": "วงจรใหม่",
-    "editCircuit": "แก้ไขวงจร",
-    "addCircuit": "เพิ่มวงจร",
+    "title": "เซอร์กิต / HIIT",
+    "newCircuit": "เซอร์กิตใหม่",
+    "editCircuit": "แก้ไขเซอร์กิต",
+    "addCircuit": "เพิ่มเซอร์กิต",
     "rounds": "รอบ",
     "workTime": "เวลาทำงาน",
     "restTime": "เวลาพัก",
@@ -213,19 +215,20 @@
     "of": "/",
     "next": "ถัดไป",
     "upNext": "ต่อไป",
-    "noCircuits": "ยังไม่มีวงจร",
-    "noCircuitsHint": "สร้างวงจรแรกของคุณเพื่อเริ่มต้น",
-    "deleteCircuit": "ลบวงจร?",
+    "noCircuits": "ยังไม่มีเซอร์กิต",
+    "noCircuitsHint": "สร้างเซอร์กิตแรกของคุณเพื่อเริ่มต้น",
+    "deleteCircuit": "ลบเซอร์กิต?",
     "nameLabel": "ชื่อ",
     "settingsLabel": "การตั้งค่า",
     "seconds": "วิ",
-    "addAtLeastOneExercise": "กรุณาเพิ่มอย่างน้อยหนึ่งท่า"
+    "addAtLeastOneExercise": "กรุณาเพิ่มอย่างน้อยหนึ่งท่า",
+    "circuitNamePlaceholder": "ชื่อเซอร์กิต"
   },
   "profile": {
     "title": "โปรไฟล์",
     "yourStatsGoals": "สถิติและเป้าหมายของคุณ",
     "workoutHistory": "ประวัติการออกกำลังกาย",
-    "circuitTimer": "จับเวลาวงจร / HIIT",
+    "circuitTimer": "จับเวลาเซอร์กิต / HIIT",
     "settings": "การตั้งค่า",
     "signOut": "ออกจากระบบ",
     "editProfile": "แก้ไขโปรไฟล์",
@@ -243,7 +246,8 @@
     "bodyWeight": "น้ำหนักตัว",
     "lightMode": "โหมดสว่าง",
     "logOut": "ออกจากระบบ",
-    "chooseYourAvatar": "เลือกอวาตาร์ของคุณ"
+    "chooseYourAvatar": "เลือกอวาตาร์ของคุณ",
+    "joined": "เข้าร่วมเมื่อ"
   },
   "settings": {
     "title": "การตั้งค่า",

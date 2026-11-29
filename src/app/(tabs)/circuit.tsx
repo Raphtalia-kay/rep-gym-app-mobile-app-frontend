@@ -1,18 +1,17 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, Alert, Vibration, Platform,
+  TextInput, Alert, Vibration,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   ChevronLeft, Play, Pause, Square, Plus, Trash2, Timer, Edit2, Check,
 } from 'lucide-react-native'
-import * as SecureStore from 'expo-secure-store'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { api } from '@/lib/api'
 
-const CIRCUITS_KEY = 'hiit_circuits'
 const ACCENT = '#C8893E'
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -28,25 +27,6 @@ type Circuit = {
 
 type Phase = 'get-ready' | 'work' | 'exercise-rest' | 'round-rest' | 'done'
 type ScreenView = 'list' | 'create' | 'timer'
-
-// ── Storage ────────────────────────────────────────────────────────────────
-async function loadCircuits(): Promise<Circuit[]> {
-  try {
-    const val = Platform.OS === 'web'
-      ? localStorage.getItem(CIRCUITS_KEY)
-      : await SecureStore.getItemAsync(CIRCUITS_KEY)
-    return val ? JSON.parse(val) : []
-  } catch { return [] }
-}
-
-async function persistCircuits(circuits: Circuit[]): Promise<void> {
-  try {
-    const val = JSON.stringify(circuits)
-    Platform.OS === 'web'
-      ? localStorage.setItem(CIRCUITS_KEY, val)
-      : await SecureStore.setItemAsync(CIRCUITS_KEY, val)
-  } catch {}
-}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function formatTime(s: number): string {
@@ -144,7 +124,9 @@ export default function CircuitScreen() {
   const [timeLeft, setTimeLeft] = useState(3)
   const [paused, setPaused] = useState(false)
 
-  useEffect(() => { loadCircuits().then(setCircuits) }, [])
+  useEffect(() => {
+    api.get('/api/circuits').then(res => setCircuits(res.data as Circuit[])).catch(() => {})
+  }, [])
 
   // ── Timer tick ───────────────────────────────────────────────────────────
   useInterval(() => {
@@ -214,15 +196,17 @@ export default function CircuitScreen() {
   async function saveCircuit() {
     const exercises = fexercises.map(e => e.trim()).filter(Boolean)
     if (!exercises.length) { Alert.alert(t('circuit.addAtLeastOneExercise')); return }
-    const circuit: Circuit = {
-      id: editId ?? Date.now().toString(),
-      name: fname.trim() || 'Circuit',
-      rounds: frounds, workTime: fwork, restTime: frest, roundRest: froundRest, exercises,
-    }
-    const updated = editId ? circuits.map(c => c.id === editId ? circuit : c) : [...circuits, circuit]
-    setCircuits(updated)
-    await persistCircuits(updated)
-    setView('list')
+    const body = { name: fname.trim() || 'Circuit', rounds: frounds, workTime: fwork, restTime: frest, roundRest: froundRest, exercises }
+    try {
+      if (editId) {
+        const { data } = await api.put(`/api/circuits/${editId}`, body)
+        setCircuits(cs => cs.map(c => c.id === editId ? data as Circuit : c))
+      } else {
+        const { data } = await api.post('/api/circuits', body)
+        setCircuits(cs => [...cs, data as Circuit])
+      }
+      setView('list')
+    } catch {}
   }
 
   function deleteCircuit(id: string) {
@@ -230,9 +214,8 @@ export default function CircuitScreen() {
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'), style: 'destructive', onPress: async () => {
-          const updated = circuits.filter(c => c.id !== id)
-          setCircuits(updated)
-          await persistCircuits(updated)
+          await api.delete(`/api/circuits/${id}`).catch(() => {})
+          setCircuits(cs => cs.filter(c => c.id !== id))
         },
       },
     ])

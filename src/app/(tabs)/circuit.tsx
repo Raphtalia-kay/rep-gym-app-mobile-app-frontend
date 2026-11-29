@@ -66,9 +66,9 @@ function useInterval(cb: () => void, delay: number | null) {
 }
 
 // ── Stepper ────────────────────────────────────────────────────────────────
-function Stepper({ value, onChange, min = 1, max = 999, step = 1, suffix = '' }: {
+function Stepper({ value, onChange, min = 1, max = 999, step = 1, suffix = '', textColor }: {
   value: number; onChange: (v: number) => void
-  min?: number; max?: number; step?: number; suffix?: string
+  min?: number; max?: number; step?: number; suffix?: string; textColor?: string
 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -79,7 +79,7 @@ function Stepper({ value, onChange, min = 1, max = 999, step = 1, suffix = '' }:
       >
         <Text style={stepperStyles.sign}>−</Text>
       </TouchableOpacity>
-      <Text style={stepperStyles.val}>{value}{suffix}</Text>
+      <Text style={[stepperStyles.val, textColor ? { color: textColor } : null]}>{value}{suffix}</Text>
       <TouchableOpacity
         onPress={() => onChange(Math.min(max, value + step))}
         style={stepperStyles.btn}
@@ -362,6 +362,7 @@ export default function CircuitScreen() {
                     <Stepper
                       value={row.value} onChange={row.set}
                       min={row.min} max={row.max} step={row.step} suffix={row.suffix}
+                      textColor={colors.textPrimary}
                     />
                   </View>
                 </View>

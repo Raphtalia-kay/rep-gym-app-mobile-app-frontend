@@ -17,7 +17,9 @@
     "or": "或",
     "optional": "可选",
     "name": "姓名",
-    "yesterday": "昨天"
+    "yesterday": "昨天",
+    "loadError": "数据加载失败",
+    "retry": "重试"
   },
   "getStarted": {
     "tagline": "三件事，每天坚持。",

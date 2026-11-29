@@ -52,10 +52,12 @@ export default function HomeScreen() {
   const [targets, setTargets] = useState({ proteinGoal: 120, stepsGoal: 10000, caloriesGoal: 2000, waterGoal: 2000 })
   const [consistency, setConsistency] = useState<{ sessionsThisWeek: number; avgPerWeek: number; daysSinceLast: number | null } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [greeting] = useState(getGreeting())
   const [dateLabel] = useState(formatDate())
 
   const load = useCallback(async () => {
+    setLoadError(false)
     try {
       const [summaryRes, statsRes] = await Promise.all([
         api.get(`/api/summary/${today}`),
@@ -69,7 +71,7 @@ export default function HomeScreen() {
       setWorkouts(d.workouts)
       if (d.targets) setTargets(d.targets)
       setConsistency(statsRes.data)
-    } catch {}
+    } catch { setLoadError(true) }
   }, [today])
 
   useFocusEffect(useCallback(() => { load() }, [load]))
@@ -131,6 +133,14 @@ export default function HomeScreen() {
           </Animated.View>
         }
       />
+      {loadError && (
+        <View style={styles.errorBanner}>
+          <Text style={styles.errorBannerTxt}>{t('common.loadError')}</Text>
+          <TouchableOpacity onPress={load} hitSlop={8}>
+            <Text style={styles.errorBannerRetry}>{t('common.retry')}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
@@ -287,6 +297,9 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 120, gap: 6 },
+    errorBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 20, backgroundColor: c.surface, borderBottomWidth: 1, borderColor: c.border },
+    errorBannerTxt: { fontSize: 13, color: c.textSecondary },
+    errorBannerRetry: { fontSize: 13, fontWeight: '600', color: c.accent },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
     headerText: { gap: 2, flex: 1 },
     date: { fontSize: 13, color: c.textSecondary },

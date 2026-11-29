@@ -80,11 +80,13 @@ export default function HistoryScreen() {
   const [searchQuery, setSearchQuery] = useState('')
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const PAGE_SIZE = 15
 
   const load = useCallback(async () => {
+    setLoadError(false)
     try {
       const [workoutsRes, splitsRes] = await Promise.all([
         api.get('/api/workouts'),
@@ -92,7 +94,7 @@ export default function HistoryScreen() {
       ])
       setGroups(groupByDate(workoutsRes.data))
       setSplits(splitsRes.data)
-    } catch {}
+    } catch { setLoadError(true) }
   }, [])
 
   const filteredGroups = useMemo(() => {
@@ -188,6 +190,13 @@ export default function HistoryScreen() {
 
       {loading ? (
         <ActivityIndicator color={colors.accent} style={{ marginTop: 48 }} />
+      ) : loadError ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyTxt}>{t('common.loadError')}</Text>
+          <TouchableOpacity onPress={load} style={styles.retryBtn} activeOpacity={0.7}>
+            <Text style={styles.retryTxt}>{t('common.retry')}</Text>
+          </TouchableOpacity>
+        </View>
       ) : filteredGroups.length === 0 ? (
         <View style={styles.empty}>
           <ClipboardList size={44} color={colors.border} />
@@ -284,6 +293,8 @@ function makeStyles(c: ThemeColors) {
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 100 },
     emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
     emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
+    retryBtn: { marginTop: 4, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, backgroundColor: c.accent },
+    retryTxt: { fontSize: 14, fontWeight: '600', color: '#fff' },
     filterPill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: c.borderMuted, backgroundColor: c.elevated },
     filterPillActive: { backgroundColor: c.accent + '18', borderColor: c.accent + '55' },
     filterPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },

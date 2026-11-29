@@ -17,7 +17,9 @@
     "or": "หรือ",
     "optional": "ไม่บังคับ",
     "name": "ชื่อ",
-    "yesterday": "เมื่อวาน"
+    "yesterday": "เมื่อวาน",
+    "loadError": "โหลดข้อมูลไม่สำเร็จ",
+    "retry": "ลองใหม่"
   },
   "getStarted": {
     "tagline": "สามสิ่ง ทุกวัน.",

@@ -17,7 +17,9 @@
     "or": "or",
     "optional": "Optional",
     "name": "Name",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "loadError": "Couldn't load data",
+    "retry": "Retry"
   },
   "getStarted": {
     "tagline": "Three things. Every day.",

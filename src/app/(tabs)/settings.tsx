@@ -4,7 +4,7 @@ import {
   ScrollView, ActivityIndicator, Alert, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, Target, Download, Trash2, GripVertical, UserX, Scale } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Target, Trash2, GripVertical, UserX, Scale } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
@@ -44,7 +44,6 @@ export default function SettingsScreen() {
   const [targets, setTargets] = useState<Targets | null>(null)
   const [exercises, setExercises] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
-  const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [unit, setUnit] = useState<WeightUnit>('kg')
   const [lang, setLang] = useState<Language>(i18n.language as Language)
@@ -74,17 +73,6 @@ export default function SettingsScreen() {
     setLoading(true)
     load().finally(() => setLoading(false))
   }, [load])
-
-  async function handleExport() {
-    setExporting(true)
-    try {
-      await api.get('/api/workouts/export')
-      Alert.alert(t('settings.exported'), t('settings.exportedMessage'))
-    } catch {
-      Alert.alert(t('settings.exportData'), t('settings.exportComingSoon'))
-    }
-    setExporting(false)
-  }
 
   function confirmDeleteAccount() {
     Alert.alert(
@@ -233,19 +221,6 @@ export default function SettingsScreen() {
                     </View>
                   ))
                 )}
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <View style={styles.card}>
-                <TouchableOpacity style={styles.row} onPress={handleExport} activeOpacity={0.7}>
-                  <Download size={16} color="#C8893E" />
-                  <Text style={[styles.rowLabel, { color: '#C8893E', flex: 1 }]}>{t('settings.exportData')}</Text>
-                  {exporting
-                    ? <ActivityIndicator size="small" color="#C8893E" />
-                    : <ChevronRight size={16} color={colors.textMuted} />
-                  }
-                </TouchableOpacity>
               </View>
             </View>
 

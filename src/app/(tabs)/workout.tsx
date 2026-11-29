@@ -598,12 +598,18 @@ export default function WorkoutScreen() {
   const today = getToday()
   const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
   const [workingDate, setWorkingDate] = useState(() => (paramDate && paramDate !== today) ? paramDate : today)
+
+  useEffect(() => {
+    setWorkingDate((paramDate && paramDate !== today) ? paramDate : today)
+  }, [paramDate])
+
   const isEditingPast = workingDate !== today
 
   const [splits, setSplits] = useState<Split[]>([])
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [unit, setUnit] = useState<WeightUnit>('kg')
   const [logSheetVisible, setLogSheetVisible] = useState(false)
   const [pickerVisible, setPickerVisible] = useState(false)
@@ -652,6 +658,7 @@ export default function WorkoutScreen() {
 
   const loadData = useCallback(async (): Promise<Session | null> => {
     setLoading(true)
+    setLoadError(false)
     let result: Session | null = null
     try {
       const [splitsRes, workoutsRes] = await Promise.all([
@@ -669,7 +676,7 @@ export default function WorkoutScreen() {
         setSession(null)
         setSelectedSplitId(null)
       }
-    } catch {}
+    } catch { setLoadError(true) }
     setLoading(false)
     return result
   }, [workingDate])
@@ -696,10 +703,14 @@ export default function WorkoutScreen() {
 
         const newSets: WorkoutSet[] = []
         for (const ex of template.exercises) {
-          for (let i = 1; i <= ex.sets; i++) {
+          const existing = [...(currentSession.sets ?? []), ...newSets].filter(
+            s => s.exerciseName.trim().toLowerCase() === ex.exerciseName.trim().toLowerCase()
+          )
+          const startSet = existing.length > 0 ? Math.max(...existing.map(s => s.setNumber)) + 1 : 1
+          for (let i = 0; i < ex.sets; i++) {
             const res = await api.post(`/api/workouts/${currentSession.id}/sets`, {
               exerciseName: ex.exerciseName,
-              setNumber: i,
+              setNumber: startSet + i,
               reps: ex.reps,
               partialReps: 0,
               weight: ex.weight,
@@ -870,6 +881,13 @@ export default function WorkoutScreen() {
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
+      ) : loadError ? (
+        <View style={styles.center}>
+          <Text style={styles.errorTxt}>{t('common.loadError')}</Text>
+          <TouchableOpacity onPress={() => loadData()} style={styles.retryBtn} activeOpacity={0.7}>
+            <Text style={styles.retryTxt}>{t('common.retry')}</Text>
+          </TouchableOpacity>
+        </View>
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -1134,7 +1152,10 @@ export default function WorkoutScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+    errorTxt: { fontSize: 14, color: c.textSecondary, textAlign: 'center' },
+    retryBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, backgroundColor: c.accent },
+    retryTxt: { fontSize: 14, fontWeight: '600', color: '#fff' },
     scroll: { paddingHorizontal: 20, paddingBottom: 20, gap: 12, flexGrow: 1 },
 
     dateNav: {

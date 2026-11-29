@@ -10,7 +10,7 @@ import i18n from '@/lib/i18n'
 import { saveLanguage, Language } from '@/lib/i18n'
 import Animated, {
   useSharedValue, useAnimatedStyle,
-  withSpring, withTiming, withDelay,
+  withTiming, withDelay,
 } from 'react-native-reanimated'
 import GymCat from '@/components/DumbbellCharacter'
 
@@ -48,11 +48,11 @@ export default function GetStartedScreen() {
   useEffect(() => {
     markOnboardingSeen()
     catOpacity.value = withTiming(1, { duration: 400 })
-    catScale.value = withSpring(1, { damping: 10, stiffness: 120 })
+    catScale.value = withTiming(1, { duration: 400 })
     contentOpacity.value = withDelay(300, withTiming(1, { duration: 400 }))
-    contentY.value = withDelay(300, withSpring(0, { damping: 20, stiffness: 150 }))
+    contentY.value = withDelay(300, withTiming(0, { duration: 400 }))
     btnOpacity.value = withDelay(600, withTiming(1, { duration: 400 }))
-    btnY.value = withDelay(600, withSpring(0, { damping: 20, stiffness: 150 }))
+    btnY.value = withDelay(600, withTiming(0, { duration: 400 }))
   }, [])
 
   const catStyle = useAnimatedStyle(() => ({

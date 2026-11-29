@@ -110,16 +110,16 @@ export default function SplashScreen() {
 
   useEffect(() => {
     charOpacity.value = withTiming(1, { duration: 400 })
-    charScale.value = withSpring(1, { damping: 10, stiffness: 120 })
+    charScale.value = withTiming(1, { duration: 400 })
     textOpacity.value = withDelay(500, withTiming(1, { duration: 500 }))
-    textY.value = withDelay(500, withSpring(0, { damping: 20, stiffness: 150 }))
+    textY.value = withDelay(500, withTiming(0, { duration: 400 }))
 
     // Start cycling poses after entrance finishes
     const poseTimer = setInterval(() => {
       setPoseIndex(i => (i + 1) % POSE_CYCLE.length)
       poseScale.value = withSequence(
-        withSpring(1.18, { damping: 4, stiffness: 320 }),
-        withSpring(1, { damping: 12, stiffness: 200 }),
+        withTiming(1.08, { duration: 120 }),
+        withTiming(1, { duration: 200 }),
       )
     }, 2800)
 

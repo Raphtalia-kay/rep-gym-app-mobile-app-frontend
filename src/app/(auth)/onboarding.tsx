@@ -6,7 +6,7 @@ import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import Animated, {
   useSharedValue, useAnimatedStyle,
-  withSpring, withTiming,
+  withTiming,
 } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 
@@ -43,8 +43,8 @@ export default function OnboardingScreen() {
         slideX.value = 60
         iconScale.value = 0.65
         slideOpacity.value = withTiming(1, { duration: 280 })
-        slideX.value = withSpring(0, { damping: 18, stiffness: 200 })
-        iconScale.value = withSpring(1, { damping: 8, stiffness: 250 })
+        slideX.value = withTiming(0, { duration: 300 })
+        iconScale.value = withTiming(1, { duration: 300 })
       }
     })
   }, [step])

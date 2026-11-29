@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { getUnit, toDisplay, WeightUnit } from '@/lib/unit'
+import { useTranslation } from 'react-i18next'
 
 const ACCENT = '#C8893E'
 
@@ -151,6 +152,7 @@ export default function ProgressScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
 
   const [workouts, setWorkouts] = useState<Workout[]>([])
   const [loading, setLoading] = useState(true)
@@ -256,7 +258,7 @@ export default function ProgressScreen() {
         <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/history')} hitSlop={8}>
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Progress</Text>
+        <Text style={styles.title}>{t('progress.title')}</Text>
         <View style={{ width: 22 }} />
       </View>
 
@@ -270,7 +272,7 @@ export default function ProgressScreen() {
             activeOpacity={0.7}
           >
             <Text style={[styles.modeTxt, mode === m && styles.modeTxtActive]}>
-              {m === 'exercise' ? 'Exercise' : 'Volume'}
+              {m === 'exercise' ? t('progress.exercise') : t('progress.volume')}
             </Text>
           </TouchableOpacity>
         ))}
@@ -280,8 +282,8 @@ export default function ProgressScreen() {
         <ActivityIndicator color={ACCENT} style={{ marginTop: 48 }} />
       ) : workouts.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTxt}>No workout data yet</Text>
-          <Text style={styles.emptyHint}>Log some workouts to see your progress</Text>
+          <Text style={styles.emptyTxt}>{t('progress.noWorkoutData')}</Text>
+          <Text style={styles.emptyHint}>{t('progress.logWorkoutsHint')}</Text>
         </View>
       ) : (
         <ScrollView
@@ -297,7 +299,7 @@ export default function ProgressScreen() {
                 onPress={() => setPickerOpen(v => !v)}
                 activeOpacity={0.8}
               >
-                <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? 'Select exercise'}</Text>
+                <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? t('progress.selectExercise')}</Text>
                 <ChevronDown size={16} color={colors.textMuted} />
               </TouchableOpacity>
 
@@ -325,8 +327,8 @@ export default function ProgressScreen() {
                     onPress={() => setMetric(m)}
                     activeOpacity={0.7}
                   >
-                    <Text style={[styles.pillTxt, metric === m && styles.pillTxtActive]}>
-                      {m === '1rm' ? 'Est 1RM' : m === 'weight' ? `Weight (${unit})` : 'Reps'}
+                    <Text style={[styles.pillTxt, metric === m && styles.pillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>
+                      {m === '1rm' ? t('progress.est1rm') : m === 'weight' ? `${t('workout.weight')} (${unit})` : t('workout.reps')}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -336,7 +338,7 @@ export default function ProgressScreen() {
               {latestExVal !== undefined && (
                 <View style={styles.statsRow}>
                   <View style={styles.statCard}>
-                    <Text style={styles.statLabel}>Latest</Text>
+                    <Text style={styles.statLabel}>{t('progress.latest')}</Text>
                     <Text style={styles.statVal}>
                       {latestExVal.toFixed(1)}
                       <Text style={styles.statUnit}> {metric === 'reps' ? 'reps' : unit}</Text>
@@ -344,7 +346,7 @@ export default function ProgressScreen() {
                   </View>
                   {exDiff !== null && (
                     <View style={styles.statCard}>
-                      <Text style={styles.statLabel}>vs prev session</Text>
+                      <Text style={styles.statLabel}>{t('progress.vsPrevSession')}</Text>
                       <Text style={[styles.statVal, { color: exDiff >= 0 ? '#4ade80' : '#f97316' }]}>
                         {exDiff >= 0 ? '+' : ''}{exDiff.toFixed(1)}
                         <Text style={[styles.statUnit, { color: exDiff >= 0 ? '#4ade80' : '#f97316' }]}> {metric === 'reps' ? 'reps' : unit}</Text>
@@ -352,7 +354,7 @@ export default function ProgressScreen() {
                     </View>
                   )}
                   <View style={styles.statCard}>
-                    <Text style={styles.statLabel}>Sessions</Text>
+                    <Text style={styles.statLabel}>{t('progress.sessions')}</Text>
                     <Text style={styles.statVal}>{exercisePoints.length}</Text>
                   </View>
                 </View>
@@ -361,7 +363,7 @@ export default function ProgressScreen() {
               {/* Chart */}
               <View style={styles.chartCard}>
                 <Text style={styles.chartTitle}>
-                  {metric === 'weight' ? `Best weight (${unit})` : metric === 'reps' ? 'Best reps' : `Est 1RM (${unit})`} per session
+                  {metric === 'weight' ? `${t('progress.bestWeight')} (${unit})` : metric === 'reps' ? t('progress.bestReps') : `${t('progress.est1rm')} (${unit})`} {t('progress.perSession')}
                 </Text>
                 <LineChart points={exercisePoints} color={ACCENT} unit={metric === 'reps' ? 'reps' : unit} />
               </View>
@@ -377,8 +379,8 @@ export default function ProgressScreen() {
                     onPress={() => setPeriod(p)}
                     activeOpacity={0.7}
                   >
-                    <Text style={[styles.pillTxt, period === p && styles.pillTxtActive]}>
-                      {p === '7d' ? '7 days' : p === '30d' ? '30 days' : '90 days'}
+                    <Text style={[styles.pillTxt, period === p && styles.pillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>
+                      {p === '7d' ? t('progress.period7d') : p === '30d' ? t('progress.period30d') : t('progress.period90d')}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -387,18 +389,18 @@ export default function ProgressScreen() {
               {/* Summary stats */}
               <View style={styles.statsRow}>
                 <View style={styles.statCard}>
-                  <Text style={styles.statLabel}>Total volume</Text>
+                  <Text style={styles.statLabel}>{t('progress.totalVolume')}</Text>
                   <Text style={styles.statVal}>
                     {totalVolume >= 1000 ? `${(totalVolume / 1000).toFixed(1)}k` : totalVolume}
                     <Text style={styles.statUnit}> {unit}</Text>
                   </Text>
                 </View>
                 <View style={styles.statCard}>
-                  <Text style={styles.statLabel}>Active days</Text>
+                  <Text style={styles.statLabel}>{t('progress.activeDays')}</Text>
                   <Text style={styles.statVal}>{activeDays}</Text>
                 </View>
                 <View style={styles.statCard}>
-                  <Text style={styles.statLabel}>Avg/session</Text>
+                  <Text style={styles.statLabel}>{t('progress.avgSession')}</Text>
                   <Text style={styles.statVal}>
                     {activeDays > 0 ? Math.round(totalVolume / activeDays) : 0}
                     <Text style={styles.statUnit}> {unit}</Text>
@@ -408,7 +410,7 @@ export default function ProgressScreen() {
 
               {/* Volume bar chart */}
               <View style={styles.chartCard}>
-                <Text style={styles.chartTitle}>Volume ({unit}) per day</Text>
+                <Text style={styles.chartTitle}>{t('progress.volume')} ({unit}) {t('progress.perDay')}</Text>
                 <BarChart bars={volumeBars} color={ACCENT} />
               </View>
             </>

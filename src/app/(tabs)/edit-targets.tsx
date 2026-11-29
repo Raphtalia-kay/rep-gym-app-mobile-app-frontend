@@ -4,7 +4,8 @@ import {
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, Beef, Footprints, Flame, Droplets } from 'lucide-react-native'
+import { ChevronLeft } from 'lucide-react-native'
+import GymCat from '@/components/DumbbellCharacter'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -12,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 
 export default function EditTargetsScreen() {
   const router = useRouter()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [protein, setProtein] = useState('')
@@ -75,9 +76,7 @@ export default function EditTargetsScreen() {
               {/* Protein */}
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
-                  <View style={[styles.labelIcon, { backgroundColor: colors.warningBg }]}>
-                    <Beef size={13} color={colors.warning} />
-                  </View>
+                  <GymCat size={28} pose="protein" isDark={isDark} />
                   <Text style={[styles.label, { color: colors.warning }]}>{t('editTargets.proteinGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: colors.warning + '33' }]}>
@@ -96,9 +95,7 @@ export default function EditTargetsScreen() {
               {/* Steps */}
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
-                  <View style={[styles.labelIcon, { backgroundColor: '#0F2744' }]}>
-                    <Footprints size={13} color="#60A5FA" />
-                  </View>
+                  <GymCat size={28} pose="steps" isDark={isDark} />
                   <Text style={[styles.label, { color: '#60A5FA' }]}>{t('editTargets.stepsGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
@@ -117,9 +114,7 @@ export default function EditTargetsScreen() {
               {/* Calories */}
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
-                  <View style={[styles.labelIcon, { backgroundColor: '#2A1A06' }]}>
-                    <Flame size={13} color="#C8893E" />
-                  </View>
+                  <GymCat size={28} pose="workout" isDark={isDark} />
                   <Text style={[styles.label, { color: '#C8893E' }]}>{t('editTargets.caloriesGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
@@ -138,9 +133,7 @@ export default function EditTargetsScreen() {
               {/* Water */}
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
-                  <View style={[styles.labelIcon, { backgroundColor: '#172554' }]}>
-                    <Droplets size={13} color="#60A5FA" />
-                  </View>
+                  <GymCat size={28} pose="default" isDark={isDark} />
                   <Text style={[styles.label, { color: '#60A5FA' }]}>{t('editTargets.waterGoal')}</Text>
                 </View>
                 <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
@@ -181,8 +174,7 @@ function makeStyles(c: ThemeColors) {
     form: { gap: 20 },
     inputGroup: { gap: 8 },
     labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    labelIcon: { width: 24, height: 24, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-    label: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
+label: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
     inputRow: {
       flexDirection: 'row', alignItems: 'center',
       backgroundColor: c.surface,

@@ -210,6 +210,9 @@ export default function MyExercisesScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastOpacity = useRef(new Animated.Value(0)).current
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -233,6 +236,15 @@ export default function MyExercisesScreen() {
     setRefreshing(false)
   }, [load])
 
+  function showToast(msg: string) {
+    setToast(msg)
+    toastOpacity.setValue(1)
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => {
+      Animated.timing(toastOpacity, { toValue: 0, duration: 300, useNativeDriver: true }).start(() => setToast(null))
+    }, 2000)
+  }
+
   async function handleSaveExercise(name: string) {
     await addToCatalog(name)
     setExercises(prev => {
@@ -240,6 +252,7 @@ export default function MyExercisesScreen() {
       if (prev.some(e => e.name.toLowerCase() === key)) return prev
       return [...prev, { name, catalogOnly: true }].sort((a, b) => a.name.localeCompare(b.name))
     })
+    showToast(`Added ${name}`)
   }
 
   function removeExercise(item: ExerciseItem) {
@@ -348,6 +361,12 @@ export default function MyExercisesScreen() {
         onSave={handleSaveExercise}
         colors={colors}
       />
+
+      {!!toast && (
+        <Animated.View style={[styles.toast, { opacity: toastOpacity }]}>
+          <Text style={styles.toastTxt}>✓ {toast}</Text>
+        </Animated.View>
+      )}
     </SafeAreaView>
   )
 }
@@ -398,5 +417,13 @@ function makeStyles(c: ThemeColors) {
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     metaTxt: { fontSize: 11, color: c.textMuted },
     metaDot: { fontSize: 11, color: c.borderMuted },
+    toast: {
+      position: 'absolute', bottom: 36, alignSelf: 'center',
+      backgroundColor: c.surface, borderRadius: 20,
+      borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 20, paddingVertical: 10,
+      shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, elevation: 4,
+    },
+    toastTxt: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
   })
 }

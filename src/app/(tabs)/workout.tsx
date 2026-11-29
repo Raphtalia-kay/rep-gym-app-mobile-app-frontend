@@ -727,7 +727,10 @@ export default function WorkoutScreen() {
       const todayWorkouts: Session[] = workoutsRes.data
       result = todayWorkouts
       setSessions(todayWorkouts)
-      // Keep selectedSplitId — it was already reset to null before init()
+      // Auto-select the first session's split so the workout screen isn't blank
+      if (todayWorkouts.length > 0) {
+        setSelectedSplitId(todayWorkouts[0].splitId ?? null)
+      }
     } catch { setLoadError(true) }
     setLoading(false)
     return result

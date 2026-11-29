@@ -1,5 +1,6 @@
 import { useMemo, useEffect, useState } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
+import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -197,7 +198,13 @@ export default function SplashScreen() {
 
       {/* ── Text ── */}
       <Animated.View style={[{ alignItems: 'center', gap: 10 }, textStyle]}>
-        <Text style={styles.rep}>REP</Text>
+        <Image
+          source={isDark
+            ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
+            : require('@/assets/images/logo/rep-tally-stacked-light.png')}
+          style={{ width: 160, height: 80 }}
+          contentFit="contain"
+        />
         <Text style={styles.tagline}>{t('splash.tagline')}</Text>
       </Animated.View>
 
@@ -232,7 +239,6 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    rep: { fontSize: 40, fontWeight: '800', color: c.textPrimary },
     tagline: { fontSize: 16, fontWeight: '500', color: c.textSecondary },
     body: { fontSize: 14, color: c.textMuted, textAlign: 'center', width: 300, lineHeight: 20 },
   })

@@ -228,7 +228,14 @@ export default function HistoryScreen() {
 
                 {/* Content */}
                 <View style={styles.cardContent}>
-                  {today && <Text style={styles.todayBadge}>{t('common.today')}</Text>}
+                  <View style={styles.cardTopRow}>
+                    {today && <Text style={styles.todayBadge}>{t('common.today')}</Text>}
+                    {g.splitId && splits.find(s => s.id === g.splitId) && (
+                      <View style={styles.splitBadge}>
+                        <Text style={styles.splitBadgeTxt}>{splits.find(s => s.id === g.splitId)!.name}</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.exerciseList} numberOfLines={2}>
                     {g.exerciseNames.join(' · ')}
                   </Text>
@@ -283,9 +290,15 @@ function makeStyles(c: ThemeColors) {
     badgeDayNum: { fontSize: 20, fontWeight: '800', color: c.textPrimary, lineHeight: 24 },
     badgeMonth: { fontSize: 9, fontWeight: '600', color: c.textMuted, letterSpacing: 0.5 },
     cardContent: { flex: 1, gap: 4 },
+    cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+    splitBadge: {
+      backgroundColor: c.accent + '18', borderRadius: 6,
+      paddingHorizontal: 7, paddingVertical: 2,
+      borderWidth: 1, borderColor: c.accent + '44',
+    },
+    splitBadgeTxt: { fontSize: 10, fontWeight: '700', color: c.accent },
     todayBadge: {
       fontSize: 10, fontWeight: '700', color: c.accent,
-      alignSelf: 'flex-start',
     },
     exerciseList: { fontSize: 13, fontWeight: '500', color: c.textPrimary, lineHeight: 18 },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },

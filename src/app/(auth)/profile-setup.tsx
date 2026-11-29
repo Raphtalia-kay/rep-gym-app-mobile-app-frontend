@@ -161,7 +161,7 @@ export default function ProfileSetupScreen() {
                   onPress={() => setGender(g)}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.pillTxt, gender === g && styles.pillTxtActive]}>
+                  <Text style={[styles.pillTxt, gender === g && styles.pillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>
                     {g === 'male' ? t('profileSetup.male') : t('profileSetup.female')}
                   </Text>
                 </TouchableOpacity>
@@ -182,8 +182,8 @@ export default function ProfileSetupScreen() {
                 activeOpacity={0.7}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.optionLabel, activity === opt.key && { color: colors.accent }]}>{t(opt.labelKey)}</Text>
-                  <Text style={styles.optionDesc}>{t(opt.descKey)}</Text>
+                  <Text style={[styles.optionLabel, activity === opt.key && { color: colors.accent }]} numberOfLines={1} adjustsFontSizeToFit>{t(opt.labelKey)}</Text>
+                  <Text style={styles.optionDesc} numberOfLines={1} adjustsFontSizeToFit>{t(opt.descKey)}</Text>
                 </View>
                 <View style={[styles.radio, activity === opt.key && styles.radioActive]}>
                   {activity === opt.key && <View style={styles.radioDot} />}
@@ -204,8 +204,8 @@ export default function ProfileSetupScreen() {
                 onPress={() => setGoal(opt.key)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.goalPillTxt, goal === opt.key && styles.goalPillTxtActive]}>{t(opt.labelKey)}</Text>
-                <Text style={[styles.goalPillDesc, goal === opt.key && { color: colors.accent }]}>{t(opt.descKey)}</Text>
+                <Text style={[styles.goalPillTxt, goal === opt.key && styles.goalPillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>{t(opt.labelKey)}</Text>
+                <Text style={[styles.goalPillDesc, goal === opt.key && { color: colors.accent }]} numberOfLines={2} adjustsFontSizeToFit>{t(opt.descKey)}</Text>
               </TouchableOpacity>
             ))}
           </View>

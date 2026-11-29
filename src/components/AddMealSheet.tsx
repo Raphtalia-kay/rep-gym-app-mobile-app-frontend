@@ -118,10 +118,14 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
                 activeOpacity={0.7}
               >
                 <GymCat size={40} pose={pose} isDark={true} />
-                <Text style={[styles.pillTxt, {
-                  color: mealType === key ? colors.textPrimary : colors.textMuted,
-                  fontWeight: mealType === key ? '700' : '500',
-                }]}>
+                <Text
+                  style={[styles.pillTxt, {
+                    color: mealType === key ? colors.textPrimary : colors.textMuted,
+                    fontWeight: mealType === key ? '700' : '500',
+                  }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {t(`nutrition.${key}`)}
                 </Text>
               </TouchableOpacity>

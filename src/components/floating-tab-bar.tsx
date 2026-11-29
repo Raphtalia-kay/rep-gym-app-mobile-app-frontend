@@ -168,6 +168,7 @@ function makeStyles(c: ThemeColors) {
     inactiveLabel: {
       fontSize: 9,
       color: c.textMuted,
+      flexShrink: 1,
     },
   })
 }

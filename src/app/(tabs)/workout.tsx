@@ -988,7 +988,11 @@ export default function WorkoutScreen() {
             {exerciseGroups.length === 0 ? (
               <View style={styles.emptyState}>
                 <GymCat size={160} pose="workout" isDark={isDark} />
-                <Text style={styles.emptyTitle}>{t('workout.startSession')}</Text>
+                <Text style={styles.emptyTitle}>
+                  {selectedSplitId
+                    ? `Start your ${splits.find(s => s.id === selectedSplitId)?.name ?? ''} session`
+                    : t('workout.startSession')}
+                </Text>
                 <Text style={styles.emptySubtitle}>{t('workout.logOneByOne')}</Text>
                 <TouchableOpacity
                   style={styles.emptyAddBtn}

@@ -42,7 +42,7 @@ type Props = {
 }
 
 export default function GymCat({ size = 120, pose = 'default', isDark = false }: Props) {
-  const source = isDark ? BOY[pose] : GIRL[pose]
+  const source = isDark ? GIRL[pose] : BOY[pose]
   return (
     <View style={{ width: size, height: size }}>
       <Image

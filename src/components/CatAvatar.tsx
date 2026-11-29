@@ -31,7 +31,7 @@ export default function CatAvatar({ seed, size = 64, variantIndex }: Props) {
   const { isDark } = useTheme()
   const idx = variantIndex !== undefined ? variantIndex % AVATARS.length : getVariantIndex(seed)
   const { boy, girl, bg } = AVATARS[idx]
-  const source = isDark ? boy : girl
+  const source = isDark ? girl : boy
 
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: bg }}>

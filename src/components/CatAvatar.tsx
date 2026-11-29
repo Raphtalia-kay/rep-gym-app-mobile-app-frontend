@@ -1,12 +1,13 @@
-import { View, Image } from 'react-native'
+import { View } from 'react-native'
+import { Image } from 'expo-image'
 
-const AVATARS = [
-  { uri: 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy_s.gif', bg: '#1A2E1A' },
-  { uri: 'https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy_s.gif', bg: '#2E1A0A' },
-  { uri: 'https://media.giphy.com/media/SY3HM4s969nJCm5QaU/giphy_s.gif', bg: '#1A0A2E' },
-  { uri: 'https://media.giphy.com/media/Mc7zDJ5Kfacvz2fan7/giphy_s.gif', bg: '#0A1A2E' },
-  { uri: 'https://media.giphy.com/media/VJNTGoSIlkApd65bmy/giphy_s.gif', bg: '#2E1A1A' },
-  { uri: 'https://media.giphy.com/media/lkdfGw5Jl85r1p9Dga/giphy_s.gif', bg: '#2E0A1A' },
+const AVATARS: { source: ReturnType<typeof require>; bg: string }[] = [
+  { source: require('@/assets/images/cats/avatars/cat-avatar-gym.png'),     bg: '#1A2E1A' },
+  { source: require('@/assets/images/cats/avatars/cat-avatar-head.png'),    bg: '#2E1A0A' },
+  { source: require('@/assets/images/cats/avatars/cat-avatar-flex.png'),    bg: '#1A0A2E' },
+  { source: require('@/assets/images/cats/avatars/cat-avatar-steps.png'),   bg: '#0A1A2E' },
+  { source: require('@/assets/images/cats/avatars/cat-avatar-protein.png'), bg: '#2E1A1A' },
+  { source: require('@/assets/images/cats/avatars/cat-avatar-kettle.png'),  bg: '#2E0A1A' },
 ]
 
 export const VARIANT_COUNT = AVATARS.length
@@ -27,14 +28,14 @@ type Props = {
 
 export default function CatAvatar({ seed, size = 64, variantIndex }: Props) {
   const idx = variantIndex !== undefined ? variantIndex % AVATARS.length : getVariantIndex(seed)
-  const { uri, bg } = AVATARS[idx]
+  const { source, bg } = AVATARS[idx]
 
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: bg }}>
       <Image
-        source={{ uri }}
+        source={source}
         style={{ width: size, height: size }}
-        resizeMode="contain"
+        contentFit="contain"
       />
     </View>
   )

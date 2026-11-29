@@ -11,7 +11,7 @@ export type GymCatPose =
   | 'dinner'
   | 'snack'
 
-// Light mode — black boy cat
+// Dark mode — black boy cat
 const BOY: Record<GymCatPose, ReturnType<typeof require>> = {
   default:   require('@/assets/images/cats/rep-cat-welcome.webp'),
   workout:   require('@/assets/images/cats/rep-cat-gym.webp'),
@@ -23,7 +23,7 @@ const BOY: Record<GymCatPose, ReturnType<typeof require>> = {
   snack:     require('@/assets/images/cats/rep-cat-snack.webp'),
 }
 
-// Dark mode — white girl cat
+// Light mode — white girl cat
 const GIRL: Record<GymCatPose, ReturnType<typeof require>> = {
   default:   require('@/assets/images/cats/rep-cat-welcome-girl.webp'),
   workout:   require('@/assets/images/cats/rep-cat-gym-girl.webp'),
@@ -42,7 +42,7 @@ type Props = {
 }
 
 export default function GymCat({ size = 120, pose = 'default', isDark = false }: Props) {
-  const source = isDark ? GIRL[pose] : BOY[pose]
+  const source = isDark ? BOY[pose] : GIRL[pose]
   return (
     <View style={{ width: size, height: size }}>
       <Image

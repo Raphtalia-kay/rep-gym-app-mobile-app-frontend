@@ -6,7 +6,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
-import { Plus, X, ChevronLeft, ChevronRight, Dumbbell, ClipboardList } from 'lucide-react-native'
+import { Plus, Trash2, X, ChevronLeft, ChevronRight, Dumbbell, ClipboardList } from 'lucide-react-native'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'

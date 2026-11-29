@@ -670,6 +670,8 @@ export default function WorkoutScreen() {
   }, [sessions, selectedSplitId])
   const sessionRef = useRef<Session | null>(null)
   sessionRef.current = session
+  const workingDateRef = useRef(workingDate)
+  workingDateRef.current = workingDate
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [unit, setUnit] = useState<WeightUnit>('kg')
@@ -724,7 +726,7 @@ export default function WorkoutScreen() {
   }
 
   const loadData = useCallback(async (dateOverride?: string): Promise<Session[]> => {
-    const date = dateOverride ?? workingDate
+    const date = dateOverride ?? workingDateRef.current
     setLoading(true)
     setLoadError(false)
     let result: Session[] = []
@@ -744,7 +746,7 @@ export default function WorkoutScreen() {
     } catch { setLoadError(true) }
     setLoading(false)
     return result
-  }, [workingDate])
+  }, [])
 
   useFocusEffect(useCallback(() => {
     getUnit().then(setUnit)

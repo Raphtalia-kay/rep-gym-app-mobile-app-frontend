@@ -153,7 +153,8 @@
     "failedToDeleteSession": "ลบเซสชันไม่สำเร็จ"
   },
   "history": {
-    "title": "ประวัติการออกกำลังกาย",
+    "title": "ประวัติ",
+    "subtitle": "ทุกเซสชันที่คุณบันทึก",
     "session": "ครั้ง",
     "sessions": "ครั้ง",
     "searchPlaceholder": "ค้นหาท่าออกกำลังกาย…",
@@ -162,11 +163,15 @@
     "noWorkoutsHint": "เพิ่มการออกกำลังกายครั้งแรกของคุณ",
     "noResults": "ไม่พบผลลัพธ์",
     "noResultsHint": "ลองเปลี่ยนคำค้นหาหรือตัวกรอง",
-    "loadMore": "โหลดเพิ่ม",
-    "remaining": "รายการที่เหลือ",
     "exercise": "ท่า",
     "exercises": "ท่า",
-    "sets": "เซต"
+    "sets": "เซต",
+    "page": "หน้า",
+    "of": "จาก",
+    "previous": "ก่อนหน้า",
+    "next": "ถัดไป",
+    "deleteTitle": "ลบเซสชัน",
+    "deleteMessage": "เซตทั้งหมดในวันนี้จะถูกลบ"
   },
   "progress": {
     "title": "ความคืบหน้า",

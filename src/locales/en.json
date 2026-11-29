@@ -153,7 +153,8 @@
     "failedToDeleteSession": "Failed to delete session"
   },
   "history": {
-    "title": "Workout History",
+    "title": "History",
+    "subtitle": "Every session you've logged",
     "session": "session",
     "sessions": "sessions",
     "searchPlaceholder": "Search exercises…",
@@ -162,11 +163,15 @@
     "noWorkoutsHint": "Add your first workout to see it here",
     "noResults": "No results found",
     "noResultsHint": "Try a different search or filter",
-    "loadMore": "Load more",
-    "remaining": "remaining",
     "exercise": "exercise",
     "exercises": "exercises",
-    "sets": "sets"
+    "sets": "sets",
+    "page": "page",
+    "of": "of",
+    "previous": "Previous",
+    "next": "Next",
+    "deleteTitle": "Delete session",
+    "deleteMessage": "All sets for this day will be deleted."
   },
   "progress": {
     "title": "Progress",

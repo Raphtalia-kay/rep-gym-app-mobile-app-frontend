@@ -7,7 +7,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   Flame, ChevronRight, Sun, LogOut,
-  Target, Dumbbell, Settings2, Check, Pencil, Clock, User, LayoutList, Scale, Timer,
+  Target, Dumbbell, Settings2, Check, Pencil, Clock, User, LayoutList, Scale, Timer, TrendingUp,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
@@ -317,6 +317,13 @@ export default function ProfileScreen() {
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/weight')}>
                   <Scale size={16} color="#C8893E" />
                   <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>{t('profile.bodyWeight')}</Text>
+                  <View style={styles.spacer} />
+                  <ChevronRight size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+                <View style={styles.innerDivider} />
+                <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/progress')}>
+                  <TrendingUp size={16} color="#C8893E" />
+                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>{t('profile.analytics')}</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>

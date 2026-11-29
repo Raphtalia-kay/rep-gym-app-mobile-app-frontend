@@ -11,31 +11,57 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { getUnit, toDisplay, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
-
-const ACCENT = '#C8893E'
+import i18n, { localeCode } from '@/lib/i18n'
 
 type WorkoutSet = { id: string; exerciseName: string; setNumber: number; reps: number; weight: number }
 type Workout = { id: string; date: string; sets: WorkoutSet[] }
 
 function est1RM(weight: number, reps: number) {
-  if (reps === 1) return weight
+  if (reps <= 1) return weight
   return Math.round(weight * (1 + reps / 30) * 10) / 10
 }
 
-// ── Simple line chart ──────────────────────────────────────────────────────
-function LineChart({ points, color, unit: unitLabel }: {
-  points: { x: string; y: number }[]
-  color: string
-  unit: string
-}) {
-  const { t } = useTranslation()
-  if (points.length < 2) return (
-    <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 12, color: '#666' }}>{t('progress.notEnoughData')}</Text>
+function formatDateLabel(dateStr: string) {
+  const d = new Date(dateStr + 'T00:00:00')
+  return d.toLocaleDateString(localeCode(i18n.language), { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+function fmtShort(dateStr: string) {
+  const [, m, d] = dateStr.split('-')
+  return `${parseInt(m)}/${parseInt(d)}`
+}
+
+function getWeekLabel(dateStr: string) {
+  const d = new Date(dateStr + 'T00:00:00')
+  const start = new Date(d); start.setDate(d.getDate() - d.getDay())
+  const end = new Date(start); end.setDate(start.getDate() + 6)
+  const fmt = (x: Date) => `${x.toLocaleDateString(localeCode(i18n.language), { month: 'short' })} ${x.getDate()}`
+  return `${fmt(start)}-${end.getDate()}`
+}
+
+function getMonthLabel(dateStr: string) {
+  const d = new Date(dateStr + 'T00:00:00')
+  return d.toLocaleDateString(localeCode(i18n.language), { month: 'short', year: '2-digit' })
+}
+
+// ── Line chart ───────────────────────────────────────────────────────────────
+function LineChart({ points, color, borderColor }: { points: { x: string; y: number; date: string }[]; color: string; borderColor: string }) {
+  if (points.length === 0) return (
+    <View style={{ height: 160, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 12, color: borderColor }}>No data yet</Text>
     </View>
   )
+  if (points.length === 1) {
+    const p = points[0]
+    return (
+      <View style={{ height: 160, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
+        <Text style={{ fontSize: 11, color: borderColor }}>{p.x}</Text>
+      </View>
+    )
+  }
 
-  const W = 320, H = 120, PX = 36, PY = 12
+  const W = 320, H = 140, PX = 36, PY = 12
   const ys = points.map(p => p.y)
   const minY = Math.min(...ys)
   const maxY = Math.max(...ys)
@@ -47,54 +73,43 @@ function LineChart({ points, color, unit: unitLabel }: {
   }))
 
   const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-
+  const yLabels = [minY, (minY + maxY) / 2, maxY]
   const labelIdxs = points.length <= 5
     ? points.map((_, i) => i)
     : [0, Math.floor((points.length - 1) / 2), points.length - 1]
 
-  const yLabels = [minY, (minY + maxY) / 2, maxY]
-
   return (
     <View style={{ alignItems: 'center' }}>
       <Svg width={W} height={H + 20}>
         {yLabels.map((v, i) => {
           const y = PY + (1 - (v - minY) / range) * (H - PY * 2)
-          return (
-            <Line key={i} x1={PX - 4} y1={y} x2={W - 10} y2={y}
-              stroke="#2a2a2a" strokeWidth={1} strokeDasharray="3,3" />
-          )
+          return <Line key={i} x1={PX - 4} y1={y} x2={W - 10} y2={y} stroke={borderColor} strokeWidth={1} strokeDasharray="3,3" />
         })}
         {yLabels.map((v, i) => {
           const y = PY + (1 - (v - minY) / range) * (H - PY * 2)
-          return (
-            <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end"
-              fontSize={8} fill="#666">{v.toFixed(1)}</SvgText>
-          )
+          return <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={8} fill={borderColor}>{v.toFixed(0)}</SvgText>
         })}
         <Path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
-        {pts.map((p, i) => (
-          <Circle key={i} cx={p.x} cy={p.y} r={3} fill={color} />
-        ))}
+        {pts.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={3} fill={color} />)}
         {labelIdxs.map(i => (
-          <SvgText key={i} x={pts[i].x} y={H + 16} textAnchor="middle"
-            fontSize={8} fill="#666">{points[i].x}</SvgText>
+          <SvgText key={i} x={pts[i].x} y={H + 16} textAnchor="middle" fontSize={8} fill={borderColor}>{points[i].x}</SvgText>
         ))}
       </Svg>
     </View>
   )
 }
 
-// ── Bar chart for volume ───────────────────────────────────────────────────
-function BarChart({ bars, color }: { bars: { label: string; value: number }[]; color: string }) {
-  if (bars.length === 0) return (
-    <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 12, color: '#666' }}>No data</Text>
+// ── Bar chart ────────────────────────────────────────────────────────────────
+function BarChart({ bars, color, borderColor }: { bars: { label: string; value: number }[]; color: string; borderColor: string }) {
+  if (bars.length === 0 || bars.every(b => b.value === 0)) return (
+    <View style={{ height: 140, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 12, color: borderColor }}>No data yet</Text>
     </View>
   )
 
-  const W = 320, H = 120, PX = 40, PY = 10
+  const W = 310, H = 130, PX = 36, PY = 10
   const maxV = Math.max(...bars.map(b => b.value), 1)
-  const barW = Math.max(4, (W - PX - 10) / bars.length - 3)
+  const barW = Math.max(4, (W - PX - 10) / bars.length - 2)
 
   return (
     <View style={{ alignItems: 'center' }}>
@@ -103,34 +118,28 @@ function BarChart({ bars, color }: { bars: { label: string; value: number }[]; c
           const y = PY + (1 - t) * (H - PY)
           const val = Math.round(t * maxV)
           return (
-            <Line key={i} x1={PX - 4} y1={y} x2={W - 10} y2={y}
-              stroke="#2a2a2a" strokeWidth={1} strokeDasharray="3,3" />
+            <Line key={i} x1={PX - 4} y1={y} x2={W - 10} y2={y} stroke={borderColor} strokeWidth={1} strokeDasharray="3,3" />
           )
         })}
         {[0, 0.5, 1].map((t, i) => {
           const y = PY + (1 - t) * (H - PY)
           const val = Math.round(t * maxV)
           return (
-            <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={8} fill="#666">
-              {val >= 1000 ? `${(val / 1000).toFixed(1)}k` : val}
+            <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={8} fill={borderColor}>
+              {val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}
             </SvgText>
           )
         })}
         {bars.map((b, i) => {
-          const x = PX + i * ((W - PX - 10) / bars.length) + 2
+          const x = PX + i * ((W - PX - 10) / bars.length) + 1
           const h = Math.max(2, (b.value / maxV) * (H - PY))
           const y = H - h + PY
-          return (
-            <Rect key={i} x={x} y={y} width={barW} height={h}
-              fill={color} rx={2} opacity={0.85} />
-          )
+          return <Rect key={i} x={x} y={y} width={barW} height={h} fill={color} rx={2} opacity={0.85} />
         })}
-        {bars.length <= 12 && bars.map((b, i) => {
-          const x = PX + i * ((W - PX - 10) / bars.length) + 2 + barW / 2
+        {bars.length <= 15 && bars.map((b, i) => {
+          const x = PX + i * ((W - PX - 10) / bars.length) + 1 + barW / 2
           return (
-            <SvgText key={i} x={x} y={H + 16} textAnchor="middle" fontSize={7} fill="#666">
-              {b.label}
-            </SvgText>
+            <SvgText key={i} x={x} y={H + 16} textAnchor="middle" fontSize={7} fill={borderColor}>{b.label}</SvgText>
           )
         })}
       </Svg>
@@ -138,33 +147,25 @@ function BarChart({ bars, color }: { bars: { label: string; value: number }[]; c
   )
 }
 
-// ── Helper: format date label for chart ───────────────────────────────────
-function fmtLabel(dateStr: string) {
-  const [, m, d] = dateStr.split('-')
-  return `${parseInt(m)}/${parseInt(d)}`
-}
-
-// ── Main screen ───────────────────────────────────────────────────────────
-type Mode = 'exercise' | 'volume'
-type ExerciseMetric = 'weight' | 'reps' | '1rm'
-type VolumePeriod = '7d' | '30d' | '90d'
+type VolumePeriod = 'day' | 'week' | 'month' | 'year'
+type ExerciseMetric = '1rm' | 'weight' | 'reps'
 
 export default function ProgressScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
+  const accent = colors.accent
 
   const [workouts, setWorkouts] = useState<Workout[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [unit, setUnit] = useState<WeightUnit>('kg')
 
-  const [mode, setMode] = useState<Mode>('exercise')
-  const [metric, setMetric] = useState<ExerciseMetric>('weight')
-  const [period, setPeriod] = useState<VolumePeriod>('30d')
   const [exercise, setExercise] = useState<string | null>(null)
+  const [metric, setMetric] = useState<ExerciseMetric>('1rm')
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [volumePeriod, setVolumePeriod] = useState<VolumePeriod>('week')
 
   const load = useCallback(async () => {
     try {
@@ -185,26 +186,22 @@ export default function ProgressScreen() {
     setRefreshing(false)
   }, [load])
 
-  // All exercise names across all workouts
   const exercises = useMemo(() => {
     const names = new Set<string>()
     for (const w of workouts) for (const s of w.sets ?? []) names.add(s.exerciseName)
     return [...names].sort()
   }, [workouts])
 
-  // Auto-select first exercise
   useEffect(() => {
     if (exercises.length > 0 && !exercise) setExercise(exercises[0])
   }, [exercises])
 
-  // Exercise chart points — best set per session by selected metric
+  // Progression chart points
   const exercisePoints = useMemo(() => {
     if (!exercise) return []
     const byDate = new Map<string, number>()
     for (const w of workouts) {
-      const sets = (w.sets ?? []).filter(s =>
-        s.exerciseName.trim().toLowerCase() === exercise.trim().toLowerCase()
-      )
+      const sets = (w.sets ?? []).filter(s => s.exerciseName.trim().toLowerCase() === exercise.trim().toLowerCase())
       if (sets.length === 0) continue
       let best = -Infinity
       for (const s of sets) {
@@ -214,207 +211,300 @@ export default function ProgressScreen() {
         else val = toDisplay(est1RM(s.weight, s.reps), unit)
         if (val > best) best = val
       }
-      if (best > 0) byDate.set(w.date, best)
+      if (best > -Infinity) byDate.set(w.date, best)
     }
     return [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([date, y]) => ({ x: fmtLabel(date), y }))
+      .map(([date, y]) => ({ x: fmtShort(date), y, date }))
   }, [exercise, metric, workouts, unit])
 
-  // Volume chart — total volume per day within period
-  const volumeBars = useMemo(() => {
-    const days = period === '7d' ? 7 : period === '30d' ? 30 : 90
-    const cutoff = new Date()
-    cutoff.setDate(cutoff.getDate() - days + 1)
-    const cutoffStr = cutoff.toISOString().split('T')[0]
-
-    const byDate = new Map<string, number>()
+  // Per-exercise PRs for Personal Records table
+  const personalRecords = useMemo(() => {
+    const map = new Map<string, { maxWeight: number; maxWeightDate: string; maxReps: number; maxRepsDate: string; best1RM: number; best1RMDate: string }>()
     for (const w of workouts) {
-      if (w.date < cutoffStr) continue
-      const vol = (w.sets ?? []).reduce((s, set) => s + toDisplay(set.weight, unit) * set.reps, 0)
-      byDate.set(w.date, (byDate.get(w.date) ?? 0) + vol)
+      for (const s of w.sets ?? []) {
+        const key = s.exerciseName.trim().toLowerCase()
+        const existing = map.get(key)
+        const ew = toDisplay(s.weight, unit)
+        const e1rm = toDisplay(est1RM(s.weight, s.reps), unit)
+        if (!existing) {
+          map.set(key, { maxWeight: ew, maxWeightDate: w.date, maxReps: s.reps, maxRepsDate: w.date, best1RM: e1rm, best1RMDate: w.date })
+        } else {
+          if (ew > existing.maxWeight) { existing.maxWeight = ew; existing.maxWeightDate = w.date }
+          if (s.reps > existing.maxReps) { existing.maxReps = s.reps; existing.maxRepsDate = w.date }
+          if (e1rm > existing.best1RM) { existing.best1RM = e1rm; existing.best1RMDate = w.date }
+        }
+      }
     }
+    return [...map.entries()]
+      .map(([key, pr]) => ({
+        name: exercises.find(e => e.trim().toLowerCase() === key) ?? key,
+        ...pr,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [workouts, unit, exercises])
 
-    // Fill all days in range
-    const result: { label: string; value: number }[] = []
-    for (let i = 0; i < days; i++) {
-      const d = new Date(cutoff)
-      d.setDate(cutoff.getDate() + i)
-      const dateStr = d.toISOString().split('T')[0]
-      const [, m, day] = dateStr.split('-')
-      result.push({ label: `${parseInt(m)}/${parseInt(day)}`, value: byDate.get(dateStr) ?? 0 })
+  // Current exercise PRs (for summary pills)
+  const exPR = exercise ? personalRecords.find(r => r.name.trim().toLowerCase() === exercise.trim().toLowerCase()) : null
+
+  // Volume bars
+  const volumeBars = useMemo(() => {
+    const today = new Date()
+    if (volumePeriod === 'day') {
+      // Last 14 days
+      const result: { label: string; value: number }[] = []
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(today); d.setDate(today.getDate() - i)
+        const dateStr = d.toLocaleDateString('en-CA')
+        const vol = workouts.filter(w => w.date === dateStr)
+          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
+        result.push({ label: fmtShort(dateStr), value: Math.round(vol) })
+      }
+      return result
+    } else if (volumePeriod === 'week') {
+      // Last 8 weeks
+      const result: { label: string; value: number }[] = []
+      for (let i = 7; i >= 0; i--) {
+        const weekStart = new Date(today)
+        weekStart.setDate(today.getDate() - today.getDay() - i * 7)
+        const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 6)
+        const startStr = weekStart.toLocaleDateString('en-CA')
+        const endStr = weekEnd.toLocaleDateString('en-CA')
+        const vol = workouts.filter(w => w.date >= startStr && w.date <= endStr)
+          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
+        const label = `${weekStart.toLocaleDateString(localeCode(i18n.language), { month: 'short' })} ${weekStart.getDate()}-${weekEnd.getDate()}`
+        result.push({ label, value: Math.round(vol) })
+      }
+      return result
+    } else if (volumePeriod === 'month') {
+      // Last 6 months
+      const result: { label: string; value: number }[] = []
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(today.getFullYear(), today.getMonth() - i, 1)
+        const y = d.getFullYear(), m = d.getMonth()
+        const startStr = `${y}-${String(m + 1).padStart(2, '0')}-01`
+        const endStr = `${y}-${String(m + 1).padStart(2, '0')}-31`
+        const vol = workouts.filter(w => w.date >= startStr && w.date <= endStr)
+          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
+        result.push({ label: d.toLocaleDateString(localeCode(i18n.language), { month: 'short' }), value: Math.round(vol) })
+      }
+      return result
+    } else {
+      // Last 3 years
+      const result: { label: string; value: number }[] = []
+      for (let i = 2; i >= 0; i--) {
+        const y = today.getFullYear() - i
+        const vol = workouts.filter(w => w.date.startsWith(`${y}`))
+          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
+        result.push({ label: `${y}`, value: Math.round(vol) })
+      }
+      return result
     }
-    return result
-  }, [workouts, period, unit])
+  }, [workouts, volumePeriod, unit])
 
-  const totalVolume = useMemo(() => Math.round(volumeBars.reduce((s, b) => s + b.value, 0)), [volumeBars])
-  const activeDays = useMemo(() => volumeBars.filter(b => b.value > 0).length, [volumeBars])
+  // Consistency stats
+  const thisWeekSessions = useMemo(() => {
+    const start = new Date(); start.setDate(start.getDate() - start.getDay())
+    const startStr = start.toLocaleDateString('en-CA')
+    const dateSet = new Set(workouts.filter(w => w.date >= startStr).map(w => w.date))
+    return dateSet.size
+  }, [workouts])
 
-  const latestExVal = exercisePoints[exercisePoints.length - 1]?.y
-  const prevExVal = exercisePoints[exercisePoints.length - 2]?.y
-  const exDiff = latestExVal !== undefined && prevExVal !== undefined ? latestExVal - prevExVal : null
+  const avgPerWeek = useMemo(() => {
+    if (workouts.length === 0) return 0
+    const dates = [...new Set(workouts.map(w => w.date))].sort()
+    if (dates.length === 0) return 0
+    const first = new Date(dates[0] + 'T00:00:00')
+    const last = new Date()
+    const weeks = Math.max(1, (last.getTime() - first.getTime()) / (7 * 24 * 60 * 60 * 1000))
+    return Math.round((dates.length / weeks) * 10) / 10
+  }, [workouts])
+
+  const currentStreak = useMemo(() => {
+    const dates = [...new Set(workouts.map(w => w.date))].sort().reverse()
+    if (dates.length === 0) return 0
+    const today = new Date().toLocaleDateString('en-CA')
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1)
+    const yesterdayStr = yesterday.toLocaleDateString('en-CA')
+    if (dates[0] !== today && dates[0] !== yesterdayStr) return 0
+    let streak = 1
+    for (let i = 1; i < dates.length; i++) {
+      const prev = new Date(dates[i - 1] + 'T00:00:00')
+      const curr = new Date(dates[i] + 'T00:00:00')
+      const diff = (prev.getTime() - curr.getTime()) / (24 * 60 * 60 * 1000)
+      if (diff === 1) streak++
+      else break
+    }
+    return streak
+  }, [workouts])
+
+  const lastWorkout = useMemo(() => {
+    const dates = [...new Set(workouts.map(w => w.date))].sort().reverse()
+    if (dates.length === 0) return null
+    const today = new Date().toLocaleDateString('en-CA')
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1)
+    if (dates[0] === today) return t('common.today')
+    if (dates[0] === yesterday.toLocaleDateString('en-CA')) return t('common.yesterday')
+    return formatDateLabel(dates[0])
+  }, [workouts, t])
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/history')} hitSlop={8}>
+        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} hitSlop={8}>
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>{t('progress.title')}</Text>
+        <View style={styles.headerCenter}>
+          <Text style={styles.title}>{t('progress.title')}</Text>
+          <Text style={styles.headerSub}>{t('progress.subtitle')}</Text>
+        </View>
         <View style={{ width: 22 }} />
       </View>
 
-      {/* Mode toggle */}
-      <View style={styles.modeRow}>
-        {(['exercise', 'volume'] as Mode[]).map(m => (
-          <TouchableOpacity
-            key={m}
-            style={[styles.modeBtn, mode === m && styles.modeBtnActive]}
-            onPress={() => setMode(m)}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.modeTxt, mode === m && styles.modeTxtActive]}>
-              {m === 'exercise' ? t('progress.exercise') : t('progress.volume')}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
       {loading ? (
-        <ActivityIndicator color={ACCENT} style={{ marginTop: 48 }} />
-      ) : workouts.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTxt}>{t('progress.noWorkoutData')}</Text>
-          <Text style={styles.emptyHint}>{t('progress.logWorkoutsHint')}</Text>
-        </View>
+        <ActivityIndicator color={accent} style={{ marginTop: 48 }} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={ACCENT} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accent} />}
         >
-          {mode === 'exercise' ? (
-            <>
-              {/* Exercise picker */}
-              <TouchableOpacity
-                style={styles.picker}
-                onPress={() => setPickerOpen(v => !v)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? t('progress.selectExercise')}</Text>
-                <ChevronDown size={16} color={colors.textMuted} />
-              </TouchableOpacity>
+          {/* ── Progression ── */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t('progress.progression')}</Text>
 
-              {pickerOpen && (
-                <View style={styles.pickerList}>
-                  {exercises.map(ex => (
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', marginBottom: 12 }}>
+              {/* Exercise picker */}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.fieldLabel}>{t('progress.exercise')}</Text>
+                <TouchableOpacity style={styles.picker} onPress={() => setPickerOpen(v => !v)} activeOpacity={0.8}>
+                  <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? t('progress.selectExercise')}</Text>
+                  <ChevronDown size={14} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+
+              {/* Metric pills */}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.fieldLabel}>{t('progress.metric')}</Text>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {(['1rm', 'weight', 'reps'] as ExerciseMetric[]).map(m => (
                     <TouchableOpacity
-                      key={ex}
-                      style={[styles.pickerItem, exercise === ex && styles.pickerItemActive]}
-                      onPress={() => { setExercise(ex); setPickerOpen(false) }}
+                      key={m}
+                      style={[styles.metricPill, metric === m && { backgroundColor: accent + '20', borderColor: accent + '55' }]}
+                      onPress={() => setMetric(m)}
                       activeOpacity={0.7}
                     >
-                      <Text style={[styles.pickerItemTxt, exercise === ex && { color: ACCENT }]}>{ex}</Text>
+                      <Text style={[styles.metricPillTxt, metric === m && { color: accent, fontWeight: '700' }]}>
+                        {m === '1rm' ? 'Est. 1RM' : m === 'weight' ? 'Weight' : 'Reps'}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
-              )}
+              </View>
+            </View>
 
-              {/* Metric toggle */}
-              <View style={styles.pillRow}>
-                {(['weight', 'reps', '1rm'] as ExerciseMetric[]).map(m => (
+            {pickerOpen && (
+              <View style={styles.pickerList}>
+                {exercises.map(ex => (
                   <TouchableOpacity
-                    key={m}
-                    style={[styles.pill, metric === m && styles.pillActive]}
-                    onPress={() => setMetric(m)}
+                    key={ex}
+                    style={[styles.pickerItem, exercise === ex && styles.pickerItemActive]}
+                    onPress={() => { setExercise(ex); setPickerOpen(false) }}
                     activeOpacity={0.7}
                   >
-                    <Text style={[styles.pillTxt, metric === m && styles.pillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>
-                      {m === '1rm' ? t('progress.est1rm') : m === 'weight' ? `${t('workout.weight')} (${unit})` : t('workout.reps')}
-                    </Text>
+                    <Text style={[styles.pickerItemTxt, exercise === ex && { color: accent }]}>{ex}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
+            )}
 
-              {/* Stats row */}
-              {latestExVal !== undefined && (
-                <View style={styles.statsRow}>
-                  <View style={styles.statCard}>
-                    <Text style={styles.statLabel}>{t('progress.latest')}</Text>
-                    <Text style={styles.statVal}>
-                      {latestExVal.toFixed(1)}
-                      <Text style={styles.statUnit}> {metric === 'reps' ? 'reps' : unit}</Text>
-                    </Text>
-                  </View>
-                  {exDiff !== null && (
-                    <View style={styles.statCard}>
-                      <Text style={styles.statLabel}>{t('progress.vsPrevSession')}</Text>
-                      <Text style={[styles.statVal, { color: exDiff >= 0 ? '#4ade80' : '#f97316' }]}>
-                        {exDiff >= 0 ? '+' : ''}{exDiff.toFixed(1)}
-                        <Text style={[styles.statUnit, { color: exDiff >= 0 ? '#4ade80' : '#f97316' }]}> {metric === 'reps' ? 'reps' : unit}</Text>
-                      </Text>
+            <LineChart points={exercisePoints} color={accent} borderColor={colors.borderMuted} />
+
+            {/* PR summary pills */}
+            {exPR && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                <View style={styles.prPill}>
+                  <Text style={styles.prPillTxt}>Max weight: {exPR.maxWeight.toFixed(1)} {unit} ({formatDateLabel(exPR.maxWeightDate)})</Text>
+                </View>
+                <View style={styles.prPill}>
+                  <Text style={styles.prPillTxt}>Max reps: {exPR.maxReps} ({formatDateLabel(exPR.maxRepsDate)})</Text>
+                </View>
+                <View style={styles.prPill}>
+                  <Text style={styles.prPillTxt}>Best est. 1RM: {exPR.best1RM.toFixed(1)} {unit} ({formatDateLabel(exPR.best1RMDate)})</Text>
+                </View>
+              </View>
+            )}
+          </View>
+
+          {/* ── Volume + Consistency ── */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t('progress.volume')}</Text>
+            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
+              {(['day', 'week', 'month', 'year'] as VolumePeriod[]).map(p => (
+                <TouchableOpacity
+                  key={p}
+                  style={[styles.periodPill, volumePeriod === p && { backgroundColor: accent + '20', borderColor: accent + '55' }]}
+                  onPress={() => setVolumePeriod(p)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.periodPillTxt, volumePeriod === p && { color: accent, fontWeight: '700' }]}>
+                    {p.charAt(0).toUpperCase() + p.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <BarChart bars={volumeBars} color={accent} borderColor={colors.borderMuted} />
+          </View>
+
+          {/* ── Consistency stats 2×2 ── */}
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+            {[
+              { label: 'THIS WEEK', value: `${thisWeekSessions}`, sub: thisWeekSessions !== 1 ? 'sessions' : 'session' },
+              { label: 'AVG / WEEK', value: `${avgPerWeek}`, sub: 'sessions' },
+              { label: 'CURRENT STREAK', value: `${currentStreak}`, sub: currentStreak !== 1 ? 'days' : 'day' },
+              { label: 'LAST WORKOUT', value: lastWorkout ?? '—', sub: '' },
+            ].map(item => (
+              <View key={item.label} style={styles.statCard}>
+                <Text style={styles.statLabel}>{item.label}</Text>
+                <Text style={[styles.statValue, item.label === 'LAST WORKOUT' && { fontSize: 22 }]}>{item.value}</Text>
+                {!!item.sub && <Text style={styles.statSub}>{item.sub}</Text>}
+              </View>
+            ))}
+          </View>
+
+          {/* ── Personal Records ── */}
+          {personalRecords.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{t('progress.personalRecords')}</Text>
+              <View style={styles.prTable}>
+                {/* Header */}
+                <View style={[styles.prRow, styles.prHeader]}>
+                  <Text style={[styles.prCell, styles.prHeaderTxt, { flex: 2 }]}>Exercise</Text>
+                  <Text style={[styles.prCell, styles.prHeaderTxt]}>Max wt</Text>
+                  <Text style={[styles.prCell, styles.prHeaderTxt]}>Max reps</Text>
+                  <Text style={[styles.prCell, styles.prHeaderTxt]}>1RM</Text>
+                </View>
+                {personalRecords.map((pr, i) => (
+                  <View key={pr.name}>
+                    {i > 0 && <View style={styles.prDivider} />}
+                    <View style={styles.prRow}>
+                      <Text style={[styles.prCell, styles.prNameTxt, { flex: 2 }]} numberOfLines={1}>{pr.name}</Text>
+                      <View style={[styles.prCell, { gap: 1 }]}>
+                        <Text style={styles.prValTxt}>{pr.maxWeight.toFixed(1)} {unit}</Text>
+                        <Text style={styles.prDateTxt}>{formatDateLabel(pr.maxWeightDate)}</Text>
+                      </View>
+                      <View style={[styles.prCell, { gap: 1 }]}>
+                        <Text style={styles.prValTxt}>{pr.maxReps} reps</Text>
+                        <Text style={styles.prDateTxt}>{formatDateLabel(pr.maxRepsDate)}</Text>
+                      </View>
+                      <View style={[styles.prCell, { gap: 1 }]}>
+                        <Text style={styles.prValTxt}>{pr.best1RM.toFixed(1)} {unit}</Text>
+                        <Text style={styles.prDateTxt}>{formatDateLabel(pr.best1RMDate)}</Text>
+                      </View>
                     </View>
-                  )}
-                  <View style={styles.statCard}>
-                    <Text style={styles.statLabel}>{t('progress.sessions')}</Text>
-                    <Text style={styles.statVal}>{exercisePoints.length}</Text>
                   </View>
-                </View>
-              )}
-
-              {/* Chart */}
-              <View style={styles.chartCard}>
-                <Text style={styles.chartTitle}>
-                  {metric === 'weight' ? `${t('progress.bestWeight')} (${unit})` : metric === 'reps' ? t('progress.bestReps') : `${t('progress.est1rm')} (${unit})`} {t('progress.perSession')}
-                </Text>
-                <LineChart points={exercisePoints} color={ACCENT} unit={metric === 'reps' ? 'reps' : unit} />
-              </View>
-            </>
-          ) : (
-            <>
-              {/* Period toggle */}
-              <View style={styles.pillRow}>
-                {(['7d', '30d', '90d'] as VolumePeriod[]).map(p => (
-                  <TouchableOpacity
-                    key={p}
-                    style={[styles.pill, period === p && styles.pillActive]}
-                    onPress={() => setPeriod(p)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={[styles.pillTxt, period === p && styles.pillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>
-                      {p === '7d' ? t('progress.period7d') : p === '30d' ? t('progress.period30d') : t('progress.period90d')}
-                    </Text>
-                  </TouchableOpacity>
                 ))}
               </View>
-
-              {/* Summary stats */}
-              <View style={styles.statsRow}>
-                <View style={styles.statCard}>
-                  <Text style={styles.statLabel}>{t('progress.totalVolume')}</Text>
-                  <Text style={styles.statVal}>
-                    {totalVolume >= 1000 ? `${(totalVolume / 1000).toFixed(1)}k` : totalVolume}
-                    <Text style={styles.statUnit}> {unit}</Text>
-                  </Text>
-                </View>
-                <View style={styles.statCard}>
-                  <Text style={styles.statLabel}>{t('progress.activeDays')}</Text>
-                  <Text style={styles.statVal}>{activeDays}</Text>
-                </View>
-                <View style={styles.statCard}>
-                  <Text style={styles.statLabel}>{t('progress.avgSession')}</Text>
-                  <Text style={styles.statVal}>
-                    {activeDays > 0 ? Math.round(totalVolume / activeDays) : 0}
-                    <Text style={styles.statUnit}> {unit}</Text>
-                  </Text>
-                </View>
-              </View>
-
-              {/* Volume bar chart */}
-              <View style={styles.chartCard}>
-                <Text style={styles.chartTitle}>{t('progress.volume')} ({unit}) {t('progress.perDay')}</Text>
-                <BarChart bars={volumeBars} color={ACCENT} />
-              </View>
-            </>
+            </View>
           )}
         </ScrollView>
       )}
@@ -427,54 +517,64 @@ function makeStyles(c: ThemeColors) {
     container: { flex: 1, backgroundColor: c.bg },
     header: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
+      paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14,
     },
+    headerCenter: { flex: 1, alignItems: 'center', gap: 2 },
     title: { fontSize: 17, fontWeight: '700', color: c.textPrimary },
-    modeRow: {
-      flexDirection: 'row', marginHorizontal: 20, marginBottom: 4,
-      backgroundColor: c.elevated, borderRadius: 10, padding: 3,
+    headerSub: { fontSize: 11, color: c.textMuted },
+    scroll: { paddingHorizontal: 20, paddingBottom: 120, gap: 14, paddingTop: 4 },
+    card: {
+      backgroundColor: c.surface, borderRadius: 16,
+      borderWidth: 1, borderColor: c.border, padding: 16, gap: 0,
     },
-    modeBtn: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
-    modeBtnActive: { backgroundColor: c.surface, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4 },
-    modeTxt: { fontSize: 13, fontWeight: '500', color: c.textMuted },
-    modeTxtActive: { color: c.textPrimary, fontWeight: '700' },
-    scroll: { paddingHorizontal: 20, paddingBottom: 120, gap: 12, paddingTop: 8 },
+    cardTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary, marginBottom: 14 },
+    fieldLabel: { fontSize: 11, color: c.textMuted, fontWeight: '500', marginBottom: 6 },
     picker: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 14, paddingVertical: 12,
+      backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 10, paddingVertical: 9,
     },
-    pickerTxt: { fontSize: 14, fontWeight: '600', color: c.textPrimary, flex: 1 },
+    pickerTxt: { fontSize: 13, fontWeight: '600', color: c.textPrimary, flex: 1 },
     pickerList: {
-      backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      overflow: 'hidden', maxHeight: 200,
+      backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
+      overflow: 'hidden', maxHeight: 180, marginBottom: 10,
     },
-    pickerItem: { paddingHorizontal: 14, paddingVertical: 11 },
-    pickerItemActive: { backgroundColor: c.elevated },
+    pickerItem: { paddingHorizontal: 14, paddingVertical: 10 },
+    pickerItemActive: { backgroundColor: c.surface },
     pickerItemTxt: { fontSize: 13, color: c.textPrimary },
-    pillRow: { flexDirection: 'row', gap: 8 },
-    pill: {
-      flex: 1, paddingVertical: 8, alignItems: 'center',
-      backgroundColor: c.elevated, borderRadius: 8, borderWidth: 1, borderColor: c.border,
+    metricPill: {
+      paddingHorizontal: 8, paddingVertical: 5,
+      borderRadius: 8, borderWidth: 1, borderColor: c.borderMuted,
+      backgroundColor: c.elevated,
     },
-    pillActive: { backgroundColor: ACCENT + '18', borderColor: ACCENT + '55' },
-    pillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
-    pillTxtActive: { color: ACCENT, fontWeight: '700' },
-    statsRow: { flexDirection: 'row', gap: 8 },
+    metricPillTxt: { fontSize: 11, fontWeight: '500', color: c.textMuted },
+    periodPill: {
+      paddingHorizontal: 12, paddingVertical: 6,
+      borderRadius: 20, borderWidth: 1, borderColor: c.borderMuted,
+      backgroundColor: c.elevated,
+    },
+    periodPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
+    prPill: {
+      backgroundColor: c.elevated, borderRadius: 8,
+      paddingHorizontal: 10, paddingVertical: 5,
+      borderWidth: 1, borderColor: c.border,
+    },
+    prPillTxt: { fontSize: 11, color: c.textSecondary, fontWeight: '500' },
     statCard: {
-      flex: 1, backgroundColor: c.surface, borderRadius: 12,
-      borderWidth: 1, borderColor: c.border, padding: 12, gap: 3,
+      flex: 1, minWidth: '45%', backgroundColor: c.surface, borderRadius: 14,
+      borderWidth: 1, borderColor: c.border, padding: 14, gap: 2,
     },
-    statLabel: { fontSize: 10, color: c.textMuted, fontWeight: '500' },
-    statVal: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
-    statUnit: { fontSize: 11, fontWeight: '400', color: c.textSecondary },
-    chartCard: {
-      backgroundColor: c.surface, borderRadius: 14,
-      borderWidth: 1, borderColor: c.border, padding: 16, gap: 10,
-    },
-    chartTitle: { fontSize: 12, fontWeight: '600', color: c.textSecondary },
-    empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingTop: 100 },
-    emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
-    emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
+    statLabel: { fontSize: 10, fontWeight: '600', color: c.textMuted, letterSpacing: 0.5 },
+    statValue: { fontSize: 28, fontWeight: '800', color: c.textPrimary, lineHeight: 36 },
+    statSub: { fontSize: 12, color: c.textMuted },
+    prTable: { gap: 0 },
+    prHeader: { paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: c.border },
+    prRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10 },
+    prHeaderTxt: { fontSize: 11, fontWeight: '600', color: c.textMuted },
+    prCell: { flex: 1 },
+    prNameTxt: { fontSize: 13, fontWeight: '700', color: c.textPrimary },
+    prValTxt: { fontSize: 12, fontWeight: '600', color: c.textPrimary },
+    prDateTxt: { fontSize: 10, color: c.textMuted },
+    prDivider: { height: 1, backgroundColor: c.border },
   })
 }

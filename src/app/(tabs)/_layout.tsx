@@ -50,6 +50,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="my-exercises" />
       <Tabs.Screen name="splits" />
       <Tabs.Screen name="circuit" />
+      <Tabs.Screen name="weight" />
+      <Tabs.Screen name="progress" />
     </Tabs>
   )
 }

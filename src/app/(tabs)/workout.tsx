@@ -178,13 +178,6 @@ function LogSetSheet({
                 style={{ marginBottom: 16 }}
                 keyboardShouldPersistTaps="handled"
               >
-                <TouchableOpacity
-                  style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: logSplitId === null ? colors.accent + '55' : colors.borderMuted, backgroundColor: logSplitId === null ? colors.accent + '18' : colors.elevated }}
-                  onPress={() => setLogSplitId(null)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={{ fontSize: 13, fontWeight: logSplitId === null ? '700' : '500', color: logSplitId === null ? colors.accent : colors.textMuted }}>{t('workout.none')}</Text>
-                </TouchableOpacity>
                 {splits.map(s => (
                   <TouchableOpacity
                     key={s.id}
@@ -934,13 +927,6 @@ export default function WorkoutScreen() {
           contentContainerStyle={{ gap: 6 }}
           style={{ flexShrink: 1 }}
         >
-          <TouchableOpacity
-            style={[styles.splitPill, selectedSplitId === null && styles.splitPillActive]}
-            onPress={() => handleSplitSelect(null)}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.splitPillTxt, selectedSplitId === null && styles.splitPillTxtActive]}>{t('workout.none')}</Text>
-          </TouchableOpacity>
           {splits.map(split => (
             <TouchableOpacity
               key={split.id}

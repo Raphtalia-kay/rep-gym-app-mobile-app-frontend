@@ -4,8 +4,8 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-na
 import { useEffect } from 'react'
 import { useTheme } from '@/context/theme'
 
-const BOY  = require('@/assets/images/cats/rep-cat-protein-fill.webp')
-const GIRL = require('@/assets/images/cats/rep-cat-protein-fill-girl.webp')
+const BOY  = require('@/assets/images/cats/rep-cat-water-fill.webp')
+const GIRL = require('@/assets/images/cats/rep-cat-water-fill-girl.webp')
 
 type Props = { size?: number; fillProgress?: number }
 

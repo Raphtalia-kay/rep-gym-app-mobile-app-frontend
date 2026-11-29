@@ -72,7 +72,12 @@
     "sentCodeTo": "我们已向以下地址发送6位代码",
     "invalidCode": "无效代码，请重试",
     "somethingWentWrong": "出现错误",
-    "yourName": "你的名字"
+    "yourName": "你的名字",
+    "emailRequired": "请输入邮箱",
+    "invalidEmail": "请输入有效的邮箱地址",
+    "passwordRequired": "请输入密码",
+    "invalidEmailOrPassword": "邮箱或密码不正确",
+    "signUpFailed": "注册失败"
   },
   "tabs": {
     "home": "首页",

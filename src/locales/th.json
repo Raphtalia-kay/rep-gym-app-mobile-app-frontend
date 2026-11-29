@@ -72,7 +72,12 @@
     "sentCodeTo": "เราส่งรหัส 6 หลักไปที่",
     "invalidCode": "รหัสไม่ถูกต้อง กรุณาลองใหม่",
     "somethingWentWrong": "เกิดข้อผิดพลาด",
-    "yourName": "ชื่อของคุณ"
+    "yourName": "ชื่อของคุณ",
+    "emailRequired": "กรุณาใส่อีเมล",
+    "invalidEmail": "กรุณาใส่อีเมลที่ถูกต้อง",
+    "passwordRequired": "กรุณาใส่รหัสผ่าน",
+    "invalidEmailOrPassword": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+    "signUpFailed": "สมัครสมาชิกไม่สำเร็จ"
   },
   "tabs": {
     "home": "หน้าหลัก",

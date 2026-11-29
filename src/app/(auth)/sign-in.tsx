@@ -93,15 +93,15 @@ export default function SignInScreen() {
     let valid = true
 
     if (!trimmedEmail) {
-      setEmailError('Email is required')
+      setEmailError(t('auth.emailRequired'))
       valid = false
     } else if (!emailRegex.test(trimmedEmail)) {
-      setEmailError('Enter a valid email address')
+      setEmailError(t('auth.invalidEmail'))
       valid = false
     }
 
     if (!password) {
-      setPasswordError('Password is required')
+      setPasswordError(t('auth.passwordRequired'))
       valid = false
     }
 
@@ -115,7 +115,7 @@ export default function SignInScreen() {
       if (msg.toLowerCase().includes('email')) {
         setEmailError(msg)
       } else {
-        setPasswordError(msg || 'Invalid email or password')
+        setPasswordError(msg || t('auth.invalidEmailOrPassword'))
       }
     } finally {
       setLoading(false)

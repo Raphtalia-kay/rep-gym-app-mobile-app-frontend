@@ -98,7 +98,7 @@ export default function SignUpScreen() {
       if (msg.toLowerCase().includes('password')) setPasswordError(msg)
       else if (msg.toLowerCase().includes('email')) setEmailError(msg)
       else if (msg.toLowerCase().includes('name')) setNameError(msg)
-      else setPasswordError(msg || 'Sign up failed')
+      else setPasswordError(msg || t('auth.signUpFailed'))
     } finally {
       setLoading(false)
     }

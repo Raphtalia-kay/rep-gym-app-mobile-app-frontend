@@ -72,7 +72,12 @@
     "sentCodeTo": "We sent a 6-digit code to",
     "invalidCode": "Invalid code, please try again",
     "somethingWentWrong": "Something went wrong",
-    "yourName": "Your name"
+    "yourName": "Your name",
+    "emailRequired": "Email is required",
+    "invalidEmail": "Enter a valid email address",
+    "passwordRequired": "Password is required",
+    "invalidEmailOrPassword": "Invalid email or password",
+    "signUpFailed": "Sign up failed"
   },
   "tabs": {
     "home": "Home",

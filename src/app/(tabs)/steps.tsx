@@ -285,7 +285,7 @@ const progress = Math.min(1, count / goal)
                     disabled={manualSaving}
                   >
                     <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>
-                      {manualSaving ? '…' : 'Save'}
+                      {manualSaving ? '…' : t('common.save')}
                     </Text>
                   </TouchableOpacity>
                 </View>

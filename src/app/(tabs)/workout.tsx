@@ -614,15 +614,13 @@ export default function WorkoutScreen() {
   const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
   const [workingDate, setWorkingDate] = useState(() => (paramDate && paramDate !== today) ? paramDate : today)
 
-  useEffect(() => {
-    setWorkingDate((paramDate && paramDate !== today) ? paramDate : today)
-  }, [paramDate])
-
   const isEditingPast = workingDate !== today
 
   const [splits, setSplits] = useState<Split[]>([])
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
+  const sessionRef = useRef<Session | null>(null)
+  sessionRef.current = session
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [unit, setUnit] = useState<WeightUnit>('kg')
@@ -671,14 +669,15 @@ export default function WorkoutScreen() {
     return vol > 0 ? `${vol} ${unit}` : null
   }
 
-  const loadData = useCallback(async (): Promise<Session | null> => {
+  const loadData = useCallback(async (dateOverride?: string): Promise<Session | null> => {
+    const date = dateOverride ?? workingDate
     setLoading(true)
     setLoadError(false)
     let result: Session | null = null
     try {
       const [splitsRes, workoutsRes] = await Promise.all([
         api.get('/api/splits'),
-        api.get(`/api/workouts?date=${workingDate}`),
+        api.get(`/api/workouts?date=${date}`),
       ])
       setSplits(splitsRes.data)
       const todayWorkouts: Session[] = workoutsRes.data
@@ -698,8 +697,11 @@ export default function WorkoutScreen() {
 
   useFocusEffect(useCallback(() => {
     getUnit().then(setUnit)
+    // Fix #6: resolve the correct date from paramDate before any async work
+    const resolvedDate = (paramDate && paramDate !== today) ? paramDate : today
+    setWorkingDate(resolvedDate)
     async function init() {
-      const existingSession = await loadData()
+      const existingSession = await loadData(resolvedDate)
 
       const templateId = templateSelection.pending
       if (!templateId) return
@@ -711,14 +713,21 @@ export default function WorkoutScreen() {
       try {
         let currentSession = existingSession
         if (!currentSession) {
-          const res = await api.post('/api/workouts', { date: workingDate, splitId: null })
+          const res = await api.post('/api/workouts', { date: resolvedDate, splitId: null })
           currentSession = { ...res.data, sets: [] }
           setSession(currentSession)
         }
 
+        // Fix #7: merge API sets with local state sets (deduped by id) so set
+        // numbers continue correctly even if the API response omits the sets array
+        const baseSets = new Map<string, WorkoutSet>()
+        for (const s of sessionRef.current?.sets ?? []) baseSets.set(s.id, s)
+        for (const s of currentSession!.sets ?? []) baseSets.set(s.id, s)
+        const mergedSets = [...baseSets.values()]
+
         const newSets: WorkoutSet[] = []
         for (const ex of template.exercises) {
-          const existing = [...(currentSession!.sets ?? []), ...newSets].filter(
+          const existing = [...mergedSets, ...newSets].filter(
             s => s.exerciseName.trim().toLowerCase() === ex.exerciseName.trim().toLowerCase()
           )
           const startSet = existing.length > 0 ? Math.max(...existing.map(s => s.setNumber)) + 1 : 1
@@ -741,7 +750,7 @@ export default function WorkoutScreen() {
       }
     }
     init()
-  }, [loadData, workingDate]))
+  }, [paramDate, today, loadData]))
 
   async function handleLogSet(data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string }) {
     let currentSession = session

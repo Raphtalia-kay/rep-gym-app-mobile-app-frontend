@@ -6,13 +6,12 @@ import {
   KeyboardAvoidingView,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, Dumbbell, Trophy, Trash2, Plus, X } from 'lucide-react-native'
+import { ChevronLeft, Dumbbell, Trash2, Plus, X } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
-import i18n, { localeCode } from '@/lib/i18n'
 import { getCatalog, addToCatalog, removeFromCatalog } from '@/lib/exerciseCatalog'
 
 const HIDDEN_KEY = 'hidden_exercises'
@@ -38,6 +37,7 @@ async function saveHidden(list: string[]): Promise<void> {
 type ExerciseItem = {
   name: string
   catalogOnly: boolean
+  totalSets?: number
   prWeight?: number
   prReps?: number
   prDate?: string
@@ -47,23 +47,17 @@ type ExerciseItem = {
 function buildExerciseList(workouts: any[], catalog: string[], hidden: string[]): ExerciseItem[] {
   const hiddenSet = new Set(hidden.map(h => h.trim().toLowerCase()))
 
-  // Build history map: lowercase key → { name, weight, reps, date, sessions }
-  const historyMap = new Map<string, { name: string; weight: number; reps: number; date: string; sessions: Set<string> }>()
+  // Build history map: lowercase key → { name, totalSets }
+  const historyMap = new Map<string, { name: string; totalSets: number }>()
   for (const w of workouts ?? []) {
     for (const s of w.sets ?? []) {
       const name: string = s.exerciseName
       if (!name || hiddenSet.has(name.trim().toLowerCase())) continue
-      const weight = parseFloat(s.weight) || 0
-      const reps = parseInt(s.reps) || 0
       const key = name.trim().toLowerCase()
       if (!historyMap.has(key)) {
-        historyMap.set(key, { name: name.trim(), weight, reps, date: w.date ?? '', sessions: new Set([w.date]) })
+        historyMap.set(key, { name: name.trim(), totalSets: 1 })
       } else {
-        const cur = historyMap.get(key)!
-        cur.sessions.add(w.date)
-        if (weight > cur.weight || (weight === cur.weight && reps > cur.reps)) {
-          cur.weight = weight; cur.reps = reps; cur.date = w.date ?? ''
-        }
+        historyMap.get(key)!.totalSets++
       }
     }
   }
@@ -77,28 +71,19 @@ function buildExerciseList(workouts: any[], catalog: string[], hidden: string[])
     const key = catalogName.toLowerCase()
     seen.add(key)
     const h = historyMap.get(key)
-    if (h) {
-      result.push({ name: catalogName, catalogOnly: false, prWeight: h.weight, prReps: h.reps, prDate: h.date, sessions: h.sessions.size })
-    } else {
-      result.push({ name: catalogName, catalogOnly: true })
-    }
+    result.push({ name: catalogName, catalogOnly: !h, totalSets: h?.totalSets ?? 0 })
   }
 
   // History-only exercises (not in catalog)
   for (const [key, h] of historyMap) {
     if (!seen.has(key)) {
-      result.push({ name: h.name, catalogOnly: false, prWeight: h.weight, prReps: h.reps, prDate: h.date, sessions: h.sessions.size })
+      result.push({ name: h.name, catalogOnly: false, totalSets: h.totalSets })
     }
   }
 
   return result.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-function formatDate(dateStr: string) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString(localeCode(i18n.language), { month: 'short', day: 'numeric' })
-}
 
 function AddExerciseSheet({
   visible, onClose, onSave, colors,
@@ -318,36 +303,14 @@ export default function MyExercisesScreen() {
             <View style={styles.list}>
               {exercises.map(item => (
                 <View key={item.name} style={styles.card}>
-                  <View style={styles.cardTop}>
-                    <View style={styles.iconBox}>
-                      <Dumbbell size={14} color={colors.accent} />
-                    </View>
-                    <Text style={styles.exName}>{item.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
-                    <TouchableOpacity onPress={() => removeExercise(item)} hitSlop={8}>
-                      <Trash2 size={15} color={colors.textMuted} />
-                    </TouchableOpacity>
-                  </View>
-
-                  {item.catalogOnly ? (
-                    <Text style={styles.notLoggedTxt}>{t('myExercises.notLoggedYet')}</Text>
-                  ) : (
-                    <>
-                      <View style={styles.prRow}>
-                        <View style={styles.prBadge}>
-                          <Trophy size={10} color="#C8893E" />
-                          <Text style={styles.prBadgeTxt}>PR</Text>
-                        </View>
-                        <Text style={styles.prValue}>
-                          {(item.prWeight ?? 0) > 0 ? `${item.prWeight} kg` : t('myExercises.bodyweight')} × {item.prReps} {t('workout.repsLabel')}
-                        </Text>
-                      </View>
-                      <View style={styles.metaRow}>
-                        <Text style={styles.metaTxt}>{formatDate(item.prDate ?? '')}</Text>
-                        <Text style={styles.metaDot}>·</Text>
-                        <Text style={styles.metaTxt}>{item.sessions} {(item.sessions ?? 0) !== 1 ? t('myExercises.sessions') : t('myExercises.session')}</Text>
-                      </View>
-                    </>
-                  )}
+                  <Text style={styles.exName}>{item.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
+                  <View style={{ flex: 1 }} />
+                  <Text style={styles.setCount}>
+                    {item.totalSets ?? 0} {(item.totalSets ?? 0) !== 1 ? 'sets' : 'set'}
+                  </Text>
+                  <TouchableOpacity onPress={() => removeExercise(item)} hitSlop={8}>
+                    <Trash2 size={15} color={colors.textMuted} />
+                  </TouchableOpacity>
                 </View>
               ))}
             </View>
@@ -394,29 +357,13 @@ function makeStyles(c: ThemeColors) {
     emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
     list: { gap: 10 },
     card: {
+      flexDirection: 'row', alignItems: 'center', gap: 12,
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 14, paddingVertical: 12, gap: 8,
-    },
-    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    iconBox: {
-      width: 28, height: 28, borderRadius: 8,
-      backgroundColor: c.accent + '18',
-      alignItems: 'center', justifyContent: 'center',
+      paddingHorizontal: 16, paddingVertical: 16,
     },
     exName: { flex: 1, fontSize: 14, fontWeight: '600', color: c.textPrimary },
-    notLoggedTxt: { fontSize: 12, color: c.textMuted, fontStyle: 'italic' },
-    prRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    prBadge: {
-      flexDirection: 'row', alignItems: 'center', gap: 3,
-      backgroundColor: '#2A1A06', borderRadius: 6,
-      paddingHorizontal: 7, paddingVertical: 3,
-    },
-    prBadgeTxt: { fontSize: 10, fontWeight: '700', color: '#C8893E' },
-    prValue: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
-    metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    metaTxt: { fontSize: 11, color: c.textMuted },
-    metaDot: { fontSize: 11, color: c.borderMuted },
+    setCount: { fontSize: 13, color: c.textMuted, fontWeight: '500' },
     toast: {
       position: 'absolute', bottom: 36, alignSelf: 'center',
       backgroundColor: c.surface, borderRadius: 20,

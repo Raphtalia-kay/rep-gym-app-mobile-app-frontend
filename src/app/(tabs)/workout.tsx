@@ -905,7 +905,12 @@ export default function WorkoutScreen() {
       {/* Date navigation */}
       <View style={styles.dateNav}>
         <TouchableOpacity
-          onPress={() => { setSelectedSplitId(null); setSessions([]); setWorkingDate(addDays(workingDate, -1)) }}
+          onPress={() => {
+            const newDate = addDays(workingDate, -1)
+            setSelectedSplitId(null); setSessions([])
+            setWorkingDate(newDate)
+            loadData(newDate)
+          }}
           hitSlop={12}
           activeOpacity={0.6}
         >
@@ -913,7 +918,13 @@ export default function WorkoutScreen() {
         </TouchableOpacity>
         <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
         <TouchableOpacity
-          onPress={() => { if (workingDate < today) { setSelectedSplitId(null); setSessions([]); setWorkingDate(addDays(workingDate, 1)) } }}
+          onPress={() => {
+            if (workingDate >= today) return
+            const newDate = addDays(workingDate, 1)
+            setSelectedSplitId(null); setSessions([])
+            setWorkingDate(newDate)
+            loadData(newDate)
+          }}
           hitSlop={12}
           activeOpacity={workingDate >= today ? 1 : 0.6}
         >

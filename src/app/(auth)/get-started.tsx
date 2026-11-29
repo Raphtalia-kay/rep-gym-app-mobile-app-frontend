@@ -1,9 +1,10 @@
 import { useMemo, useEffect, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native'
+import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
-import { useTheme, ThemeColors } from '@/context/theme'
+import { useTheme } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/lib/i18n'
 import { saveLanguage, Language } from '@/lib/i18n'
@@ -23,18 +24,6 @@ async function markOnboardingSeen() {
   } catch {}
 }
 
-function RepLogo({ colors }: { colors: ThemeColors }) {
-  return (
-    <View style={{ alignItems: 'center', gap: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
-        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#7A4D1D', height: 30 }} />
-        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#C8893E', height: 22 }} />
-        <View style={{ width: 12, borderRadius: 3, backgroundColor: '#E4C26A', height: 36 }} />
-      </View>
-      <Text style={{ fontSize: 44, fontWeight: '800', color: colors.textPrimary, letterSpacing: 3 }}>REP</Text>
-    </View>
-  )
-}
 
 const LANGUAGES: { code: Language; label: string }[] = [
   { code: 'en', label: 'EN' },
@@ -108,7 +97,13 @@ export default function GetStartedScreen() {
       <Animated.View style={[{ alignItems: 'center' }, catStyle]}>
         <GymCat size={170} pose="default" isDark={isDark} />
         <Animated.View style={[{ alignItems: 'center' }, contentStyle]}>
-          <RepLogo colors={colors} />
+          <Image
+            source={isDark
+              ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
+              : require('@/assets/images/logo/rep-tally-stacked-light.png')}
+            style={{ width: 160, height: 80 }}
+            contentFit="contain"
+          />
         </Animated.View>
         <View style={{ height: 20 }} />
         <Animated.View style={[{ alignItems: 'center', gap: 8 }, contentStyle]}>

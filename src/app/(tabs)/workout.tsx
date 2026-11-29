@@ -74,15 +74,17 @@ type PrefillData = {
 }
 
 function LogSetSheet({
-  visible, onClose, onLog, colors, prefill, nextSetNumber, unit,
+  visible, onClose, onLog, colors, prefill, nextSetNumber, unit, splits, initialSplitId,
 }: {
   visible: boolean
   onClose: () => void
-  onLog: (data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string }) => Promise<void>
+  onLog: (data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string; splitId: string | null }) => Promise<void>
   colors: ThemeColors
   prefill?: PrefillData
   nextSetNumber?: number
   unit: WeightUnit
+  splits: Split[]
+  initialSplitId: string | null
 }) {
   const insets = useSafeAreaInsets()
   const { t } = useTranslation()
@@ -93,6 +95,7 @@ function LogSetSheet({
   const [reps, setReps] = useState('')
   const [partialReps, setPartialReps] = useState('')
   const [notes, setNotes] = useState('')
+  const [logSplitId, setLogSplitId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [logging, setLogging] = useState(false)
   const exRef = useRef<TextInput>(null)
@@ -104,6 +107,7 @@ function LogSetSheet({
       setWeight(prefill?.weight ? String(toDisplay(prefill.weight, unit)) : '')
       setReps(prefill?.reps ? String(prefill.reps) : '')
       setPartialReps(prefill?.partialReps ? String(prefill.partialReps) : '')
+      setLogSplitId(initialSplitId)
       setNotes(''); setError('')
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
         if (!prefill?.exerciseName) exRef.current?.focus()
@@ -126,6 +130,7 @@ function LogSetSheet({
         partialReps: parseInt(partialReps) || 0,
         weight: toKg(parseFloat(weight) || 0, unit),
         notes: notes.trim(),
+        splitId: logSplitId,
       })
       setLogging(false)
       onClose()
@@ -162,6 +167,37 @@ function LogSetSheet({
             <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>{t('workout.logSet')}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
+
+          {splits.length > 0 && (
+            <>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.splitLabel')}</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}
+                style={{ marginBottom: 16 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                <TouchableOpacity
+                  style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: logSplitId === null ? colors.accent + '55' : colors.borderMuted, backgroundColor: logSplitId === null ? colors.accent + '18' : colors.elevated }}
+                  onPress={() => setLogSplitId(null)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: logSplitId === null ? '700' : '500', color: logSplitId === null ? colors.accent : colors.textMuted }}>{t('workout.none')}</Text>
+                </TouchableOpacity>
+                {splits.map(s => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: logSplitId === s.id ? colors.accent + '55' : colors.borderMuted, backgroundColor: logSplitId === s.id ? colors.accent + '18' : colors.elevated }}
+                    onPress={() => setLogSplitId(s.id)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: logSplitId === s.id ? '700' : '500', color: logSplitId === s.id ? colors.accent : colors.textMuted }}>{s.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </>
+          )}
 
           <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.exercise')}</Text>
           <TextInput
@@ -762,13 +798,21 @@ export default function WorkoutScreen() {
     init()
   }, [paramDate, today, loadData]))
 
-  async function handleLogSet(data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string }) {
+  async function handleLogSet(data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string; splitId: string | null }) {
     let currentSession = session
 
     if (!currentSession) {
-      const res = await api.post('/api/workouts', { date: workingDate, splitId: selectedSplitId })
+      const res = await api.post('/api/workouts', { date: workingDate, splitId: data.splitId })
       currentSession = { ...res.data, sets: [] }
       setSession(currentSession)
+      setSelectedSplitId(data.splitId)
+    } else if (data.splitId !== currentSession.splitId) {
+      // Split changed inside the sheet — update existing session
+      try {
+        await api.put(`/api/workouts/${currentSession.id}`, { splitId: data.splitId })
+        setSession(prev => prev ? { ...prev, splitId: data.splitId } : prev)
+        setSelectedSplitId(data.splitId)
+      } catch {}
     }
 
     const res = await api.post(`/api/workouts/${currentSession!.id}/sets`, {
@@ -1047,6 +1091,8 @@ export default function WorkoutScreen() {
         prefill={prefill}
         nextSetNumber={nextSetNumber}
         unit={unit}
+        splits={splits}
+        initialSplitId={selectedSplitId}
       />
 
       {/* Delete set confirm */}

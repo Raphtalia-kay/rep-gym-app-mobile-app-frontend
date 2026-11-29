@@ -659,11 +659,15 @@ export default function WorkoutScreen() {
   const [splits, setSplits] = useState<Split[]>([])
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
   const [sessions, setSessions] = useState<Session[]>([])
-  // Derived: show only the session matching the selected split
-  const session = useMemo(
-    () => sessions.find(s => selectedSplitId === null ? s.splitId === null : s.splitId === selectedSplitId) ?? null,
-    [sessions, selectedSplitId],
-  )
+  // 'all' = show all splits merged; a splitId string = show only that split
+  const session = useMemo(() => {
+    if (selectedSplitId === 'all') {
+      if (sessions.length === 0) return null
+      const allSets = sessions.flatMap(s => s.sets)
+      return { ...sessions[0], sets: allSets, splitId: null } as Session
+    }
+    return sessions.find(s => selectedSplitId === null ? s.splitId === null : s.splitId === selectedSplitId) ?? null
+  }, [sessions, selectedSplitId])
   const sessionRef = useRef<Session | null>(null)
   sessionRef.current = session
   const [loading, setLoading] = useState(true)
@@ -839,14 +843,14 @@ export default function WorkoutScreen() {
   }
 
   async function confirmDeleteSet() {
-    if (!session || !deleteSetTarget) return
+    if (!deleteSetTarget) return
     const target = deleteSetTarget
-    const sessionId = session.id
+    const workoutId = target.workoutId
     setDeleteSetTarget(null)
     try {
-      await api.delete(`/api/workouts/${sessionId}/sets/${target.id}`)
+      await api.delete(`/api/workouts/${workoutId}/sets/${target.id}`)
       setSessions(prev => prev.map(s =>
-        s.id === sessionId ? { ...s, sets: s.sets.filter(set => set.id !== target.id) } : s
+        s.id === workoutId ? { ...s, sets: s.sets.filter(set => set.id !== target.id) } : s
       ))
     } catch {
       Alert.alert(t('common.error'), t('workout.failedToDeleteSet'))
@@ -854,11 +858,11 @@ export default function WorkoutScreen() {
   }
 
   async function handleSaveSet(data: { setNumber: number; weight: number; reps: number; partialReps: number; notes: string }) {
-    if (!session || !editSetTarget) return
-    const sessionId = session.id
-    const res = await api.put(`/api/workouts/${sessionId}/sets/${editSetTarget.id}`, data)
+    if (!editSetTarget) return
+    const workoutId = editSetTarget.workoutId
+    const res = await api.put(`/api/workouts/${workoutId}/sets/${editSetTarget.id}`, data)
     setSessions(prev => prev.map(s =>
-      s.id === sessionId ? { ...s, sets: s.sets.map(set => set.id === editSetTarget.id ? res.data : set) } : s
+      s.id === workoutId ? { ...s, sets: s.sets.map(set => set.id === editSetTarget.id ? res.data : set) } : s
     ))
   }
 
@@ -921,6 +925,15 @@ export default function WorkoutScreen() {
           contentContainerStyle={{ gap: 6 }}
           style={{ flexShrink: 1 }}
         >
+          {sessions.length > 1 && (
+            <TouchableOpacity
+              style={[styles.splitPill, selectedSplitId === 'all' && styles.splitPillActive]}
+              onPress={() => handleSplitSelect('all')}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.splitPillTxt, selectedSplitId === 'all' && styles.splitPillTxtActive]}>All</Text>
+            </TouchableOpacity>
+          )}
           {splits.map(split => (
             <TouchableOpacity
               key={split.id}
@@ -954,7 +967,7 @@ export default function WorkoutScreen() {
               <View style={styles.emptyState}>
                 <GymCat size={160} pose="workout" isDark={isDark} />
                 <Text style={styles.emptyTitle}>
-                  {selectedSplitId
+                  {selectedSplitId && selectedSplitId !== 'all'
                     ? `Start your ${splits.find(s => s.id === selectedSplitId)?.name ?? ''} session`
                     : t('workout.startSession')}
                 </Text>

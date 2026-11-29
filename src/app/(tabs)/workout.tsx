@@ -698,7 +698,6 @@ export default function WorkoutScreen() {
         setSelectedSplitId(w.splitId ?? null)
       } else {
         setSession(null)
-        setSelectedSplitId(null)
       }
     } catch { setLoadError(true) }
     setLoading(false)
@@ -710,6 +709,7 @@ export default function WorkoutScreen() {
     // Fix #6: resolve the correct date from paramDate before any async work
     const resolvedDate = (paramDate && paramDate !== today) ? paramDate : today
     setWorkingDate(resolvedDate)
+    setSelectedSplitId(null) // reset before async load so loadData can't race with user tap
     async function init() {
       const existingSession = await loadData(resolvedDate)
 
@@ -855,7 +855,7 @@ export default function WorkoutScreen() {
       {/* Date navigation */}
       <View style={styles.dateNav}>
         <TouchableOpacity
-          onPress={() => setWorkingDate(addDays(workingDate, -1))}
+          onPress={() => { setSelectedSplitId(null); setWorkingDate(addDays(workingDate, -1)) }}
           hitSlop={12}
           activeOpacity={0.6}
         >
@@ -863,7 +863,7 @@ export default function WorkoutScreen() {
         </TouchableOpacity>
         <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
         <TouchableOpacity
-          onPress={() => { if (workingDate < today) setWorkingDate(addDays(workingDate, 1)) }}
+          onPress={() => { if (workingDate < today) { setSelectedSplitId(null); setWorkingDate(addDays(workingDate, 1)) } }}
           hitSlop={12}
           activeOpacity={workingDate >= today ? 1 : 0.6}
         >

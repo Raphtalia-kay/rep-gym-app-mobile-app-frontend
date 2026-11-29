@@ -255,9 +255,7 @@ export default function AIScreen() {
           {messages.length === 1 && (
             <View style={styles.emptyState}>
               <Image
-                source={isDark
-                  ? require('@/assets/images/cats/rep-cat-ai.webp')
-                  : require('@/assets/images/cats/rep-cat-ai-girl.webp')}
+                source={require('@/assets/images/cats/rep-cat-ai-girl.webp')}
                 style={styles.emptyCat}
                 contentFit="contain"
               />

@@ -665,7 +665,12 @@ export default function WorkoutScreen() {
 
   const [splits, setSplits] = useState<Split[]>([])
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
+  const [sessions, setSessions] = useState<Session[]>([])
+  // Derived: show only the session matching the selected split
+  const session = useMemo(
+    () => sessions.find(s => selectedSplitId === null ? s.splitId === null : s.splitId === selectedSplitId) ?? null,
+    [sessions, selectedSplitId],
+  )
   const sessionRef = useRef<Session | null>(null)
   sessionRef.current = session
   const [loading, setLoading] = useState(true)
@@ -716,11 +721,11 @@ export default function WorkoutScreen() {
     return vol > 0 ? `${vol} ${unit}` : null
   }
 
-  const loadData = useCallback(async (dateOverride?: string): Promise<Session | null> => {
+  const loadData = useCallback(async (dateOverride?: string): Promise<Session[]> => {
     const date = dateOverride ?? workingDate
     setLoading(true)
     setLoadError(false)
-    let result: Session | null = null
+    let result: Session[] = []
     try {
       const [splitsRes, workoutsRes] = await Promise.all([
         api.get('/api/splits'),
@@ -728,14 +733,9 @@ export default function WorkoutScreen() {
       ])
       setSplits(splitsRes.data)
       const todayWorkouts: Session[] = workoutsRes.data
-      if (todayWorkouts.length > 0) {
-        const w = todayWorkouts[0]
-        result = w
-        setSession(w)
-        setSelectedSplitId(w.splitId ?? null)
-      } else {
-        setSession(null)
-      }
+      result = todayWorkouts
+      setSessions(todayWorkouts)
+      // Keep selectedSplitId — it was already reset to null before init()
     } catch { setLoadError(true) }
     setLoading(false)
     return result
@@ -747,8 +747,9 @@ export default function WorkoutScreen() {
     const resolvedDate = (paramDate && paramDate !== today) ? paramDate : today
     setWorkingDate(resolvedDate)
     setSelectedSplitId(null) // reset before async load so loadData can't race with user tap
+    setSessions([])
     async function init() {
-      const existingSession = await loadData(resolvedDate)
+      const existingSessions = await loadData(resolvedDate)
 
       const templateId = templateSelection.pending
       if (!templateId) return
@@ -758,15 +759,14 @@ export default function WorkoutScreen() {
       if (!template) return
 
       try {
-        let currentSession = existingSession
+        // Apply template to null-split session or first available session
+        let currentSession = existingSessions.find(s => s.splitId === null) ?? existingSessions[0] ?? null
         if (!currentSession) {
           const res = await api.post('/api/workouts', { date: resolvedDate, splitId: null })
           currentSession = { ...res.data, sets: [] }
-          setSession(currentSession)
+          setSessions(prev => [...prev, currentSession!])
         }
 
-        // Fix #7: merge API sets with local state sets (deduped by id) so set
-        // numbers continue correctly even if the API response omits the sets array
         const baseSets = new Map<string, WorkoutSet>()
         for (const s of sessionRef.current?.sets ?? []) baseSets.set(s.id, s)
         for (const s of currentSession!.sets ?? []) baseSets.set(s.id, s)
@@ -791,7 +791,9 @@ export default function WorkoutScreen() {
           }
         }
 
-        setSession(prev => prev ? { ...prev, sets: [...prev.sets, ...newSets] } : prev)
+        setSessions(prev => prev.map(s =>
+          s.id === currentSession!.id ? { ...s, sets: [...s.sets, ...newSets] } : s
+        ))
       } catch {
         Alert.alert(t('common.error'), t('workout.failedToApplyTemplate'))
       }
@@ -800,21 +802,18 @@ export default function WorkoutScreen() {
   }, [paramDate, today, loadData]))
 
   async function handleLogSet(data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string; splitId: string | null }) {
-    let currentSession = session
+    // Each split has its own session — find or create for data.splitId
+    const targetSplitId = data.splitId
+    let currentSession = sessions.find(s =>
+      targetSplitId === null ? s.splitId === null : s.splitId === targetSplitId
+    ) ?? null
 
     if (!currentSession) {
-      const res = await api.post('/api/workouts', { date: workingDate, splitId: data.splitId })
+      const res = await api.post('/api/workouts', { date: workingDate, splitId: targetSplitId })
       currentSession = { ...res.data, sets: [] }
-      setSession(currentSession)
-      setSelectedSplitId(data.splitId)
-    } else if (data.splitId !== currentSession.splitId) {
-      // Split changed inside the sheet — update existing session
-      try {
-        await api.put(`/api/workouts/${currentSession.id}`, { splitId: data.splitId })
-        setSession(prev => prev ? { ...prev, splitId: data.splitId } : prev)
-        setSelectedSplitId(data.splitId)
-      } catch {}
+      setSessions(prev => [...prev, currentSession!])
     }
+    setSelectedSplitId(targetSplitId)
 
     const res = await api.post(`/api/workouts/${currentSession!.id}/sets`, {
       exerciseName: data.exerciseName,
@@ -826,7 +825,9 @@ export default function WorkoutScreen() {
     })
 
     const newSet: WorkoutSet = res.data
-    setSession(prev => prev ? { ...prev, sets: [...prev.sets, newSet] } : prev)
+    setSessions(prev => prev.map(s =>
+      s.id === currentSession!.id ? { ...s, sets: [...s.sets, newSet] } : s
+    ))
 
     // Show saved toast
     const msg = `${data.exerciseName} · set ${data.setNumber}`
@@ -849,7 +850,9 @@ export default function WorkoutScreen() {
     setDeleteSetTarget(null)
     try {
       await api.delete(`/api/workouts/${sessionId}/sets/${target.id}`)
-      setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== target.id) } : prev)
+      setSessions(prev => prev.map(s =>
+        s.id === sessionId ? { ...s, sets: s.sets.filter(set => set.id !== target.id) } : s
+      ))
     } catch {
       Alert.alert(t('common.error'), t('workout.failedToDeleteSet'))
     }
@@ -857,33 +860,28 @@ export default function WorkoutScreen() {
 
   async function handleSaveSet(data: { setNumber: number; weight: number; reps: number; partialReps: number; notes: string }) {
     if (!session || !editSetTarget) return
-    const res = await api.put(`/api/workouts/${session.id}/sets/${editSetTarget.id}`, data)
-    setSession(prev => prev ? {
-      ...prev,
-      sets: prev.sets.map(s => s.id === editSetTarget.id ? res.data : s),
-    } : prev)
+    const sessionId = session.id
+    const res = await api.put(`/api/workouts/${sessionId}/sets/${editSetTarget.id}`, data)
+    setSessions(prev => prev.map(s =>
+      s.id === sessionId ? { ...s, sets: s.sets.map(set => set.id === editSetTarget.id ? res.data : set) } : s
+    ))
   }
 
   async function handleDeleteSession() {
     if (!session) return
+    const sessionId = session.id
     setDeleteConfirmVisible(false)
     try {
-      await api.delete(`/api/workouts/${session.id}`)
-      setSession(null)
+      await api.delete(`/api/workouts/${sessionId}`)
+      setSessions(prev => prev.filter(s => s.id !== sessionId))
       setSelectedSplitId(null)
     } catch {
       Alert.alert(t('common.error'), t('workout.failedToDeleteSession'))
     }
   }
 
-  async function handleSplitSelect(splitId: string | null) {
+  function handleSplitSelect(splitId: string | null) {
     setSelectedSplitId(splitId)
-    if (session) {
-      try {
-        await api.put(`/api/workouts/${session.id}`, { splitId })
-        setSession(prev => prev ? { ...prev, splitId } : prev)
-      } catch {}
-    }
   }
 
   return (
@@ -900,7 +898,7 @@ export default function WorkoutScreen() {
       {/* Date navigation */}
       <View style={styles.dateNav}>
         <TouchableOpacity
-          onPress={() => { setSelectedSplitId(null); setWorkingDate(addDays(workingDate, -1)) }}
+          onPress={() => { setSelectedSplitId(null); setSessions([]); setWorkingDate(addDays(workingDate, -1)) }}
           hitSlop={12}
           activeOpacity={0.6}
         >
@@ -908,7 +906,7 @@ export default function WorkoutScreen() {
         </TouchableOpacity>
         <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
         <TouchableOpacity
-          onPress={() => { if (workingDate < today) { setSelectedSplitId(null); setWorkingDate(addDays(workingDate, 1)) } }}
+          onPress={() => { if (workingDate < today) { setSelectedSplitId(null); setSessions([]); setWorkingDate(addDays(workingDate, 1)) } }}
           hitSlop={12}
           activeOpacity={workingDate >= today ? 1 : 0.6}
         >

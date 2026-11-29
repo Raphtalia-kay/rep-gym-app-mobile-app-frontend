@@ -718,12 +718,12 @@ export default function WorkoutScreen() {
 
         const newSets: WorkoutSet[] = []
         for (const ex of template.exercises) {
-          const existing = [...(currentSession.sets ?? []), ...newSets].filter(
+          const existing = [...(currentSession!.sets ?? []), ...newSets].filter(
             s => s.exerciseName.trim().toLowerCase() === ex.exerciseName.trim().toLowerCase()
           )
           const startSet = existing.length > 0 ? Math.max(...existing.map(s => s.setNumber)) + 1 : 1
           for (let i = 0; i < ex.sets; i++) {
-            const res = await api.post(`/api/workouts/${currentSession.id}/sets`, {
+            const res = await api.post(`/api/workouts/${currentSession!.id}/sets`, {
               exerciseName: ex.exerciseName,
               setNumber: startSet + i,
               reps: ex.reps,
@@ -752,7 +752,7 @@ export default function WorkoutScreen() {
       setSession(currentSession)
     }
 
-    const res = await api.post(`/api/workouts/${currentSession.id}/sets`, {
+    const res = await api.post(`/api/workouts/${currentSession!.id}/sets`, {
       exerciseName: data.exerciseName,
       setNumber: data.setNumber,
       reps: data.reps,

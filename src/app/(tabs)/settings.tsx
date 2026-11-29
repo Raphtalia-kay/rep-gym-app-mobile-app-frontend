@@ -11,6 +11,8 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useAuth } from '@/context/auth'
 import { getUnit, saveUnit, WeightUnit } from '@/lib/unit'
+import { useTranslation } from 'react-i18next'
+import i18n, { saveLanguage, Language } from '@/lib/i18n'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -38,12 +40,14 @@ export default function SettingsScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const [targets, setTargets] = useState<Targets | null>(null)
   const [exercises, setExercises] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [unit, setUnit] = useState<WeightUnit>('kg')
+  const [lang, setLang] = useState<Language>(i18n.language as Language)
   const { signOut } = useAuth()
 
   const load = useCallback(async () => {
@@ -75,27 +79,27 @@ export default function SettingsScreen() {
     setExporting(true)
     try {
       await api.get('/api/workouts/export')
-      Alert.alert('Exported', 'Your data has been exported.')
+      Alert.alert(t('settings.exported'), t('settings.exportedMessage'))
     } catch {
-      Alert.alert('Export', 'Export feature coming soon.')
+      Alert.alert(t('settings.exportData'), t('settings.exportComingSoon'))
     }
     setExporting(false)
   }
 
   function confirmDeleteAccount() {
     Alert.alert(
-      'Delete account?',
-      'This permanently deletes your account and all your data. This cannot be undone.',
+      t('settings.deleteAccountTitle'),
+      t('settings.deleteAccountMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete', style: 'destructive', onPress: async () => {
+          text: t('common.delete'), style: 'destructive', onPress: async () => {
             setDeleting(true)
             try {
               await api.delete('/api/profile')
               await signOut()
             } catch {
-              Alert.alert('Error', 'Failed to delete account. Please try again.')
+              Alert.alert(t('common.error'), t('settings.failedToDeleteAccount'))
             }
             setDeleting(false)
           },
@@ -105,10 +109,10 @@ export default function SettingsScreen() {
   }
 
   function removeExercise(name: string) {
-    Alert.alert('Remove exercise', `Remove "${name}" from your list?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('settings.removeExercise'), `"${name}" — ${t('settings.removeExerciseMessage')}`, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Remove', style: 'destructive', onPress: async () => {
+        text: t('common.remove'), style: 'destructive', onPress: async () => {
           setExercises(prev => prev.filter(e => e !== name))
           const hidden = await getHidden()
           if (!hidden.includes(name)) await saveHidden([...hidden, name])
@@ -127,7 +131,7 @@ export default function SettingsScreen() {
           >
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Settings</Text>
+          <Text style={styles.headerTitle}>{t('settings.title')}</Text>
         </View>
 
         {loading ? (
@@ -135,13 +139,13 @@ export default function SettingsScreen() {
         ) : (
           <>
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Daily targets</Text>
+              <Text style={styles.sectionLabel}>{t('settings.dailyTargets')}</Text>
               <View style={styles.card}>
                 <TouchableOpacity style={styles.row} onPress={() => router.push('/(tabs)/edit-targets')} activeOpacity={0.7}>
                   <Target size={16} color="#FBBF24" />
                   <View style={styles.rowContent}>
-                    <Text style={styles.rowLabel}>Protein</Text>
-                    <Text style={styles.rowValue}>{targets?.proteinGoal ?? 120}g / day</Text>
+                    <Text style={styles.rowLabel}>{t('settings.protein')}</Text>
+                    <Text style={styles.rowValue}>{targets?.proteinGoal ?? 120}g {t('settings.perDay')}</Text>
                   </View>
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -149,8 +153,8 @@ export default function SettingsScreen() {
                 <TouchableOpacity style={styles.row} onPress={() => router.push('/(tabs)/edit-targets')} activeOpacity={0.7}>
                   <Target size={16} color="#FBBF24" />
                   <View style={styles.rowContent}>
-                    <Text style={styles.rowLabel}>Steps</Text>
-                    <Text style={styles.rowValue}>{(targets?.stepsGoal ?? 10000).toLocaleString()} / day</Text>
+                    <Text style={styles.rowLabel}>{t('settings.steps')}</Text>
+                    <Text style={styles.rowValue}>{(targets?.stepsGoal ?? 10000).toLocaleString()} {t('settings.perDay')}</Text>
                   </View>
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -158,11 +162,11 @@ export default function SettingsScreen() {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Preferences</Text>
+              <Text style={styles.sectionLabel}>{t('settings.preferences')}</Text>
               <View style={styles.card}>
                 <View style={styles.row}>
                   <Scale size={16} color={colors.textSecondary} />
-                  <Text style={[styles.rowLabel, { flex: 1 }]}>Weight unit</Text>
+                  <Text style={[styles.rowLabel, { flex: 1 }]}>{t('settings.weightUnit')}</Text>
                   <View style={{ flexDirection: 'row', backgroundColor: colors.elevated, borderRadius: 8, padding: 2 }}>
                     {(['kg', 'lb'] as WeightUnit[]).map(u => (
                       <TouchableOpacity
@@ -179,15 +183,36 @@ export default function SettingsScreen() {
                     ))}
                   </View>
                 </View>
+                <View style={styles.divider} />
+                <View style={styles.row}>
+                  <Text style={[styles.rowLabel, { flex: 1 }]}>{t('settings.language')}</Text>
+                  <View style={{ flexDirection: 'row', backgroundColor: colors.elevated, borderRadius: 8, padding: 2 }}>
+                    {(['en', 'th', 'zh'] as Language[]).map(l => (
+                      <TouchableOpacity
+                        key={l}
+                        onPress={async () => { setLang(l); await i18n.changeLanguage(l); await saveLanguage(l) }}
+                        style={{
+                          paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6,
+                          backgroundColor: lang === l ? colors.accent : 'transparent',
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: lang === l ? '#fff' : colors.textMuted }}>
+                          {l === 'en' ? 'EN' : l === 'th' ? 'TH' : '中'}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
               </View>
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>My exercises</Text>
+              <Text style={styles.sectionLabel}>{t('settings.myExercises')}</Text>
               <View style={styles.card}>
                 {exercises.length === 0 ? (
                   <View style={styles.emptyRow}>
-                    <Text style={styles.emptyTxt}>No exercises logged yet</Text>
+                    <Text style={styles.emptyTxt}>{t('settings.noExercises')}</Text>
                   </View>
                 ) : (
                   exercises.map((ex, idx) => (
@@ -210,7 +235,7 @@ export default function SettingsScreen() {
               <View style={styles.card}>
                 <TouchableOpacity style={styles.row} onPress={handleExport} activeOpacity={0.7}>
                   <Download size={16} color="#C8893E" />
-                  <Text style={[styles.rowLabel, { color: '#C8893E', flex: 1 }]}>Export data</Text>
+                  <Text style={[styles.rowLabel, { color: '#C8893E', flex: 1 }]}>{t('settings.exportData')}</Text>
                   {exporting
                     ? <ActivityIndicator size="small" color="#C8893E" />
                     : <ChevronRight size={16} color={colors.textMuted} />
@@ -223,7 +248,7 @@ export default function SettingsScreen() {
               <View style={styles.card}>
                 <TouchableOpacity style={styles.row} onPress={confirmDeleteAccount} disabled={deleting} activeOpacity={0.7}>
                   <UserX size={16} color="#EF4444" />
-                  <Text style={[styles.rowLabel, { color: '#EF4444', flex: 1 }]}>Delete account</Text>
+                  <Text style={[styles.rowLabel, { color: '#EF4444', flex: 1 }]}>{t('settings.deleteAccount')}</Text>
                   {deleting && <ActivityIndicator size="small" color="#EF4444" />}
                 </TouchableOpacity>
               </View>

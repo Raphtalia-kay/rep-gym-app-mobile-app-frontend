@@ -21,7 +21,7 @@
   },
   "getStarted": {
     "tagline": "三件事，每天坚持。",
-    "body": "追踪锻炼、蛋白质和步数 \u2014 一切尽在掌握。",
+    "body": "追踪锻炼、蛋白质和步数 — 一切尽在掌握。",
     "cta": "开始使用",
     "alreadyHaveAccount": "我已有账号"
   },
@@ -68,7 +68,8 @@
     "didntReceiveIt": "未收到？ ",
     "continueBtn": "继续",
     "sentCodeTo": "我们已向以下地址发送6位代码",
-    "invalidCode": "无效代码，请重试"
+    "invalidCode": "无效代码，请重试",
+    "somethingWentWrong": "出现错误"
   },
   "tabs": {
     "home": "首页",
@@ -123,23 +124,31 @@
     "opt": "（可选）",
     "chooseExercise": "选择动作",
     "searchExercises": "搜索动作...",
-    "noMatches": "未找到 \u2014 在下方添加新动作",
+    "noMatches": "未找到 — 在下方添加新动作",
     "newExercise": "新动作",
     "bodyweight": "自重",
     "startSession": "开始本次训练",
-    "logOneByOne": "逐组记录 \u2014 无需手动保存",
+    "logOneByOne": "逐组记录 — 无需手动保存",
     "logFirstSet": "记录第一组",
     "deleteSession": "删除记录",
     "deleteSessionTitle": "删除记录？",
     "deleteSessionMessage": "将删除今日所有已记录的组数。",
     "thisSetWillBeRemoved": "此组将被删除。",
-    "none": "无"
+    "none": "无",
+    "enterExerciseName": "请输入动作名称",
+    "enterReps": "请输入次数",
+    "requestTimeout": "请求超时 — 请检查网络连接",
+    "failedToLogSet": "记录组数失败",
+    "failedToSave": "保存失败",
+    "failedToApplyTemplate": "应用模板失败",
+    "failedToDeleteSet": "删除组数失败",
+    "failedToDeleteSession": "删除训练失败"
   },
   "history": {
     "title": "锻炼历史",
     "session": "次",
     "sessions": "次",
-    "searchPlaceholder": "搜索动作\u2026",
+    "searchPlaceholder": "搜索动作…",
     "all": "全部",
     "noWorkouts": "暂无锻炼记录",
     "noWorkoutsHint": "添加您的第一次锻炼",
@@ -207,7 +216,8 @@
     "deleteCircuit": "删除循环？",
     "nameLabel": "名称",
     "settingsLabel": "设置",
-    "seconds": "秒"
+    "seconds": "秒",
+    "addAtLeastOneExercise": "请至少添加一个动作"
   },
   "profile": {
     "title": "我的",
@@ -250,7 +260,10 @@
     "deleteAccount": "删除账号",
     "deleteAccountTitle": "删除账号？",
     "deleteAccountMessage": "这将永久删除您的账号和所有数据，此操作无法撤销。",
-    "language": "语言"
+    "language": "语言",
+    "exportComingSoon": "导出功能即将推出",
+    "failedToDeleteAccount": "删除账户失败，请重试",
+    "removeExerciseMessage": "从列表中删除?"
   },
   "language": {
     "title": "语言",
@@ -292,7 +305,9 @@
     "other": "其他",
     "mealName": "餐食名称",
     "enterMealName": "请输入餐食名称",
-    "enterCaloriesOrProtein": "请输入卡路里或蛋白质（或两者）"
+    "enterCaloriesOrProtein": "请输入卡路里或蛋白质（或两者）",
+    "failedToDeleteEntry": "删除记录失败",
+    "failedToAddWater": "添加饮水失败"
   },
   "steps": {
     "stepsToday": "今日步数",

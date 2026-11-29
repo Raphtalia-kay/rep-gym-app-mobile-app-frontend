@@ -13,6 +13,7 @@ import GymCat from '@/components/DumbbellCharacter'
 import TabHeader from '@/components/TabHeader'
 import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
+import { useTranslation } from 'react-i18next'
 
 type Split = { id: string; name: string; createdAt: string }
 
@@ -70,6 +71,7 @@ function LogSetSheet({
   unit: WeightUnit
 }) {
   const insets = useSafeAreaInsets()
+  const { t } = useTranslation()
   const translateY = useRef(new Animated.Value(600)).current
   const [exerciseName, setExerciseName] = useState('')
   const [setNumber, setSetNumber] = useState('')
@@ -98,9 +100,9 @@ function LogSetSheet({
   }, [visible])
 
   async function handleLog() {
-    if (!exerciseName.trim()) { setError('Enter exercise name'); return }
+    if (!exerciseName.trim()) { setError(t('workout.enterExerciseName')); return }
     const repsNum = parseInt(reps) || 0
-    if (repsNum <= 0) { setError('Enter reps'); return }
+    if (repsNum <= 0) { setError(t('workout.enterReps')); return }
     setLogging(true)
     try {
       await onLog({
@@ -115,9 +117,9 @@ function LogSetSheet({
       onClose()
     } catch (e: any) {
       if (e?.code === 'ECONNABORTED') {
-        setError('Request timed out — check connection')
+        setError(t('workout.requestTimeout'))
       } else {
-        setError(e?.response?.data?.error ?? e?.message ?? 'Failed to log set')
+        setError(e?.response?.data?.error ?? e?.message ?? t('workout.failedToLogSet'))
       }
       setLogging(false)
     }
@@ -143,11 +145,11 @@ function LogSetSheet({
         }, { transform: [{ translateY }] }]}>
           <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Log Set</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>{t('workout.logSet')}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
 
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Exercise</Text>
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.exercise')}</Text>
           <TextInput
             ref={exRef}
             style={[{
@@ -164,7 +166,7 @@ function LogSetSheet({
 
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
             <View style={{ flex: 0.6 }}>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Set #</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.setNumber')}</Text>
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={setNumber}
@@ -188,7 +190,7 @@ function LogSetSheet({
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Full Reps</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.fullReps')}</Text>
               <TextInput
                 style={[{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }, { borderColor: error && !reps ? colors.error : colors.border }]}
                 value={reps}
@@ -204,7 +206,7 @@ function LogSetSheet({
           <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>
-                Partial Reps <Text style={{ color: colors.textMuted, fontWeight: '400' }}>(opt)</Text>
+                {t('workout.partialReps')} <Text style={{ color: colors.textMuted, fontWeight: '400' }}>{t('workout.opt')}</Text>
               </Text>
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
@@ -218,7 +220,7 @@ function LogSetSheet({
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>
-                Notes <Text style={{ color: colors.textMuted, fontWeight: '400' }}>(opt)</Text>
+                {t('workout.notes')} <Text style={{ color: colors.textMuted, fontWeight: '400' }}>{t('workout.opt')}</Text>
               </Text>
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
@@ -242,7 +244,7 @@ function LogSetSheet({
           >
             {logging
               ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Log Set</Text>
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('workout.logSet')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -262,6 +264,7 @@ function EditSetSheet({
   unit: WeightUnit
 }) {
   const insets = useSafeAreaInsets()
+  const { t } = useTranslation()
   const translateY = useRef(new Animated.Value(600)).current
   const [setNum, setSetNum] = useState('')
   const [weight, setWeight] = useState('')
@@ -288,7 +291,7 @@ function EditSetSheet({
 
   async function handleSave() {
     const repsNum = parseInt(reps) || 0
-    if (repsNum <= 0) { setError('Enter reps'); return }
+    if (repsNum <= 0) { setError(t('workout.enterReps')); return }
     setSaving(true)
     try {
       await onSave({
@@ -300,7 +303,7 @@ function EditSetSheet({
       })
       onClose()
     } catch {
-      setError('Failed to save')
+      setError(t('workout.failedToSave'))
       setSaving(false)
     }
   }
@@ -326,7 +329,7 @@ function EditSetSheet({
         }}>
           <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Edit Set</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>{t('workout.editSet')}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
           <Text style={{ fontSize: 13, color: colors.textMuted, marginBottom: 20 }}>
@@ -335,7 +338,7 @@ function EditSetSheet({
 
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
             <View style={{ flex: 0.6 }}>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Set #</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.setNumber')}</Text>
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={setNum}
@@ -359,7 +362,7 @@ function EditSetSheet({
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Full Reps</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.fullReps')}</Text>
               <TextInput
                 style={[{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }, { borderColor: error ? colors.error : colors.border }]}
                 value={reps}
@@ -371,7 +374,7 @@ function EditSetSheet({
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Partials</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.partials')}</Text>
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={partialReps}
@@ -384,12 +387,12 @@ function EditSetSheet({
             </View>
           </View>
 
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Notes</Text>
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.notes')}</Text>
           <TextInput
             style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary, marginBottom: 16 }}
             value={notes}
             onChangeText={setNotes}
-            placeholder="Optional"
+            placeholder={t('common.optional')}
             placeholderTextColor={colors.borderMuted}
           />
 
@@ -403,7 +406,7 @@ function EditSetSheet({
           >
             {saving
               ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Save</Text>
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -421,6 +424,7 @@ function ExercisePickerSheet({
   colors: ThemeColors
 }) {
   const insets = useSafeAreaInsets()
+  const { t } = useTranslation()
   const translateY = useRef(new Animated.Value(600)).current
   const [exercises, setExercises] = useState<string[]>([])
   const [search, setSearch] = useState('')
@@ -491,7 +495,7 @@ function ExercisePickerSheet({
         }}>
           <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 16 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 12 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Choose exercise</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>{t('workout.chooseExercise')}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
 
@@ -506,7 +510,7 @@ function ExercisePickerSheet({
               }}
               value={search}
               onChangeText={v => { setSearch(v); setShowNew(false) }}
-              placeholder="Search exercises..."
+              placeholder={t('workout.searchExercises')}
               placeholderTextColor={colors.borderMuted}
               returnKeyType="search"
             />
@@ -535,7 +539,7 @@ function ExercisePickerSheet({
 
             {filtered.length === 0 && !showNew && (
               <Text style={{ fontSize: 13, color: colors.textMuted, textAlign: 'center', paddingVertical: 20 }}>
-                No matches — add as new below
+                {t('workout.noMatches')}
               </Text>
             )}
 
@@ -564,7 +568,7 @@ function ExercisePickerSheet({
                   onPress={handleNewConfirm}
                   activeOpacity={0.85}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>Add</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>{t('common.add')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -576,7 +580,7 @@ function ExercisePickerSheet({
                 <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.accent + '18', alignItems: 'center', justifyContent: 'center' }}>
                   <Plus size={15} color={colors.accent} />
                 </View>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>New exercise</Text>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>{t('workout.newExercise')}</Text>
               </TouchableOpacity>
             )}
           </ScrollView>
@@ -589,6 +593,7 @@ function ExercisePickerSheet({
 export default function WorkoutScreen() {
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const today = getToday()
   const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
   const [workingDate, setWorkingDate] = useState(() => (paramDate && paramDate !== today) ? paramDate : today)
@@ -705,7 +710,7 @@ export default function WorkoutScreen() {
 
         setSession(prev => prev ? { ...prev, sets: [...prev.sets, ...newSets] } : prev)
       } catch {
-        Alert.alert('Error', 'Failed to apply template')
+        Alert.alert(t('common.error'), t('workout.failedToApplyTemplate'))
       }
     }
     init()
@@ -755,7 +760,7 @@ export default function WorkoutScreen() {
       await api.delete(`/api/workouts/${sessionId}/sets/${target.id}`)
       setSession(prev => prev ? { ...prev, sets: prev.sets.filter(s => s.id !== target.id) } : prev)
     } catch {
-      Alert.alert('Error', 'Failed to delete set')
+      Alert.alert(t('common.error'), t('workout.failedToDeleteSet'))
     }
   }
 
@@ -776,7 +781,7 @@ export default function WorkoutScreen() {
       setSession(null)
       setSelectedSplitId(null)
     } catch {
-      Alert.alert('Error', 'Failed to delete session')
+      Alert.alert(t('common.error'), t('workout.failedToDeleteSession'))
     }
   }
 
@@ -793,7 +798,7 @@ export default function WorkoutScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <TabHeader
-        title="Workout"
+        title={t('workout.title')}
         right={session ? (
           <TouchableOpacity onPress={() => setMenuVisible(true)} hitSlop={8}>
             <MoreHorizontal size={22} color={colors.textMuted} />
@@ -833,7 +838,7 @@ export default function WorkoutScreen() {
 
       {/* Split selector */}
       <View style={styles.splitRow}>
-        <Text style={styles.splitLabel}>Split</Text>
+        <Text style={styles.splitLabel}>{t('workout.splitLabel')}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -845,7 +850,7 @@ export default function WorkoutScreen() {
             onPress={() => handleSplitSelect(null)}
             activeOpacity={0.7}
           >
-            <Text style={[styles.splitPillTxt, selectedSplitId === null && styles.splitPillTxtActive]}>None</Text>
+            <Text style={[styles.splitPillTxt, selectedSplitId === null && styles.splitPillTxtActive]}>{t('workout.none')}</Text>
           </TouchableOpacity>
           {splits.map(split => (
             <TouchableOpacity
@@ -870,15 +875,15 @@ export default function WorkoutScreen() {
             {exerciseGroups.length === 0 ? (
               <View style={styles.emptyState}>
                 <GymCat size={160} pose="workout" isDark={true} />
-                <Text style={styles.emptyTitle}>Start your session</Text>
-                <Text style={styles.emptySubtitle}>Log sets one by one — no save needed</Text>
+                <Text style={styles.emptyTitle}>{t('workout.startSession')}</Text>
+                <Text style={styles.emptySubtitle}>{t('workout.logOneByOne')}</Text>
                 <TouchableOpacity
                   style={styles.emptyAddBtn}
                   onPress={() => { setPrefill(undefined); setPickerVisible(true) }}
                   activeOpacity={0.85}
                 >
                   <Plus size={17} color="#fff" />
-                  <Text style={styles.emptyAddBtnTxt}>Log First Set</Text>
+                  <Text style={styles.emptyAddBtnTxt}>{t('workout.logFirstSet')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -901,7 +906,7 @@ export default function WorkoutScreen() {
                         activeOpacity={0.7}
                       >
                         <Plus size={13} color={colors.accent} strokeWidth={2.5} />
-                        <Text style={styles.exAddBtnTxt}>Set</Text>
+                        <Text style={styles.exAddBtnTxt}>{t('workout.set')}</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -909,7 +914,7 @@ export default function WorkoutScreen() {
                     <View key={set.id}>
                       <View style={styles.rowDivider} />
                       <TouchableOpacity style={styles.setRow} onPress={() => setEditSetTarget(set)} activeOpacity={0.6}>
-                        <Text style={styles.setLabel}>Set {set.setNumber}</Text>
+                        <Text style={styles.setLabel}>{t('workout.set')} {set.setNumber}</Text>
                         <View style={styles.setMacros}>
                           {set.weight > 0 ? (
                             <Text style={styles.setWeightHero}>
@@ -923,7 +928,7 @@ export default function WorkoutScreen() {
                           <Text style={styles.setDot}>×</Text>
                           <Text style={styles.setReps}>
                             {set.partialReps > 0 ? `${set.reps}+${set.partialReps}` : set.reps}
-                            <Text style={styles.setUnit}> reps</Text>
+                            <Text style={styles.setUnit}> {t('workout.repsLabel')}</Text>
                           </Text>
                           {!!set.notes && (
                             <Text style={styles.setNotes} numberOfLines={1}>· {set.notes}</Text>
@@ -953,7 +958,7 @@ export default function WorkoutScreen() {
                 activeOpacity={0.85}
               >
                 <Plus size={17} color="#fff" />
-                <Text style={styles.logSetBtnTxt}>Log Set</Text>
+                <Text style={styles.logSetBtnTxt}>{t('workout.logSet')}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -1002,7 +1007,7 @@ export default function WorkoutScreen() {
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#2A1A06', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
               <Trash2 size={24} color={colors.error} />
             </View>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete set?</Text>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>{t('workout.deleteSet')}?</Text>
             {deleteSetTarget && (
               <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' }}>
                 {deleteSetTarget.weight > 0 ? `${toDisplay(deleteSetTarget.weight, unit)} ${unit}` : 'BW'}
@@ -1013,21 +1018,21 @@ export default function WorkoutScreen() {
               </Text>
             )}
             <Text style={{ fontSize: 13, color: colors.textMuted, textAlign: 'center', marginBottom: 8 }}>
-              This set will be removed.
+              {t('workout.thisSetWillBeRemoved')}
             </Text>
             <TouchableOpacity
               style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
               onPress={confirmDeleteSet}
               activeOpacity={0.85}
             >
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.delete')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={{ width: '100%', backgroundColor: colors.elevated, borderRadius: 12, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
               onPress={() => setDeleteSetTarget(null)}
               activeOpacity={0.7}
             >
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1056,7 +1061,7 @@ export default function WorkoutScreen() {
                 activeOpacity={0.7}
               >
                 <Trash2 size={16} color={colors.error} />
-                <Text style={{ fontSize: 14, fontWeight: '500', color: colors.error }}>Delete session</Text>
+                <Text style={{ fontSize: 14, fontWeight: '500', color: colors.error }}>{t('workout.deleteSession')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1100,23 +1105,23 @@ export default function WorkoutScreen() {
             <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#2A1A06', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
               <Trash2 size={24} color={colors.error} />
             </View>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete session?</Text>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>{t('workout.deleteSessionTitle')}</Text>
             <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
-              This will remove all sets logged for today's session.
+              {t('workout.deleteSessionMessage')}
             </Text>
             <TouchableOpacity
               style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
               onPress={handleDeleteSession}
               activeOpacity={0.85}
             >
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.delete')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={{ width: '100%', backgroundColor: colors.elevated, borderRadius: 12, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
               onPress={() => setDeleteConfirmVisible(false)}
               activeOpacity={0.7}
             >
-              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>

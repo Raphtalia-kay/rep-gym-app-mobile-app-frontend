@@ -10,6 +10,7 @@ import {
 import * as SecureStore from 'expo-secure-store'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 const CIRCUITS_KEY = 'hiit_circuits'
 const ACCENT = '#C8893E'
@@ -53,13 +54,13 @@ function formatTime(s: number): string {
   return s.toString()
 }
 
-function phaseLabel(p: Phase): string {
+function phaseLabel(p: Phase, t: (k: string) => string): string {
   switch (p) {
-    case 'get-ready': return 'GET READY'
-    case 'work': return 'WORK'
-    case 'exercise-rest': return 'REST'
-    case 'round-rest': return 'ROUND REST'
-    case 'done': return 'DONE'
+    case 'get-ready': return t('circuit.getReady')
+    case 'work': return t('circuit.work')
+    case 'exercise-rest': return t('circuit.rest')
+    case 'round-rest': return t('circuit.roundRestLabel')
+    case 'done': return t('circuit.done')
   }
 }
 
@@ -121,6 +122,7 @@ export default function CircuitScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
 
   const [view, setView] = useState<ScreenView>('list')
   const [circuits, setCircuits] = useState<Circuit[]>([])
@@ -211,7 +213,7 @@ export default function CircuitScreen() {
 
   async function saveCircuit() {
     const exercises = fexercises.map(e => e.trim()).filter(Boolean)
-    if (!exercises.length) { Alert.alert('Add at least one exercise'); return }
+    if (!exercises.length) { Alert.alert(t('circuit.addAtLeastOneExercise')); return }
     const circuit: Circuit = {
       id: editId ?? Date.now().toString(),
       name: fname.trim() || 'Circuit',
@@ -224,10 +226,10 @@ export default function CircuitScreen() {
   }
 
   function deleteCircuit(id: string) {
-    Alert.alert('Delete circuit?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('circuit.deleteCircuit'), undefined, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete', style: 'destructive', onPress: async () => {
+        text: t('common.delete'), style: 'destructive', onPress: async () => {
           const updated = circuits.filter(c => c.id !== id)
           setCircuits(updated)
           await persistCircuits(updated)
@@ -258,15 +260,15 @@ export default function CircuitScreen() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           {/* Round pill */}
           <View style={timerSt.roundPill}>
-            <Text style={timerSt.roundTxt}>Round {round} / {activeCircuit.rounds}</Text>
+            <Text style={timerSt.roundTxt}>{t('circuit.round')} {round} {t('circuit.of')} {activeCircuit.rounds}</Text>
           </View>
 
           {/* Phase label */}
-          <Text style={[timerSt.phaseLabel, { color }]}>{phaseLabel(phase)}</Text>
+          <Text style={[timerSt.phaseLabel, { color }]}>{phaseLabel(phase, t)}</Text>
 
           {/* Exercise name */}
           <Text style={timerSt.exerciseTxt} numberOfLines={2}>
-            {phase === 'done' ? 'Workout Complete!' : currentEx}
+            {phase === 'done' ? t('circuit.workoutComplete') : currentEx}
           </Text>
 
           {/* Countdown */}
@@ -276,16 +278,16 @@ export default function CircuitScreen() {
 
           {/* Next up hint */}
           {phase === 'work' && nextEx && (
-            <Text style={timerSt.nextTxt}>Next: {nextEx}</Text>
+            <Text style={timerSt.nextTxt}>{t('circuit.next')}: {nextEx}</Text>
           )}
           {phase === 'work' && !nextEx && round < activeCircuit.rounds && (
-            <Text style={timerSt.nextTxt}>Next: Round rest ({formatTime(activeCircuit.roundRest)})</Text>
+            <Text style={timerSt.nextTxt}>{t('circuit.next')}: {t('circuit.roundRestLabel')} ({formatTime(activeCircuit.roundRest)})</Text>
           )}
           {(phase === 'exercise-rest') && (
-            <Text style={timerSt.nextTxt}>Up next: {currentEx}</Text>
+            <Text style={timerSt.nextTxt}>{t('circuit.upNext')}: {currentEx}</Text>
           )}
           {phase === 'round-rest' && (
-            <Text style={timerSt.nextTxt}>Up next: Round {round} · {activeCircuit.exercises[0]}</Text>
+            <Text style={timerSt.nextTxt}>{t('circuit.upNext')}: {t('circuit.round')} {round} · {activeCircuit.exercises[0]}</Text>
           )}
 
           {/* Controls */}
@@ -316,7 +318,7 @@ export default function CircuitScreen() {
           <TouchableOpacity onPress={() => setView('list')} hitSlop={8}>
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.title}>{editId ? 'Edit Circuit' : 'New Circuit'}</Text>
+          <Text style={styles.title}>{editId ? t('circuit.editCircuit') : t('circuit.newCircuit')}</Text>
           <TouchableOpacity onPress={saveCircuit} hitSlop={8}>
             <Check size={20} color={ACCENT} />
           </TouchableOpacity>
@@ -325,7 +327,7 @@ export default function CircuitScreen() {
         <ScrollView contentContainerStyle={styles.createScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Name */}
           <View style={styles.formSection}>
-            <Text style={styles.sectionLabel}>Name</Text>
+            <Text style={styles.sectionLabel}>{t('circuit.nameLabel')}</Text>
             <TextInput
               style={styles.nameInput}
               value={fname}
@@ -337,13 +339,13 @@ export default function CircuitScreen() {
 
           {/* Settings */}
           <View style={styles.formSection}>
-            <Text style={styles.sectionLabel}>Settings</Text>
+            <Text style={styles.sectionLabel}>{t('circuit.settingsLabel')}</Text>
             <View style={styles.card}>
               {[
-                { label: 'Rounds', value: frounds, set: setFrounds, min: 1, max: 20 },
-                { label: 'Work time', value: fwork, set: setFwork, min: 5, max: 300, step: 5, suffix: 's' },
-                { label: 'Rest (between exercises)', value: frest, set: setFrest, min: 0, max: 120, step: 5, suffix: 's' },
-                { label: 'Rest (between rounds)', value: froundRest, set: setFroundRest, min: 0, max: 300, step: 5, suffix: 's' },
+                { label: t('circuit.rounds'), value: frounds, set: setFrounds, min: 1, max: 20 },
+                { label: t('circuit.workTime'), value: fwork, set: setFwork, min: 5, max: 300, step: 5, suffix: t('circuit.seconds') },
+                { label: t('circuit.restBetweenExercises'), value: frest, set: setFrest, min: 0, max: 120, step: 5, suffix: t('circuit.seconds') },
+                { label: t('circuit.restBetweenRounds'), value: froundRest, set: setFroundRest, min: 0, max: 300, step: 5, suffix: t('circuit.seconds') },
               ].map((row, i) => (
                 <View key={row.label}>
                   {i > 0 && <View style={styles.divider} />}
@@ -361,7 +363,7 @@ export default function CircuitScreen() {
 
           {/* Exercises */}
           <View style={styles.formSection}>
-            <Text style={styles.sectionLabel}>Exercises</Text>
+            <Text style={styles.sectionLabel}>{t('circuit.exercises')}</Text>
             <View style={styles.card}>
               {fexercises.map((ex, i) => (
                 <View key={i}>
@@ -386,7 +388,7 @@ export default function CircuitScreen() {
             </View>
             <TouchableOpacity style={styles.addExRow} onPress={() => setFexercises(prev => [...prev, ''])} activeOpacity={0.7}>
               <Plus size={14} color={ACCENT} />
-              <Text style={styles.addExTxt}>Add exercise</Text>
+              <Text style={styles.addExTxt}>{t('circuit.addExercise')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -401,7 +403,7 @@ export default function CircuitScreen() {
         <TouchableOpacity onPress={() => router.replace('/(tabs)/profile')} hitSlop={8}>
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Circuit / HIIT</Text>
+        <Text style={styles.title}>{t('circuit.title')}</Text>
         <TouchableOpacity onPress={openCreate} hitSlop={8}>
           <Plus size={22} color={ACCENT} />
         </TouchableOpacity>
@@ -410,11 +412,11 @@ export default function CircuitScreen() {
       {circuits.length === 0 ? (
         <View style={styles.empty}>
           <Timer size={44} color={colors.border} />
-          <Text style={styles.emptyTxt}>No circuits yet</Text>
-          <Text style={styles.emptyHint}>Create a circuit to get started</Text>
+          <Text style={styles.emptyTxt}>{t('circuit.noCircuits')}</Text>
+          <Text style={styles.emptyHint}>{t('circuit.noCircuitsHint')}</Text>
           <TouchableOpacity style={styles.createBtn} onPress={openCreate} activeOpacity={0.8}>
             <Plus size={16} color="#fff" />
-            <Text style={styles.createBtnTxt}>New Circuit</Text>
+            <Text style={styles.createBtnTxt}>{t('circuit.newCircuit')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -440,7 +442,7 @@ export default function CircuitScreen() {
               </Text>
               <TouchableOpacity style={styles.startBtn} onPress={() => startCircuit(c)} activeOpacity={0.8}>
                 <Play size={14} color="#fff" fill="#fff" />
-                <Text style={styles.startBtnTxt}>Start</Text>
+                <Text style={styles.startBtnTxt}>{t('circuit.start')}</Text>
               </TouchableOpacity>
             </View>
           ))}

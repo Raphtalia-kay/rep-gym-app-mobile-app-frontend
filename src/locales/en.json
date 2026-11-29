@@ -21,7 +21,7 @@
   },
   "getStarted": {
     "tagline": "Three things. Every day.",
-    "body": "Track your workouts, protein, and steps \u2014 all in one place.",
+    "body": "Track your workouts, protein, and steps — all in one place.",
     "cta": "Get started",
     "alreadyHaveAccount": "I already have an account"
   },
@@ -68,7 +68,8 @@
     "didntReceiveIt": "Didn't receive it? ",
     "continueBtn": "Continue",
     "sentCodeTo": "We sent a 6-digit code to",
-    "invalidCode": "Invalid code, please try again"
+    "invalidCode": "Invalid code, please try again",
+    "somethingWentWrong": "Something went wrong"
   },
   "tabs": {
     "home": "Home",
@@ -123,23 +124,31 @@
     "opt": "(opt)",
     "chooseExercise": "Choose exercise",
     "searchExercises": "Search exercises...",
-    "noMatches": "No matches \u2014 add as new below",
+    "noMatches": "No matches — add as new below",
     "newExercise": "New exercise",
     "bodyweight": "BW",
     "startSession": "Start your session",
-    "logOneByOne": "Log sets one by one \u2014 no save needed",
+    "logOneByOne": "Log sets one by one — no save needed",
     "logFirstSet": "Log First Set",
     "deleteSession": "Delete session",
     "deleteSessionTitle": "Delete session?",
     "deleteSessionMessage": "This will remove all sets logged for today's session.",
     "thisSetWillBeRemoved": "This set will be removed.",
-    "none": "None"
+    "none": "None",
+    "enterExerciseName": "Enter exercise name",
+    "enterReps": "Enter reps",
+    "requestTimeout": "Request timed out — check connection",
+    "failedToLogSet": "Failed to log set",
+    "failedToSave": "Failed to save",
+    "failedToApplyTemplate": "Failed to apply template",
+    "failedToDeleteSet": "Failed to delete set",
+    "failedToDeleteSession": "Failed to delete session"
   },
   "history": {
     "title": "Workout History",
     "session": "session",
     "sessions": "sessions",
-    "searchPlaceholder": "Search exercises\u2026",
+    "searchPlaceholder": "Search exercises…",
     "all": "All",
     "noWorkouts": "No workouts yet",
     "noWorkoutsHint": "Add your first workout to see it here",
@@ -207,7 +216,8 @@
     "deleteCircuit": "Delete circuit?",
     "nameLabel": "Name",
     "settingsLabel": "Settings",
-    "seconds": "s"
+    "seconds": "s",
+    "addAtLeastOneExercise": "Add at least one exercise"
   },
   "profile": {
     "title": "Profile",
@@ -250,7 +260,10 @@
     "deleteAccount": "Delete account",
     "deleteAccountTitle": "Delete account?",
     "deleteAccountMessage": "This permanently deletes your account and all your data. This cannot be undone.",
-    "language": "Language"
+    "language": "Language",
+    "exportComingSoon": "Export feature coming soon.",
+    "failedToDeleteAccount": "Failed to delete account. Please try again.",
+    "removeExerciseMessage": "Remove from your list?"
   },
   "language": {
     "title": "Language",
@@ -292,7 +305,9 @@
     "other": "Other",
     "mealName": "Meal name",
     "enterMealName": "Enter a meal name",
-    "enterCaloriesOrProtein": "Enter calories or protein (or both)"
+    "enterCaloriesOrProtein": "Enter calories or protein (or both)",
+    "failedToDeleteEntry": "Failed to delete entry",
+    "failedToAddWater": "Failed to add water"
   },
   "steps": {
     "stepsToday": "steps today",

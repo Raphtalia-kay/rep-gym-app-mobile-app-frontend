@@ -9,6 +9,7 @@ import { Droplets, Trash2, X, ChevronLeft, ChevronRight, Plus, Settings2 } from 
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 import WaterCat from '@/components/WaterCat'
 
 const WATER_COLOR = '#5B8DC8'
@@ -36,6 +37,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   onConfirm: () => void
   colors: ThemeColors
 }) {
+  const { t } = useTranslation()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }} pointerEvents="box-none">
@@ -50,16 +52,16 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
           }}>
             <Trash2 size={24} color={WATER_COLOR} />
           </View>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete entry?</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>{t('nutrition.deleteEntry')}</Text>
           <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
-            This action cannot be undone.
+            {t('nutrition.cannotBeUndone')}
           </Text>
           <TouchableOpacity
             style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
             onPress={onConfirm}
             activeOpacity={0.85}
           >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.delete')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={{
@@ -70,7 +72,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
             onPress={onCancel}
             activeOpacity={0.7}
           >
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -84,6 +86,7 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
   onAdd: (ml: number) => void
   colors: ThemeColors
 }) {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(400)).current
   const [amount, setAmount] = useState('')
@@ -125,10 +128,10 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
         }, { transform: [{ translateY }] }]}>
           <View style={{ width: 36, height: 4, backgroundColor: colors.borderMuted, borderRadius: 2, alignSelf: 'center', marginBottom: 20 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>Custom amount</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>{t('nutrition.customAmount')}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}><X size={20} color={colors.textMuted} /></TouchableOpacity>
           </View>
-          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>Amount (ml)</Text>
+          <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('nutrition.amountMl')}</Text>
           <TextInput
             ref={inputRef}
             style={{
@@ -151,7 +154,7 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
             onPress={handleAdd}
             activeOpacity={0.85}
           >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Add water</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('nutrition.addWater')}</Text>
           </TouchableOpacity>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -163,6 +166,7 @@ export default function WaterScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
@@ -180,8 +184,8 @@ export default function WaterScreen() {
   }
 
   function formatDateLabel(d: string) {
-    if (d === today) return 'Today'
-    if (d === shiftDate(today, -1)) return 'Yesterday'
+    if (d === today) return t('common.today')
+    if (d === shiftDate(today, -1)) return t('common.yesterday')
     const [y, m, day] = d.split('-').map(Number)
     return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   }
@@ -213,7 +217,7 @@ export default function WaterScreen() {
       const res = await api.post('/api/water', { date, ml })
       setData(d => ({ ...d, entries: [res.data, ...d.entries], total: d.total + ml }))
     } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.error ?? 'Failed to add water')
+      Alert.alert(t('common.error'), e?.response?.data?.error ?? t('nutrition.failedToAddWater'))
     }
   }
 
@@ -229,7 +233,7 @@ export default function WaterScreen() {
       await api.delete(`/api/water/${id}`)
       setData(d => ({ ...d, entries: d.entries.filter(e => e.id !== id), total: Math.max(0, d.total - ml) }))
     } catch {
-      Alert.alert('Error', 'Failed to delete entry')
+      Alert.alert(t('common.error'), t('nutrition.failedToDeleteEntry'))
     }
   }
 
@@ -250,7 +254,7 @@ export default function WaterScreen() {
           >
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.title}>Water</Text>
+          <Text style={styles.title}>{t('nutrition.water')}</Text>
           <View style={{ flex: 1 }} />
           <View style={styles.dateNav}>
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
@@ -286,7 +290,7 @@ export default function WaterScreen() {
           </View>
           {pct >= 100 && (
             <Text style={{ fontSize: 13, color: colors.accent, fontWeight: '600', textAlign: 'center' }}>
-              Daily goal reached!
+              {t('nutrition.dailyGoalReached')}
             </Text>
           )}
         </View>
@@ -309,7 +313,7 @@ export default function WaterScreen() {
         {/* Custom amount button */}
         <TouchableOpacity style={styles.customBtn} onPress={() => setCustomVisible(true)} activeOpacity={0.8}>
           <Plus size={16} color={WATER_COLOR} />
-          <Text style={[styles.actionTxt, { color: WATER_COLOR }]}>Custom amount</Text>
+          <Text style={[styles.actionTxt, { color: WATER_COLOR }]}>{t('nutrition.customAmount')}</Text>
         </TouchableOpacity>
 
         {/* Entry list */}
@@ -317,8 +321,8 @@ export default function WaterScreen() {
           <ActivityIndicator color={WATER_COLOR} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTxt}>No water logged today</Text>
-            <Text style={styles.emptyHint}>Tap a cup size above to log water</Text>
+            <Text style={styles.emptyTxt}>{t('nutrition.noWaterToday')}</Text>
+            <Text style={styles.emptyHint}>{t('nutrition.tapCupToLog')}</Text>
           </View>
         ) : (
           <View style={styles.list}>

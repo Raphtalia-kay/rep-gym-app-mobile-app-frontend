@@ -21,7 +21,7 @@
   },
   "getStarted": {
     "tagline": "สามสิ่ง ทุกวัน.",
-    "body": "ติดตามการออกกำลังกาย โปรตีน และก้าวเดิน \u2014 ทั้งหมดในที่เดียว.",
+    "body": "ติดตามการออกกำลังกาย โปรตีน และก้าวเดิน — ทั้งหมดในที่เดียว.",
     "cta": "เริ่มต้นใช้งาน",
     "alreadyHaveAccount": "ฉันมีบัญชีอยู่แล้ว"
   },
@@ -68,7 +68,8 @@
     "didntReceiveIt": "ไม่ได้รับ? ",
     "continueBtn": "ดำเนินการต่อ",
     "sentCodeTo": "เราส่งรหัส 6 หลักไปที่",
-    "invalidCode": "รหัสไม่ถูกต้อง กรุณาลองใหม่"
+    "invalidCode": "รหัสไม่ถูกต้อง กรุณาลองใหม่",
+    "somethingWentWrong": "เกิดข้อผิดพลาด"
   },
   "tabs": {
     "home": "หน้าหลัก",
@@ -123,23 +124,31 @@
     "opt": "(ไม่บังคับ)",
     "chooseExercise": "เลือกท่า",
     "searchExercises": "ค้นหาท่า...",
-    "noMatches": "ไม่พบ \u2014 เพิ่มท่าใหม่ด้านล่าง",
+    "noMatches": "ไม่พบ — เพิ่มท่าใหม่ด้านล่าง",
     "newExercise": "ท่าใหม่",
     "bodyweight": "น้ำหนักตัว",
     "startSession": "เริ่มเซสชัน",
-    "logOneByOne": "บันทึกทีละเซต \u2014 ไม่ต้องกดบันทึก",
+    "logOneByOne": "บันทึกทีละเซต — ไม่ต้องกดบันทึก",
     "logFirstSet": "บันทึกเซตแรก",
     "deleteSession": "ลบเซสชัน",
     "deleteSessionTitle": "ลบเซสชัน?",
     "deleteSessionMessage": "จะลบเซตทั้งหมดที่บันทึกในวันนี้",
     "thisSetWillBeRemoved": "เซตนี้จะถูกลบ",
-    "none": "ไม่มี"
+    "none": "ไม่มี",
+    "enterExerciseName": "กรุณาใส่ชื่อท่า",
+    "enterReps": "กรุณาใส่จำนวนรีพ",
+    "requestTimeout": "หมดเวลา — กรุณาตรวจสอบการเชื่อมต่อ",
+    "failedToLogSet": "บันทึกเซ็ตไม่สำเร็จ",
+    "failedToSave": "บันทึกไม่สำเร็จ",
+    "failedToApplyTemplate": "ใช้เทมเพลตไม่สำเร็จ",
+    "failedToDeleteSet": "ลบเซ็ตไม่สำเร็จ",
+    "failedToDeleteSession": "ลบเซสชันไม่สำเร็จ"
   },
   "history": {
     "title": "ประวัติการออกกำลังกาย",
     "session": "ครั้ง",
     "sessions": "ครั้ง",
-    "searchPlaceholder": "ค้นหาท่าออกกำลังกาย\u2026",
+    "searchPlaceholder": "ค้นหาท่าออกกำลังกาย…",
     "all": "ทั้งหมด",
     "noWorkouts": "ยังไม่มีการออกกำลังกาย",
     "noWorkoutsHint": "เพิ่มการออกกำลังกายครั้งแรกของคุณ",
@@ -207,7 +216,8 @@
     "deleteCircuit": "ลบวงจร?",
     "nameLabel": "ชื่อ",
     "settingsLabel": "การตั้งค่า",
-    "seconds": "วิ"
+    "seconds": "วิ",
+    "addAtLeastOneExercise": "กรุณาเพิ่มอย่างน้อยหนึ่งท่า"
   },
   "profile": {
     "title": "โปรไฟล์",
@@ -250,7 +260,10 @@
     "deleteAccount": "ลบบัญชี",
     "deleteAccountTitle": "ลบบัญชี?",
     "deleteAccountMessage": "การดำเนินการนี้จะลบบัญชีและข้อมูลทั้งหมดของคุณอย่างถาวร ไม่สามารถเลิกทำได้",
-    "language": "ภาษา"
+    "language": "ภาษา",
+    "exportComingSoon": "ฟีเจอร์ส่งออกกำลังจะมา",
+    "failedToDeleteAccount": "ลบบัญชีไม่สำเร็จ กรุณาลองอีกครั้ง",
+    "removeExerciseMessage": "ลบออกจากรายการ?"
   },
   "language": {
     "title": "ภาษา",
@@ -292,7 +305,9 @@
     "other": "อื่นๆ",
     "mealName": "ชื่ออาหาร",
     "enterMealName": "กรุณาใส่ชื่ออาหาร",
-    "enterCaloriesOrProtein": "กรุณาใส่แคลอรี่หรือโปรตีน (หรือทั้งคู่)"
+    "enterCaloriesOrProtein": "กรุณาใส่แคลอรี่หรือโปรตีน (หรือทั้งคู่)",
+    "failedToDeleteEntry": "ลบรายการไม่สำเร็จ",
+    "failedToAddWater": "บันทึกน้ำไม่สำเร็จ"
   },
   "steps": {
     "stepsToday": "ก้าวในวันนี้",

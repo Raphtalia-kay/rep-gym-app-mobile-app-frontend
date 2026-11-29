@@ -8,6 +8,7 @@ import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2 } from 'lucid
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 import ProteinCat from '@/components/ProteinCat'
 import AddMealSheet, { MealType, MEAL_TYPES } from '@/components/AddMealSheet'
 
@@ -40,6 +41,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
   onConfirm: () => void
   colors: ThemeColors
 }) {
+  const { t } = useTranslation()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }} pointerEvents="box-none">
@@ -54,16 +56,16 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
           }}>
             <Trash2 size={24} color={colors.warning} />
           </View>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>Delete entry?</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>{t('nutrition.deleteEntry')}</Text>
           <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 8 }}>
-            This action cannot be undone.
+            {t('nutrition.cannotBeUndone')}
           </Text>
           <TouchableOpacity
             style={{ width: '100%', backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
             onPress={onConfirm}
             activeOpacity={0.85}
           >
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Delete</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.delete')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={{
@@ -74,7 +76,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
             onPress={onCancel}
             activeOpacity={0.7}
           >
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -88,6 +90,7 @@ export default function ProteinScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
@@ -106,8 +109,8 @@ export default function ProteinScreen() {
   }
 
   function formatDateLabel(d: string) {
-    if (d === today) return 'Today'
-    if (d === shiftDate(today, -1)) return 'Yesterday'
+    if (d === today) return t('common.today')
+    if (d === shiftDate(today, -1)) return t('common.yesterday')
     const [y, m, day] = d.split('-').map(Number)
     return new Date(y, m - 1, day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   }
@@ -166,7 +169,7 @@ export default function ProteinScreen() {
         proteinTotal: Math.max(0, d.proteinTotal - protein),
       }))
     } catch {
-      Alert.alert('Error', 'Failed to delete entry')
+      Alert.alert(t('common.error'), t('nutrition.failedToDeleteEntry'))
     }
   }
 
@@ -198,7 +201,7 @@ export default function ProteinScreen() {
           >
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.title}>Protein</Text>
+          <Text style={styles.title}>{t('nutrition.protein')}</Text>
           <View style={{ flex: 1 }} />
           {/* Date navigator */}
           <View style={styles.dateNav}>
@@ -240,7 +243,7 @@ export default function ProteinScreen() {
           {pct >= 100 && (
             <View style={styles.goalReached}>
               <Check size={13} color={colors.accent} strokeWidth={3} />
-              <Text style={styles.goalReachedTxt}>Goal reached! 💪</Text>
+              <Text style={styles.goalReachedTxt}>{t('nutrition.goalReached')} 💪</Text>
             </View>
           )}
         </View>
@@ -248,11 +251,11 @@ export default function ProteinScreen() {
         {isToday ? (
           <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} onPress={() => { setSheetInitial(undefined); setSheetVisible(true) }} activeOpacity={0.8}>
             <Plus size={16} color={colors.btnPrimaryText} />
-            <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>Add meal</Text>
+            <Text style={[styles.actionTxt, { color: colors.btnPrimaryText }]}>{t('nutrition.addMeal')}</Text>
           </TouchableOpacity>
         ) : (
           <View style={styles.readOnlyBadge}>
-            <Text style={styles.readOnlyTxt}>Viewing past day — read only</Text>
+            <Text style={styles.readOnlyTxt}>{t('nutrition.readOnly')}</Text>
           </View>
         )}
 
@@ -260,8 +263,8 @@ export default function ProteinScreen() {
           <ActivityIndicator color={colors.warning} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTxt}>No meals logged {isToday ? 'today' : 'this day'}</Text>
-            {isToday && <Text style={styles.emptyHint}>Tap "Add meal" to add your first entry</Text>}
+            <Text style={styles.emptyTxt}>{isToday ? t('nutrition.noMealsToday') : t('nutrition.noMealsOnThisDay')}</Text>
+            {isToday && <Text style={styles.emptyHint}>{t('nutrition.tapToAddFirst')}</Text>}
           </View>
         ) : (
           <View style={{ gap: 12 }}>

@@ -14,6 +14,7 @@ import { Link, useRouter } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 function RepLogo() {
   return (
@@ -30,6 +31,7 @@ export default function ForgotPasswordScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -41,7 +43,7 @@ export default function ForgotPasswordScreen() {
       await forgotPassword(email)
       router.push(`/(auth)/reset-password?email=${encodeURIComponent(email)}`)
     } catch (e: any) {
-      setError(e?.response?.data?.error || 'Something went wrong')
+      setError(e?.response?.data?.error || t('auth.somethingWentWrong'))
     } finally {
       setLoading(false)
     }
@@ -62,15 +64,13 @@ export default function ForgotPasswordScreen() {
 
         <View style={styles.header}>
           <RepLogo />
-          <Text style={styles.title}>Forgot password?</Text>
-          <Text style={styles.subtitle}>
-            Enter your email and we'll send you a reset code
-          </Text>
+          <Text style={styles.title}>{t('auth.forgotPasswordTitle')}</Text>
+          <Text style={styles.subtitle}>{t('auth.forgotPasswordSubtitle')}</Text>
         </View>
 
         <View style={styles.form}>
           <View>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t('auth.email')}</Text>
             <TextInput
               style={[styles.input, error ? styles.inputError : null]}
               placeholder="you@example.com"
@@ -87,15 +87,15 @@ export default function ForgotPasswordScreen() {
             {loading ? (
               <ActivityIndicator color={colors.bg} />
             ) : (
-              <Text style={styles.buttonText}>Send reset code</Text>
+              <Text style={styles.buttonText}>{t('auth.sendResetCode')}</Text>
             )}
           </TouchableOpacity>
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Remember your password? </Text>
+          <Text style={styles.footerText}>{t('auth.rememberPassword')} </Text>
           <Link href="/(auth)/sign-in" style={styles.footerLink}>
-            Log in
+            {t('auth.logIn')}
           </Link>
         </View>
       </ScrollView>

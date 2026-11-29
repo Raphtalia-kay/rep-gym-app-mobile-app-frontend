@@ -6,7 +6,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
-import { Plus, Trash2, X, ChevronLeft, ChevronRight, Dumbbell, ClipboardList } from 'lucide-react-native'
+import { Plus, Trash2, X, ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -891,16 +891,7 @@ export default function WorkoutScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <TabHeader
-        title={t('workout.title')}
-        right={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/(home)/split-log')} hitSlop={8}>
-              <ClipboardList size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-        }
-      />
+      <TabHeader title={t('workout.title')} />
 
       {/* Date navigation */}
       <View style={styles.dateNav}>

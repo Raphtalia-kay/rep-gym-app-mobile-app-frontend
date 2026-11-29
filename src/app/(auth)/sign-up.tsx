@@ -9,6 +9,7 @@ import * as WebBrowser from 'expo-web-browser'
 import * as Crypto from 'expo-crypto'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
 
 WebBrowser.maybeCompleteAuthSession()
 
@@ -43,6 +44,7 @@ export default function SignUpScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -116,13 +118,13 @@ export default function SignUpScreen() {
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <RepLogo />
-          <Text style={styles.title}>Create account</Text>
-          <Text style={styles.subtitle}>Start tracking today</Text>
+          <Text style={styles.title}>{t('auth.createAccount')}</Text>
+          <Text style={styles.subtitle}>{t('auth.startTrackingToday')}</Text>
         </View>
 
         <View style={styles.form}>
           <View>
-            <Text style={styles.label}>Name</Text>
+            <Text style={styles.label}>{t('auth.name')}</Text>
             <TextInput
               style={[styles.input, nameError ? styles.inputError : null]}
               placeholder="Your name"
@@ -134,7 +136,7 @@ export default function SignUpScreen() {
           </View>
 
           <View>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t('auth.email')}</Text>
             <TextInput
               style={[styles.input, emailError ? styles.inputError : null]}
               placeholder="you@example.com"
@@ -148,7 +150,7 @@ export default function SignUpScreen() {
           </View>
 
           <View>
-            <Text style={styles.label}>Password</Text>
+            <Text style={styles.label}>{t('auth.password')}</Text>
             <View style={[styles.inputWrapper, passwordError ? styles.inputError : null]}>
               <TextInput
                 style={styles.inputFlex}
@@ -169,12 +171,12 @@ export default function SignUpScreen() {
           </View>
 
           <TouchableOpacity style={styles.button} onPress={handleSignUp} disabled={loading}>
-            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>Create account</Text>}
+            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>{t('auth.createAccount')}</Text>}
           </TouchableOpacity>
 
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
-            <Text style={styles.dividerText}>or</Text>
+            <Text style={styles.dividerText}>{t('auth.or')}</Text>
             <View style={styles.divider} />
           </View>
 
@@ -187,15 +189,15 @@ export default function SignUpScreen() {
             >
               {googleLoading
                 ? <ActivityIndicator color={colors.textPrimary} />
-                : <Text style={styles.socialText}>Continue with Google</Text>
+                : <Text style={styles.socialText}>{t('auth.continueWithGoogle')}</Text>
               }
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Already have an account? </Text>
-          <Link href="/(auth)/sign-in" style={styles.footerLink}>Log in</Link>
+          <Text style={styles.footerText}>{t('auth.alreadyHaveAccount')} </Text>
+          <Link href="/(auth)/sign-in" style={styles.footerLink}>{t('auth.logIn')}</Link>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

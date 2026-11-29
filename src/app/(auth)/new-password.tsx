@@ -3,27 +3,18 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
+import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 
-function RepLogo() {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, justifyContent: 'center' }}>
-      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#7A4D1D', height: 24 }} />
-      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#C8893E', height: 32 }} />
-      <View style={{ width: 10, borderRadius: 3, backgroundColor: '#E4C26A', height: 20 }} />
-    </View>
-  )
-}
-
 export default function NewPasswordScreen() {
   const { email, otp } = useLocalSearchParams<{ email: string; otp: string }>()
   const { resetPasswordWithOTP } = useAuth()
   const router = useRouter()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
@@ -58,7 +49,13 @@ export default function NewPasswordScreen() {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.inner}>
           <View style={styles.header}>
-            <RepLogo />
+            <Image
+            source={isDark
+              ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
+              : require('@/assets/images/logo/rep-tally-stacked-light.png')}
+            style={{ width: 120, height: 60 }}
+            contentFit="contain"
+          />
             <Text style={styles.title}>{t('auth.passwordReset')}</Text>
             <Text style={styles.subtitle}>{t('auth.passwordUpdated')}</Text>
           </View>
@@ -74,7 +71,13 @@ export default function NewPasswordScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <RepLogo />
+          <Image
+            source={isDark
+              ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
+              : require('@/assets/images/logo/rep-tally-stacked-light.png')}
+            style={{ width: 120, height: 60 }}
+            contentFit="contain"
+          />
           <Text style={styles.title}>{t('auth.newPassword')}</Text>
           <Text style={styles.subtitle}>{t('auth.newPasswordSubtitle')}</Text>
         </View>

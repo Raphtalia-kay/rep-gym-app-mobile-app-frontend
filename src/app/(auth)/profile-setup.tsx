@@ -4,6 +4,7 @@ import {
   ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -32,24 +33,9 @@ function calcBMR(weight: number, height: number, age: number, gender: string): n
   return gender === 'female' ? base - 161 : base + 5
 }
 
-function RepLogoSmall({ colors }: { colors: ThemeColors }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: '#1C1C1E', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 1.5 }}>
-          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#7A4D1D', height: 14 }} />
-          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#C8893E', height: 10 }} />
-          <View style={{ width: 4.5, borderRadius: 1, backgroundColor: '#E4C26A', height: 16 }} />
-        </View>
-      </View>
-      <Text style={{ fontSize: 20, fontWeight: '800', color: colors.textPrimary }}>REP</Text>
-    </View>
-  )
-}
-
 export default function ProfileSetupScreen() {
   const router = useRouter()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
@@ -109,7 +95,13 @@ export default function ProfileSetupScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <RepLogoSmall colors={colors} />
+          <Image
+            source={isDark
+              ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
+              : require('@/assets/images/logo/rep-tally-stacked-light.png')}
+            style={{ width: 120, height: 60 }}
+            contentFit="contain"
+          />
           <View style={{ height: 20 }} />
           <Text style={styles.title}>{t('profileSetup.title')}</Text>
           <Text style={styles.subtitle}>{t('profileSetup.subtitle')}</Text>

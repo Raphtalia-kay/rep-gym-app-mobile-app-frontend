@@ -907,6 +907,7 @@ export default function WorkoutScreen() {
         <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
       ) : loadError ? (
         <View style={styles.center}>
+          <GymCat size={140} pose="default" isDark={isDark} />
           <Text style={styles.errorTxt}>{t('common.loadError')}</Text>
           <TouchableOpacity onPress={() => loadData()} style={styles.retryBtn} activeOpacity={0.7}>
             <Text style={styles.retryTxt}>{t('common.retry')}</Text>

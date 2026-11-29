@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
 } from 'react-native'
+import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Sparkles, Send } from 'lucide-react-native'
 import { api } from '@/lib/api'
@@ -254,9 +255,11 @@ export default function AIScreen() {
           {messages.length === 1 && (
             <View style={styles.emptyState}>
               <Image
-                source={{ uri: 'https://media.giphy.com/media/LPHSKkhEUtvcBuwA9E/giphy_s.gif' }}
+                source={isDark
+                  ? require('@/assets/images/cats/rep-cat-ai-girl.webp')
+                  : require('@/assets/images/cats/rep-cat-ai.webp')}
                 style={styles.emptyCat}
-                resizeMode="contain"
+                contentFit="contain"
               />
               <Text style={styles.emptyText}>Ask me anything...</Text>
             </View>

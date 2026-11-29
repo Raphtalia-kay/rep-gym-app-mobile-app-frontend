@@ -7,16 +7,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import GymCat, { GymCatPose } from './DumbbellCharacter'
-import { ThemeColors } from '@/context/theme'
+import { ThemeColors, useTheme } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 export const MEAL_TYPES: { key: MealType; label: string; pose: GymCatPose }[] = [
-  { key: 'breakfast', label: 'Breakfast', pose: 'default'  },
-  { key: 'lunch',     label: 'Lunch',     pose: 'protein'  },
-  { key: 'dinner',    label: 'Dinner',    pose: 'workout'  },
-  { key: 'snack',     label: 'Snack',     pose: 'steps'    },
+  { key: 'breakfast', label: 'Breakfast', pose: 'breakfast' },
+  { key: 'lunch',     label: 'Lunch',     pose: 'lunch'     },
+  { key: 'dinner',    label: 'Dinner',    pose: 'dinner'    },
+  { key: 'snack',     label: 'Snack',     pose: 'snack'     },
 ]
 
 export function getDefaultMealType(): MealType {
@@ -39,6 +39,7 @@ type Props = {
 
 export default function AddMealSheet({ visible, onClose, onAdd, colors, initial }: Props) {
   const { t } = useTranslation()
+  const { isDark } = useTheme()
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(600)).current
   const [mealType, setMealType] = useState<MealType>(getDefaultMealType())
@@ -117,7 +118,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
                 }]}
                 activeOpacity={0.7}
               >
-                <GymCat size={40} pose={pose} isDark={true} />
+                <GymCat size={40} pose={pose} isDark={isDark} />
                 <Text
                   style={[styles.pillTxt, {
                     color: mealType === key ? colors.textPrimary : colors.textMuted,

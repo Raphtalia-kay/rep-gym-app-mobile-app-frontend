@@ -1,27 +1,54 @@
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
+import { Image } from 'expo-image'
 
-export type GymCatPose = 'default' | 'workout' | 'protein' | 'steps'
+export type GymCatPose =
+  | 'default'
+  | 'workout'
+  | 'protein'
+  | 'steps'
+  | 'breakfast'
+  | 'lunch'
+  | 'dinner'
+  | 'snack'
 
-const POSE_GIFS: Record<GymCatPose, string> = {
-  default: 'https://media.giphy.com/media/XZNidMVhsXv6K88uZZ/giphy.gif',
-  workout: 'https://media.giphy.com/media/IbTZFV8eOja2zumvq4/giphy.gif',
-  protein: 'https://media.giphy.com/media/Mc7zDJ5Kfacvz2fan7/giphy.gif',
-  steps:   'https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy.gif',
+// Light mode — black boy cat
+const BOY: Record<GymCatPose, ReturnType<typeof require>> = {
+  default:   require('@/assets/images/cats/rep-cat-welcome.webp'),
+  workout:   require('@/assets/images/cats/rep-cat-gym.webp'),
+  protein:   require('@/assets/images/cats/rep-cat-protein.webp'),
+  steps:     require('@/assets/images/cats/rep-cat-steps.webp'),
+  breakfast: require('@/assets/images/cats/rep-cat-breakfast.webp'),
+  lunch:     require('@/assets/images/cats/rep-cat-lunch.webp'),
+  dinner:    require('@/assets/images/cats/rep-cat-dinner.webp'),
+  snack:     require('@/assets/images/cats/rep-cat-snack.webp'),
+}
+
+// Dark mode — white girl cat
+const GIRL: Record<GymCatPose, ReturnType<typeof require>> = {
+  default:   require('@/assets/images/cats/rep-cat-welcome-girl.webp'),
+  workout:   require('@/assets/images/cats/rep-cat-gym-girl.webp'),
+  protein:   require('@/assets/images/cats/rep-cat-protein-girl.webp'),
+  steps:     require('@/assets/images/cats/rep-cat-steps-girl.webp'),
+  breakfast: require('@/assets/images/cats/rep-cat-breakfast-girl.webp'),
+  lunch:     require('@/assets/images/cats/rep-cat-lunch-girl.webp'),
+  dinner:    require('@/assets/images/cats/rep-cat-dinner-girl.webp'),
+  snack:     require('@/assets/images/cats/rep-cat-snack-girl.webp'),
 }
 
 type Props = {
   size?: number
   pose?: GymCatPose
-  isDark?: boolean  // kept for API compatibility
+  isDark?: boolean
 }
 
-export default function GymCat({ size = 120, pose = 'default' }: Props) {
+export default function GymCat({ size = 120, pose = 'default', isDark = false }: Props) {
+  const source = isDark ? GIRL[pose] : BOY[pose]
   return (
     <View style={{ width: size, height: size }}>
       <Image
-        source={{ uri: POSE_GIFS[pose] }}
+        source={source}
         style={{ width: size, height: size }}
-        resizeMode="contain"
+        contentFit="contain"
       />
     </View>
   )

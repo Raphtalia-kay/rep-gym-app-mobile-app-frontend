@@ -14,6 +14,7 @@ import TabHeader from '@/components/TabHeader'
 import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 
 type Split = { id: string; name: string; createdAt: string }
 
@@ -41,7 +42,7 @@ function getToday() {
 
 function formatDate(d: string) {
   const [y, m, day] = d.split('-').map(Number)
-  return new Date(y, m - 1, day).toLocaleDateString('en-US', {
+  return new Date(y, m - 1, day).toLocaleDateString(localeCode(i18n.language), {
     weekday: 'long', month: 'short', day: 'numeric',
   })
 }

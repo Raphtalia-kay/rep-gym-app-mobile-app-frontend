@@ -10,6 +10,7 @@ import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -77,7 +78,7 @@ function computePRs(workouts: any[], hidden: string[]): ExercisePR[] {
 function formatDate(dateStr: string) {
   if (!dateStr) return ''
   const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(localeCode(i18n.language), { month: 'short', day: 'numeric' })
 }
 
 export default function MyExercisesScreen() {

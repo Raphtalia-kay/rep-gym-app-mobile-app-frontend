@@ -190,7 +190,12 @@ export default function SettingsScreen() {
                     {(['en', 'th', 'zh'] as Language[]).map(l => (
                       <TouchableOpacity
                         key={l}
-                        onPress={async () => { setLang(l); await i18n.changeLanguage(l); await saveLanguage(l) }}
+                        onPress={async () => {
+                          setLang(l)
+                          await i18n.changeLanguage(l)
+                          await saveLanguage(l)
+                          api.put('/api/profile', { language: l }).catch(() => {})
+                        }}
                         style={{
                           paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6,
                           backgroundColor: lang === l ? colors.accent : 'transparent',

@@ -8,6 +8,8 @@ import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 
 function getToday() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
@@ -17,10 +19,10 @@ function formatCount(n: number) {
   return n.toLocaleString()
 }
 
-function formatDisplayDate(dateStr: string) {
-  if (dateStr === getToday()) return 'Today'
+function formatDisplayDate(dateStr: string, today: string) {
+  if (dateStr === today) return null // caller will use t('common.today')
   const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(localeCode(i18n.language), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function addDays(dateStr: string, n: number) {
@@ -34,6 +36,7 @@ export default function StepsScreen() {
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
+  const { t } = useTranslation()
   const today = getToday()
   const [selectedDate, setSelectedDate] = useState(today)
   const isToday = selectedDate === today
@@ -153,11 +156,11 @@ const progress = Math.min(1, count / goal)
 }
 
   function motivationalText() {
-    if (pct >= 100) return 'Daily goal reached!'
-    if (pct >= 75) return 'So close — keep going!'
-    if (pct >= 50) return 'Past halfway, push on!'
-    if (pct >= 25) return 'Nice start, keep moving!'
-    return "Let's get walking!"
+    if (pct >= 100) return t('steps.dailyGoalReached')
+    if (pct >= 75) return t('steps.soClose')
+    if (pct >= 50) return t('steps.pastHalfway')
+    if (pct >= 25) return t('steps.niceStart')
+    return t('steps.letsWalk')
   }
 
   return (
@@ -175,11 +178,11 @@ const progress = Math.min(1, count / goal)
           >
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.title}>Steps</Text>
+          <Text style={styles.title}>{t('nutrition.steps')}</Text>
           {pedometerAvailable && isToday && (
             <View style={styles.autoBadge}>
               <Smartphone size={11} color={STEPS_BLUE} />
-              <Text style={[styles.autoBadgeTxt, { color: STEPS_BLUE }]}>Auto</Text>
+              <Text style={[styles.autoBadgeTxt, { color: STEPS_BLUE }]}>{t('steps.auto')}</Text>
             </View>
           )}
         </View>
@@ -192,7 +195,7 @@ const progress = Math.min(1, count / goal)
           >
             <ChevronLeft size={20} color={colors.textSecondary} />
           </TouchableOpacity>
-          <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate)}</Text>
+          <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate, today) ?? t('common.today')}</Text>
           <TouchableOpacity
             onPress={() => { if (!isToday) { setCount(0); setSelectedDate(addDays(selectedDate, 1)) } }}
             hitSlop={12}
@@ -217,7 +220,7 @@ const progress = Math.min(1, count / goal)
               <Text style={[styles.bigCount, { color: pct >= 100 ? colors.accent : STEPS_BLUE }]}>
                 {formatCount(count)}
               </Text>
-              <Text style={styles.countSub}>{isToday ? 'steps today' : 'steps on this day'}</Text>
+              <Text style={styles.countSub}>{isToday ? t('steps.stepsToday') : t('steps.stepsOnThisDay')}</Text>
 
               {/* Goal row */}
               <TouchableOpacity
@@ -226,7 +229,7 @@ const progress = Math.min(1, count / goal)
                 style={styles.goalRow}
               >
                 <Footprints size={13} color={colors.textMuted} />
-                <Text style={styles.goalText}>Goal: {formatCount(goal)}</Text>
+                <Text style={styles.goalText}>{t('steps.goal')} {formatCount(goal)}</Text>
                 <Settings2 size={11} color={colors.borderMuted} />
               </TouchableOpacity>
 
@@ -245,17 +248,17 @@ const progress = Math.min(1, count / goal)
             <View style={styles.statsCard}>
               <View style={styles.statItem}>
                 <Text style={[styles.statVal, { color: pct >= 100 ? colors.accent : STEPS_BLUE }]}>{pct}%</Text>
-                <Text style={styles.statLbl}>Progress</Text>
+                <Text style={styles.statLbl}>{t('steps.progress')}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
                 <Text style={styles.statVal}>{formatCount(count)}</Text>
-                <Text style={styles.statLbl}>Steps</Text>
+                <Text style={styles.statLbl}>{t('steps.steps')}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
                 <Text style={styles.statVal}>{Math.max(0, goal - count).toLocaleString()}</Text>
-                <Text style={styles.statLbl}>Remaining</Text>
+                <Text style={styles.statLbl}>{t('steps.remaining')}</Text>
               </View>
             </View>
 
@@ -263,7 +266,7 @@ const progress = Math.min(1, count / goal)
               <View style={styles.manualCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                   <PencilLine size={16} color={colors.textMuted} />
-                  <Text style={styles.manualTitle}>Log steps manually</Text>
+                  <Text style={styles.manualTitle}>{t('steps.logManually')}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <TextInput
@@ -292,7 +295,7 @@ const progress = Math.min(1, count / goal)
             ) : (
               <View style={styles.autoNote}>
                 <Smartphone size={14} color={colors.textMuted} />
-                <Text style={styles.autoNoteTxt}>Steps are tracked automatically from your device</Text>
+                <Text style={styles.autoNoteTxt}>{t('steps.autoTracked')}</Text>
               </View>
             ))}
           </>

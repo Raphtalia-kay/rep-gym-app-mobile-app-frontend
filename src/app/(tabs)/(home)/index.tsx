@@ -11,6 +11,8 @@ import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import TabHeader from '@/components/TabHeader'
+import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 
 function getGreeting() {
   const h = new Date().getHours()
@@ -24,7 +26,7 @@ function getToday() {
 }
 
 function formatDate() {
-  return new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Bangkok', weekday: 'long', month: 'short', day: 'numeric' })
+  return new Date().toLocaleDateString(localeCode(i18n.language), { timeZone: 'Asia/Bangkok', weekday: 'long', month: 'short', day: 'numeric' })
 }
 
 function ProgressBar({ progress, color, trackColor }: { progress: number; color: string; trackColor: string }) {
@@ -39,6 +41,7 @@ export default function HomeScreen() {
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
+  const { t } = useTranslation()
   const today = getToday()
 
   const [steps, setSteps] = useState({ count: 0 })
@@ -135,7 +138,7 @@ export default function HomeScreen() {
       >
 
         {/* ── ACTIVITY ── */}
-        <Text style={styles.sectionLabel}>ACTIVITY</Text>
+        <Text style={styles.sectionLabel}>{t('home.activity')}</Text>
         <View style={styles.card}>
           {/* Workout row */}
           <TouchableOpacity
@@ -146,9 +149,9 @@ export default function HomeScreen() {
             <View style={styles.rowLeft}>
               <Dumbbell size={20} color={colors.accent} />
               <View>
-                <Text style={styles.rowTitle}>Workout</Text>
+                <Text style={styles.rowTitle}>{t('home.workout')}</Text>
                 <Text style={styles.rowSub}>
-                  {workoutDone ? `${exerciseCount} exercises · ${totalSets} sets` : 'Tap to log workout'}
+                  {workoutDone ? `${exerciseCount} ${t('home.exercises')} · ${totalSets} ${t('home.sets')}` : t('home.tapToLogWorkout')}
                 </Text>
               </View>
             </View>
@@ -170,7 +173,7 @@ export default function HomeScreen() {
               <View style={styles.rowLeft}>
                 <Footprints size={20} color="#5B8DC8" />
                 <View>
-                  <Text style={styles.rowTitle}>Steps</Text>
+                  <Text style={styles.rowTitle}>{t('home.steps')}</Text>
                   <Text style={styles.rowSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
                 </View>
               </View>
@@ -181,7 +184,7 @@ export default function HomeScreen() {
         </View>
 
         {/* ── NUTRITION ── */}
-        <Text style={styles.sectionLabel}>NUTRITION</Text>
+        <Text style={styles.sectionLabel}>{t('home.nutrition')}</Text>
         <View style={styles.card}>
           {/* Protein */}
           <TouchableOpacity
@@ -193,7 +196,7 @@ export default function HomeScreen() {
               <View style={styles.rowLeft}>
                 <Beef size={20} color={colors.warning} />
                 <View>
-                  <Text style={styles.rowTitle}>Protein</Text>
+                  <Text style={styles.rowTitle}>{t('home.protein')}</Text>
                   <Text style={styles.rowSub}>{protein.total}g of {targets.proteinGoal}g</Text>
                 </View>
               </View>
@@ -214,7 +217,7 @@ export default function HomeScreen() {
               <View style={styles.rowLeft}>
                 <Flame size={20} color="#C8893E" />
                 <View>
-                  <Text style={styles.rowTitle}>Calories</Text>
+                  <Text style={styles.rowTitle}>{t('home.calories')}</Text>
                   <Text style={styles.rowSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
                 </View>
               </View>
@@ -235,7 +238,7 @@ export default function HomeScreen() {
               <View style={styles.rowLeft}>
                 <Droplets size={20} color="#5B8DC8" />
                 <View>
-                  <Text style={styles.rowTitle}>Water</Text>
+                  <Text style={styles.rowTitle}>{t('home.water')}</Text>
                   <Text style={styles.rowSub}>{water.total} of {targets.waterGoal} ml</Text>
                 </View>
               </View>
@@ -248,26 +251,26 @@ export default function HomeScreen() {
         {/* ── CONSISTENCY ── */}
         {consistency && (
           <>
-            <Text style={styles.sectionLabel}>CONSISTENCY</Text>
+            <Text style={styles.sectionLabel}>{t('home.consistency')}</Text>
             <View style={styles.card}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
                 <TrendingUp size={20} color={colors.accent} />
                 <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
                   <View style={{ alignItems: 'center', flex: 1 }}>
                     <Text style={[styles.statVal, { color: colors.accent }]}>{consistency.sessionsThisWeek}</Text>
-                    <Text style={styles.statLabel}>This week</Text>
+                    <Text style={styles.statLabel}>{t('home.thisWeek')}</Text>
                   </View>
                   <View style={{ width: 1, backgroundColor: colors.border }} />
                   <View style={{ alignItems: 'center', flex: 1 }}>
                     <Text style={[styles.statVal, { color: colors.accent }]}>{consistency.avgPerWeek}</Text>
-                    <Text style={styles.statLabel}>Avg / week</Text>
+                    <Text style={styles.statLabel}>{t('home.avgPerWeek')}</Text>
                   </View>
                   <View style={{ width: 1, backgroundColor: colors.border }} />
                   <View style={{ alignItems: 'center', flex: 1 }}>
                     <Text style={[styles.statVal, { color: consistency.daysSinceLast === 0 ? colors.accent : colors.textPrimary }]}>
-                      {consistency.daysSinceLast === null ? '—' : consistency.daysSinceLast === 0 ? 'Today' : `${consistency.daysSinceLast}d`}
+                      {consistency.daysSinceLast === null ? '—' : consistency.daysSinceLast === 0 ? t('common.today') : `${consistency.daysSinceLast}d`}
                     </Text>
-                    <Text style={styles.statLabel}>Last session</Text>
+                    <Text style={styles.statLabel}>{t('home.lastSession')}</Text>
                   </View>
                 </View>
               </View>

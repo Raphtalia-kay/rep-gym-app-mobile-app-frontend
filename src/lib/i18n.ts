@@ -47,6 +47,13 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+/** Maps app language code to BCP-47 locale for Intl / toLocaleDateString */
+export function localeCode(lang?: string): string {
+  if (lang === 'th') return 'th-TH'
+  if (lang === 'zh') return 'zh-TW'
+  return 'en-US'
+}
+
 /** Call once at startup — overrides device locale with user's saved preference */
 export async function loadSavedLanguage(): Promise<void> {
   const saved = await getSavedLanguage()

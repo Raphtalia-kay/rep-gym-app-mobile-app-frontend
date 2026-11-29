@@ -9,6 +9,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 
 type WorkoutSet = {
   id: string
@@ -33,7 +34,7 @@ type ExerciseGroup = {
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  return d.toLocaleDateString(localeCode(i18n.language), { weekday: 'long', month: 'long', day: 'numeric' })
 }
 
 function groupExercises(sets: WorkoutSet[]): ExerciseGroup[] {

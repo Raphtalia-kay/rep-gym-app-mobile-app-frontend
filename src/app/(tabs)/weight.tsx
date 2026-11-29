@@ -12,6 +12,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
+import i18n, { localeCode } from '@/lib/i18n'
 
 const ACCENT = '#5B8DC8'
 
@@ -29,12 +30,12 @@ function avg(arr: number[]) {
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(localeCode(i18n.language), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function formatShortDate(dateStr: string) {
   const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(localeCode(i18n.language), { month: 'short', day: 'numeric' })
 }
 
 // Simple SVG line chart

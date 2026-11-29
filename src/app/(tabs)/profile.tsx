@@ -12,6 +12,8 @@ import {
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { useAuth } from '@/context/auth'
+import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import TabHeader from '@/components/TabHeader'
 import { api } from '@/lib/api'
@@ -75,6 +77,7 @@ export default function ProfileScreen() {
   const { user, signOut } = useAuth()
   const { colors, isDark, toggleTheme } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
+  const { t } = useTranslation()
   const [profile, setProfile] = useState<ProfileData>({})
   const [streak, setStreak] = useState({ current: 0, best: 0 })
   const [loading, setLoading] = useState(true)
@@ -164,7 +167,7 @@ export default function ProfileScreen() {
     const ts = (user as any)?.createdAt
     if (ts) {
       const d = new Date(ts)
-      setJoinLabel(`Joined ${d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`)
+      setJoinLabel(`Joined ${d.toLocaleDateString(localeCode(i18n.language), { month: 'short', year: 'numeric' })}`)
     }
   }, [user])
 
@@ -179,8 +182,8 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <TabHeader
-        title="Profile"
-        subtitle="Your stats & goals"
+        title={t('profile.title')}
+        subtitle={t('profile.yourStatsGoals')}
       />
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -211,7 +214,7 @@ export default function ProfileScreen() {
             <Pressable style={{ flex: 1 }} onPress={closePicker} />
             <Animated.View style={[pickerSheet.sheet, sheetStyle]}>
               <View style={pickerSheet.handle} />
-              <Text style={pickerSheet.title}>Choose your avatar</Text>
+              <Text style={pickerSheet.title}>{t('profile.chooseYourAvatar')}</Text>
               <View style={pickerSheet.grid}>
                 {Array.from({ length: VARIANT_COUNT }).map((_, i) => {
                   const selected = pendingVariant !== undefined ? pendingVariant === i : false
@@ -233,7 +236,7 @@ export default function ProfileScreen() {
                 })}
               </View>
               <TouchableOpacity style={pickerSheet.doneBtn} onPress={confirmVariant} activeOpacity={0.9}>
-                <Text style={pickerSheet.doneTxt}>Done</Text>
+                <Text style={pickerSheet.doneTxt}>{t('common.done')}</Text>
               </TouchableOpacity>
             </Animated.View>
           </Animated.View>
@@ -246,22 +249,22 @@ export default function ProfileScreen() {
             <View style={styles.streakCard}>
                 <View style={styles.streakLeft}>
                   <Flame size={16} color="#C8893E" />
-                  <Text style={styles.streakTxt}>{streak.current} day streak</Text>
+                  <Text style={styles.streakTxt}>{streak.current} {t('profile.dayStreak')}</Text>
                 </View>
-                <Text style={styles.streakBest}>Best: {streak.best}</Text>
+                <Text style={styles.streakBest}>{t('profile.best')} {streak.best}</Text>
               </View>
 
             {/* Body info — always shown */}
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Body info</Text>
+              <Text style={styles.sectionLabel}>{t('profile.bodyInfo')}</Text>
               <TouchableOpacity activeOpacity={0.8} onPress={() => router.navigate('/(tabs)/edit-profile')}>
                 <View style={styles.infoCard}>
                   {(profile.weight || profile.height || profile.age || profile.gender) ? (
                     [
-                      { label: 'Weight', value: profile.weight ? `${profile.weight} kg` : null },
-                      { label: 'Height', value: profile.height ? `${profile.height} cm` : null },
-                      { label: 'Age', value: profile.age ? `${profile.age}` : null },
-                      { label: 'Gender', value: profile.gender ?? null },
+                      { label: t('profile.weightLabel'), value: profile.weight ? `${profile.weight} kg` : null },
+                      { label: t('profile.heightLabel'), value: profile.height ? `${profile.height} cm` : null },
+                      { label: t('profile.ageLabel'), value: profile.age ? `${profile.age}` : null },
+                      { label: t('profile.genderLabel'), value: profile.gender ?? null },
                     ].filter(r => r.value).map((row, idx, arr) => (
                       <View key={row.label}>
                         <View style={styles.infoRow}>
@@ -273,7 +276,7 @@ export default function ProfileScreen() {
                     ))
                   ) : (
                     <View style={styles.infoRow}>
-                      <Text style={styles.infoLabel}>Add your body info</Text>
+                      <Text style={styles.infoLabel}>{t('profile.addBodyInfo')}</Text>
                       <ChevronRight size={14} color={colors.textMuted} style={{ marginLeft: 'auto' as any }} />
                     </View>
                   )}
@@ -283,11 +286,11 @@ export default function ProfileScreen() {
 
             {/* Settings */}
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Settings</Text>
+              <Text style={styles.sectionLabel}>{t('profile.settings')}</Text>
               <View style={styles.infoCard}>
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/edit-targets')}>
                   <Target size={16} color="#C8893E" />
-                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>Daily targets</Text>
+                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>{t('profile.dailyTargets')}</Text>
                   <View style={styles.spacer} />
                   {targets && (
                     <Text style={styles.settingsMeta}>
@@ -299,42 +302,42 @@ export default function ProfileScreen() {
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/my-exercises')}>
                   <Dumbbell size={16} color="#C8893E" />
-                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>My exercises</Text>
+                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>{t('profile.myExercises')}</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/splits')}>
                   <LayoutList size={16} color="#C8893E" />
-                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>Splits</Text>
+                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>{t('profile.splits')}</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/weight')}>
                   <Scale size={16} color="#C8893E" />
-                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>Body weight</Text>
+                  <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>{t('profile.bodyWeight')}</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/history')}>
                   <Clock size={16} color="#5B8DC8" />
-                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>Workout history</Text>
+                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>{t('profile.workoutHistory')}</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/circuit')}>
                   <Timer size={16} color="#5B8DC8" />
-                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>Circuit / HIIT timer</Text>
+                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>{t('profile.circuitTimer')}</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <View style={styles.innerDivider} />
                 <TouchableOpacity style={styles.settingsRow} activeOpacity={0.7} onPress={() => router.navigate('/(tabs)/settings')}>
                   <Settings2 size={16} color="#5B8DC8" />
-                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>Settings</Text>
+                  <Text style={[styles.settingsRowTxt, { color: '#5B8DC8' }]}>{t('profile.settings')}</Text>
                   <View style={styles.spacer} />
                   <ChevronRight size={16} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -344,7 +347,7 @@ export default function ProfileScreen() {
             {/* Light mode toggle — functional */}
             <TouchableOpacity style={styles.modeCard} onPress={toggleTheme} activeOpacity={0.8}>
               <Sun size={16} color={colors.textSecondary} />
-              <Text style={styles.modeTxt}>Light mode</Text>
+              <Text style={styles.modeTxt}>{t('profile.lightMode')}</Text>
               <View style={styles.spacer} />
               <View style={[styles.toggleTrack, !isDark && styles.toggleTrackOn]}>
                 <View style={[styles.toggleThumb, !isDark && styles.toggleThumbOn]} />
@@ -353,7 +356,7 @@ export default function ProfileScreen() {
 
             <TouchableOpacity style={styles.logoutBtn} onPress={signOut} activeOpacity={0.8}>
               <LogOut size={16} color={colors.error} />
-              <Text style={styles.logoutTxt}>Log out</Text>
+              <Text style={styles.logoutTxt}>{t('profile.logOut')}</Text>
             </TouchableOpacity>
           </>
         )}

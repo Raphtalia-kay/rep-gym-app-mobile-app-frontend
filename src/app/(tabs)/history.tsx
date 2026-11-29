@@ -8,6 +8,8 @@ import { ChevronLeft, ChevronRight, Dumbbell, ClipboardList, TrendingUp, Search,
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 
 type Split = { id: string; name: string }
 
@@ -41,8 +43,8 @@ function parseDateParts(dateStr: string) {
   const d = new Date(dateStr + 'T00:00:00')
   return {
     dayNum: d.getDate().toString(),
-    dayName: d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
-    monthName: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    dayName: d.toLocaleDateString(localeCode(i18n.language), { weekday: 'short' }).toUpperCase(),
+    monthName: d.toLocaleDateString(localeCode(i18n.language), { month: 'short' }).toUpperCase(),
   }
 }
 
@@ -71,6 +73,7 @@ export default function HistoryScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { t } = useTranslation()
   const [groups, setGroups] = useState<DayGroup[]>([])
   const [splits, setSplits] = useState<Split[]>([])
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
@@ -126,9 +129,9 @@ export default function HistoryScreen() {
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.title}>Workout History</Text>
+          <Text style={styles.title}>{t('history.title')}</Text>
           {!loading && (
-            <Text style={styles.headerSub}>{filteredGroups.length} session{filteredGroups.length !== 1 ? 's' : ''}</Text>
+            <Text style={styles.headerSub}>{filteredGroups.length} {filteredGroups.length !== 1 ? t('history.sessions') : t('history.session')}</Text>
           )}
         </View>
         <TouchableOpacity onPress={() => router.push('/(tabs)/progress')} hitSlop={8}>
@@ -141,7 +144,7 @@ export default function HistoryScreen() {
         <Search size={15} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search exercises…"
+          placeholder={t('history.searchPlaceholder')}
           placeholderTextColor={colors.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -168,7 +171,7 @@ export default function HistoryScreen() {
             onPress={() => setSelectedSplitId(null)}
             activeOpacity={0.7}
           >
-            <Text style={[styles.filterPillTxt, selectedSplitId === null && styles.filterPillTxtActive]}>All</Text>
+            <Text style={[styles.filterPillTxt, selectedSplitId === null && styles.filterPillTxtActive]}>{t('history.all')}</Text>
           </TouchableOpacity>
           {splits.map(s => (
             <TouchableOpacity
@@ -188,8 +191,8 @@ export default function HistoryScreen() {
       ) : filteredGroups.length === 0 ? (
         <View style={styles.empty}>
           <ClipboardList size={44} color={colors.border} />
-          <Text style={styles.emptyTxt}>{groups.length === 0 ? 'No workouts yet' : 'No results found'}</Text>
-          <Text style={styles.emptyHint}>{groups.length === 0 ? 'Add your first workout to see it here' : 'Try a different search or filter'}</Text>
+          <Text style={styles.emptyTxt}>{groups.length === 0 ? t('history.noWorkouts') : t('history.noResults')}</Text>
+          <Text style={styles.emptyHint}>{groups.length === 0 ? t('history.noWorkoutsHint') : t('history.noResultsHint')}</Text>
         </View>
       ) : (
         <ScrollView
@@ -216,14 +219,14 @@ export default function HistoryScreen() {
 
                 {/* Content */}
                 <View style={styles.cardContent}>
-                  {today && <Text style={styles.todayBadge}>Today</Text>}
+                  {today && <Text style={styles.todayBadge}>{t('common.today')}</Text>}
                   <Text style={styles.exerciseList} numberOfLines={2}>
                     {g.exerciseNames.join(' · ')}
                   </Text>
                   <View style={styles.metaRow}>
                     <Dumbbell size={11} color={colors.textMuted} />
                     <Text style={styles.metaTxt}>
-                      {g.exerciseCount} exercise{g.exerciseCount !== 1 ? 's' : ''} · {g.totalSets} sets
+                      {g.exerciseCount} {g.exerciseCount !== 1 ? t('history.exercises') : t('history.exercise')} · {g.totalSets} {t('history.sets')}
                     </Text>
                   </View>
                 </View>
@@ -234,7 +237,7 @@ export default function HistoryScreen() {
           })}
           {hasMore && (
             <TouchableOpacity style={styles.loadMore} onPress={() => setPage(p => p + 1)} activeOpacity={0.7}>
-              <Text style={styles.loadMoreTxt}>Load more ({filteredGroups.length - pagedGroups.length} remaining)</Text>
+              <Text style={styles.loadMoreTxt}>{t('history.loadMore')} ({filteredGroups.length - pagedGroups.length} {t('history.remaining')})</Text>
             </TouchableOpacity>
           )}
         </ScrollView>

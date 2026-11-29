@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import i18n, { localeCode } from '@/lib/i18n'
 import ProteinCat from '@/components/ProteinCat'
 import AddMealSheet, { MealType, MEAL_TYPES } from '@/components/AddMealSheet'
 
@@ -112,7 +113,7 @@ export default function ProteinScreen() {
     if (d === today) return t('common.today')
     if (d === shiftDate(today, -1)) return t('common.yesterday')
     const [y, m, day] = d.split('-').map(Number)
-    return new Date(y, m - 1, day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    return new Date(y, m - 1, day).toLocaleDateString(localeCode(i18n.language), { weekday: 'short', month: 'short', day: 'numeric' })
   }
 
   const load = useCallback(async () => {

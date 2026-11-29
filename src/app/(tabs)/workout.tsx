@@ -6,7 +6,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
-import { Plus, Trash2, X, MoreHorizontal, ChevronLeft, ChevronRight, Dumbbell, ClipboardList } from 'lucide-react-native'
+import { Plus, X, ChevronLeft, ChevronRight, Dumbbell, ClipboardList } from 'lucide-react-native'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -682,7 +682,6 @@ export default function WorkoutScreen() {
   }, [prefill, session])
   const [editSetTarget, setEditSetTarget] = useState<WorkoutSet | null>(null)
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false)
-  const [menuVisible, setMenuVisible] = useState(false)
   const [deleteSetTarget, setDeleteSetTarget] = useState<WorkoutSet | null>(null)
   const [savedMsg, setSavedMsg] = useState<string | null>(null)
   const savedMsgOpacity = useRef(new Animated.Value(0)).current
@@ -886,11 +885,6 @@ export default function WorkoutScreen() {
             <TouchableOpacity onPress={() => router.push('/(tabs)/(home)/split-log')} hitSlop={8}>
               <ClipboardList size={20} color={colors.textSecondary} />
             </TouchableOpacity>
-            {session && (
-              <TouchableOpacity onPress={() => setMenuVisible(true)} hitSlop={8}>
-                <MoreHorizontal size={22} color={colors.textMuted} />
-              </TouchableOpacity>
-            )}
           </View>
         }
       />
@@ -1125,35 +1119,6 @@ export default function WorkoutScreen() {
         </View>
       </Modal>
 
-      {/* Overflow menu */}
-      <Modal
-        visible={menuVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMenuVisible(false)}
-      >
-        <TouchableWithoutFeedback onPress={() => setMenuVisible(false)}>
-          <View style={{ flex: 1 }}>
-            <View style={{
-              position: 'absolute', top: 88, right: 16,
-              backgroundColor: colors.surface, borderRadius: 12,
-              borderWidth: 1, borderColor: colors.border,
-              minWidth: 180,
-              shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
-              elevation: 8,
-            }}>
-              <TouchableOpacity
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14 }}
-                onPress={() => { setMenuVisible(false); setDeleteConfirmVisible(true) }}
-                activeOpacity={0.7}
-              >
-                <Trash2 size={16} color={colors.error} />
-                <Text style={{ fontSize: 14, fontWeight: '500', color: colors.error }}>{t('workout.deleteSession')}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </TouchableWithoutFeedback>
-      </Modal>
 
       {/* Saved set toast */}
       {savedMsg && (

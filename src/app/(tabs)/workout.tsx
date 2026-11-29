@@ -5,7 +5,7 @@ import {
   Modal, Animated, TouchableWithoutFeedback,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { Plus, Trash2, X, MoreHorizontal, ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
@@ -653,6 +653,7 @@ function ExercisePickerSheet({
 }
 
 export default function WorkoutScreen() {
+  const router = useRouter()
   const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
@@ -956,6 +957,22 @@ export default function WorkoutScreen() {
           ))}
         </ScrollView>
       </View>
+
+      {/* View all split sets link */}
+      {selectedSplitId && !loading && (() => {
+        const activeSplit = splits.find(s => s.id === selectedSplitId)
+        if (!activeSplit) return null
+        return (
+          <TouchableOpacity
+            style={styles.viewAllLink}
+            onPress={() => router.push(`/(tabs)/(home)/split-log?splitId=${selectedSplitId}&splitName=${encodeURIComponent(activeSplit.name)}`)}
+            activeOpacity={0.6}
+          >
+            <Text style={styles.viewAllTxt}>View all {activeSplit.name} sets</Text>
+            <ChevronRight size={13} color={colors.accent} />
+          </TouchableOpacity>
+        )
+      })()}
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
@@ -1327,5 +1344,11 @@ function makeStyles(c: ThemeColors) {
       gap: 8, backgroundColor: c.accent, borderRadius: 14, paddingVertical: 15,
     },
     logSetBtnTxt: { fontSize: 15, fontWeight: '700', color: '#fff' },
+
+    viewAllLink: {
+      flexDirection: 'row', alignItems: 'center', gap: 4,
+      marginHorizontal: 20, marginBottom: 10,
+    },
+    viewAllTxt: { fontSize: 12, fontWeight: '600', color: c.accent },
   })
 }

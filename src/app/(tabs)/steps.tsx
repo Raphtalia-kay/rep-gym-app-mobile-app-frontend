@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, AppState, TextInput, Image,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, AppState, TextInput,
 } from 'react-native'
+import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Footprints, ChevronLeft, ChevronRight, Smartphone, Settings2, PencilLine } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -148,12 +149,9 @@ const progress = Math.min(1, count / goal)
   const pct = Math.round(progress * 100)
   const ringColor = pct >= 100 ? colors.accent : STEPS_BLUE
 
-  function stepsCatGif(p: number): string {
-  if (p >= 100) return 'https://media.giphy.com/media/dWNVnp3doxjqJhSzLg/giphy.gif'
-  if (p >= 65)  return 'https://media.giphy.com/media/lkdfGw5Jl85r1p9Dga/giphy.gif'
-  if (p >= 25)  return 'https://media.giphy.com/media/cL538wuRR7rFpW3Dfe/giphy.gif'
-  return 'https://media.giphy.com/media/fZ8UkdG2j4D0GAcls9/giphy.gif'
-}
+  const stepsCat = isDark
+    ? require('@/assets/images/cats/rep-cat-steps-girl.webp')
+    : require('@/assets/images/cats/rep-cat-steps.webp')
 
   function motivationalText() {
     if (pct >= 100) return t('steps.dailyGoalReached')
@@ -213,7 +211,7 @@ const progress = Math.min(1, count / goal)
               {/* Cat hero */}
               <View style={styles.catHero}>
                 <View style={[styles.catGlow, { backgroundColor: pct >= 100 ? colors.accent : STEPS_BLUE }]} />
-                <Image source={{ uri: stepsCatGif(pct) }} style={styles.catImg} resizeMode="contain" />
+                <Image source={stepsCat} style={styles.catImg} contentFit="contain" />
               </View>
 
               {/* Big count */}

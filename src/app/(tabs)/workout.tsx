@@ -693,19 +693,25 @@ export default function WorkoutScreen() {
 
   const exerciseGroups = useMemo(() => {
     if (!session) return []
-    const keyMap = new Map<string, string>()   // lowercase key → first-seen display name
+    const keyMap = new Map<string, string>()    // lowercase key → display name
     const map = new Map<string, WorkoutSet[]>() // lowercase key → sets
+    const splitIdMap = new Map<string, string | null>() // lowercase key → splitId
     for (const s of session.sets) {
       const key = s.exerciseName.trim().toLowerCase()
       if (!keyMap.has(key)) keyMap.set(key, s.exerciseName.trim())
       const existing = map.get(key) ?? []
       map.set(key, [...existing, s])
+      if (!splitIdMap.has(key) && selectedSplitId === 'all') {
+        const owner = sessions.find(sess => sess.id === s.workoutId)
+        splitIdMap.set(key, owner?.splitId ?? null)
+      }
     }
     return Array.from(map.entries()).map(([key, sets]) => ({
       name: keyMap.get(key)!,
       sets: sets.sort((a, b) => a.setNumber - b.setNumber),
+      splitId: splitIdMap.get(key) ?? null,
     }))
-  }, [session])
+  }, [session, selectedSplitId, sessions])
 
   const totalVolume = useMemo(() => {
     if (!session) return 0
@@ -985,7 +991,17 @@ export default function WorkoutScreen() {
               exerciseGroups.map(group => (
                 <View key={group.name} style={styles.exGroup}>
                   <View style={styles.exGroupHeader}>
-                    <Text style={styles.exGroupName}>{group.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
+                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={styles.exGroupName}>{group.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
+                      {selectedSplitId === 'all' && group.splitId && (() => {
+                        const name = splits.find(s => s.id === group.splitId)?.name
+                        return name ? (
+                          <View style={styles.exSplitBadge}>
+                            <Text style={styles.exSplitBadgeTxt}>{name}</Text>
+                          </View>
+                        ) : null
+                      })()}
+                    </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       {exerciseVolume(group.sets) && (
                         <Text style={styles.exVolume}>{exerciseVolume(group.sets)}</Text>
@@ -1260,7 +1276,13 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       paddingHorizontal: 16, paddingVertical: 13,
     },
-    exGroupName: { fontSize: 15, fontWeight: '700', color: c.textPrimary, flex: 1 },
+    exGroupName: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
+    exSplitBadge: {
+      backgroundColor: c.accent + '18', borderRadius: 6,
+      paddingHorizontal: 7, paddingVertical: 2,
+      borderWidth: 1, borderColor: c.accent + '44',
+    },
+    exSplitBadgeTxt: { fontSize: 10, fontWeight: '700', color: c.accent },
     exVolume: { fontSize: 11, fontWeight: '600', color: c.textMuted },
     exAddBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 3,

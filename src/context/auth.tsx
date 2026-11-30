@@ -43,7 +43,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const res = await axios.get(`${BASE_URL}/api/auth/get-session`, {
           headers: { Authorization: `Bearer ${session}` },
         })
-        if (res.data?.user) setUser(res.data.user)
+        if (res.data?.user) {
+          setUser(res.data.user)
+          if (res.data.user.language) i18n.changeLanguage(res.data.user.language)
+        }
       } catch {
         await clearSession()
       } finally {

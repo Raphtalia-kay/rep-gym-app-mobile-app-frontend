@@ -654,6 +654,10 @@ export default function WorkoutScreen() {
   const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
   const [workingDate, setWorkingDate] = useState(() => (paramDate && paramDate !== today) ? paramDate : today)
 
+  useEffect(() => {
+    setWorkingDate((paramDate && paramDate !== today) ? paramDate : today)
+  }, [paramDate, today])
+
   const isEditingPast = workingDate !== today
 
   const [splits, setSplits] = useState<Split[]>([])

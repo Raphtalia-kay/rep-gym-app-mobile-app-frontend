@@ -381,16 +381,18 @@ export default function ProgressScreen() {
               </TouchableOpacity>
               {pickerOpen && (
                 <View style={styles.pickerList}>
-                  {exercises.map(ex => (
-                    <TouchableOpacity
-                      key={ex}
-                      style={[styles.pickerItem, exercise === ex && styles.pickerItemActive]}
-                      onPress={() => { setExercise(ex); setPickerOpen(false) }}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={[styles.pickerItemTxt, exercise === ex && { color: accent }]}>{ex}</Text>
-                    </TouchableOpacity>
-                  ))}
+                  <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+                    {exercises.map(ex => (
+                      <TouchableOpacity
+                        key={ex}
+                        style={[styles.pickerItem, exercise === ex && styles.pickerItemActive]}
+                        onPress={() => { setExercise(ex); setPickerOpen(false) }}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={[styles.pickerItemTxt, exercise === ex && { color: accent }]}>{ex}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
                 </View>
               )}
             </View>
@@ -536,7 +538,7 @@ function makeStyles(c: ThemeColors) {
     pickerList: {
       position: 'absolute', top: '100%', left: 0, right: 0,
       backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      overflow: 'hidden', maxHeight: 200, zIndex: 100,
+      maxHeight: 200, zIndex: 100,
     },
     pickerItem: { paddingHorizontal: 14, paddingVertical: 10 },
     pickerItemActive: { backgroundColor: c.surface },

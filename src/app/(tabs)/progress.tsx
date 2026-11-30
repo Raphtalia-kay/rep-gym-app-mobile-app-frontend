@@ -1,10 +1,10 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl,
+  ActivityIndicator, RefreshControl, Modal, Pressable,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronDown, TrendingUp, BarChart2, Flame, Trophy, Zap, Calendar, Clock } from 'lucide-react-native'
+import { ChevronLeft, ChevronDown, TrendingUp, BarChart2, Flame, Trophy, Zap, Calendar, Clock, Check } from 'lucide-react-native'
 import Svg, { Path, Circle, Rect, Line, Text as SvgText, Defs, LinearGradient, Stop } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
@@ -387,29 +387,38 @@ export default function ProgressScreen() {
             </View>
 
             {/* Exercise picker */}
-            <View style={{ marginBottom: 10, zIndex: 10 }}>
+            <View style={{ marginBottom: 10 }}>
               <Text style={styles.fieldLabel}>{t('progress.exercise')}</Text>
-              <TouchableOpacity style={styles.picker} onPress={() => setPickerOpen(v => !v)} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.picker} onPress={() => setPickerOpen(true)} activeOpacity={0.8}>
                 <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? t('progress.selectExercise')}</Text>
-                <ChevronDown size={14} color={colors.textMuted} />
+                <ChevronDown size={15} color={colors.textMuted} />
               </TouchableOpacity>
-              {pickerOpen && (
-                <View style={styles.pickerList}>
-                  <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled>
-                    {exercises.map(ex => (
+            </View>
+
+            {/* Exercise picker modal */}
+            <Modal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)}>
+              <Pressable style={styles.pickerBackdrop} onPress={() => setPickerOpen(false)} />
+              <View style={styles.pickerSheet}>
+                <View style={styles.pickerHandle} />
+                <Text style={styles.pickerSheetTitle}>{t('progress.exercise')}</Text>
+                <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                  {exercises.map((ex, i) => {
+                    const selected = exercise === ex
+                    return (
                       <TouchableOpacity
                         key={ex}
-                        style={[styles.pickerItem, exercise === ex && styles.pickerItemActive]}
+                        style={[styles.pickerItem, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
                         onPress={() => { setExercise(ex); setPickerOpen(false) }}
                         activeOpacity={0.7}
                       >
-                        <Text style={[styles.pickerItemTxt, exercise === ex && { color: accent }]}>{ex}</Text>
+                        <Text style={[styles.pickerItemTxt, selected && { color: accent, fontWeight: '700' }]}>{ex}</Text>
+                        {selected && <Check size={15} color={accent} />}
                       </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
-            </View>
+                    )
+                  })}
+                </ScrollView>
+              </View>
+            </Modal>
 
             {/* Metric pills */}
             <View style={{ marginBottom: 12 }}>
@@ -562,18 +571,30 @@ function makeStyles(c: ThemeColors) {
     fieldLabel: { fontSize: 11, color: c.textMuted, fontWeight: '500', marginBottom: 6 },
     picker: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 10, paddingVertical: 9,
+      backgroundColor: c.elevated, borderRadius: 12, borderWidth: 1, borderColor: c.border,
+      paddingHorizontal: 14, paddingVertical: 12,
     },
-    pickerTxt: { fontSize: 13, fontWeight: '600', color: c.textPrimary, flex: 1 },
-    pickerList: {
-      position: 'absolute', top: '100%', left: 0, right: 0,
-      backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      maxHeight: 200, zIndex: 100,
+    pickerTxt: { fontSize: 14, fontWeight: '600', color: c.textPrimary, flex: 1 },
+    pickerBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
+    pickerSheet: {
+      backgroundColor: c.surface,
+      borderTopLeftRadius: 20, borderTopRightRadius: 20,
+      paddingHorizontal: 0, paddingBottom: 40, maxHeight: '70%',
     },
-    pickerItem: { paddingHorizontal: 14, paddingVertical: 10 },
-    pickerItemActive: { backgroundColor: c.surface },
-    pickerItemTxt: { fontSize: 13, color: c.textPrimary },
+    pickerHandle: {
+      width: 36, height: 4, borderRadius: 2,
+      backgroundColor: c.borderMuted, alignSelf: 'center', marginTop: 10, marginBottom: 4,
+    },
+    pickerSheetTitle: {
+      fontSize: 13, fontWeight: '600', color: c.textMuted,
+      paddingHorizontal: 20, paddingVertical: 12,
+      borderBottomWidth: 1, borderBottomColor: c.border,
+    },
+    pickerItem: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: 20, paddingVertical: 15,
+    },
+    pickerItemTxt: { fontSize: 15, color: c.textPrimary },
     metricPill: {
       paddingHorizontal: 14, paddingVertical: 7,
       borderRadius: 20, borderWidth: 1, borderColor: c.borderMuted,

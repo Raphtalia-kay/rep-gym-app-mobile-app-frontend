@@ -372,33 +372,31 @@ export default function ProgressScreen() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t('progress.progression')}</Text>
 
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', marginBottom: 12 }}>
-              {/* Exercise picker */}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.fieldLabel}>{t('progress.exercise')}</Text>
-                <TouchableOpacity style={styles.picker} onPress={() => setPickerOpen(v => !v)} activeOpacity={0.8}>
-                  <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? t('progress.selectExercise')}</Text>
-                  <ChevronDown size={14} color={colors.textMuted} />
-                </TouchableOpacity>
-              </View>
+            {/* Exercise picker */}
+            <View style={{ marginBottom: 10 }}>
+              <Text style={styles.fieldLabel}>{t('progress.exercise')}</Text>
+              <TouchableOpacity style={styles.picker} onPress={() => setPickerOpen(v => !v)} activeOpacity={0.8}>
+                <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? t('progress.selectExercise')}</Text>
+                <ChevronDown size={14} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
 
-              {/* Metric pills */}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.fieldLabel}>{t('progress.metric')}</Text>
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  {(['1rm', 'weight', 'reps'] as ExerciseMetric[]).map(m => (
-                    <TouchableOpacity
-                      key={m}
-                      style={[styles.metricPill, metric === m && { backgroundColor: accent + '20', borderColor: accent + '55' }]}
-                      onPress={() => setMetric(m)}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={[styles.metricPillTxt, metric === m && { color: accent, fontWeight: '700' }]}>
-                        {m === '1rm' ? 'Est. 1RM' : m === 'weight' ? 'Weight' : 'Reps'}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+            {/* Metric pills */}
+            <View style={{ marginBottom: 12 }}>
+              <Text style={styles.fieldLabel}>{t('progress.metric')}</Text>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {(['1rm', 'weight', 'reps'] as ExerciseMetric[]).map(m => (
+                  <TouchableOpacity
+                    key={m}
+                    style={[styles.metricPill, metric === m && { backgroundColor: accent + '20', borderColor: accent + '55' }]}
+                    onPress={() => setMetric(m)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.metricPillTxt, metric === m && { color: accent, fontWeight: '700' }]}>
+                      {m === '1rm' ? 'Est. 1RM' : m === 'weight' ? 'Weight' : 'Reps'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
 
@@ -543,11 +541,11 @@ function makeStyles(c: ThemeColors) {
     pickerItemActive: { backgroundColor: c.surface },
     pickerItemTxt: { fontSize: 13, color: c.textPrimary },
     metricPill: {
-      paddingHorizontal: 8, paddingVertical: 5,
-      borderRadius: 8, borderWidth: 1, borderColor: c.borderMuted,
+      paddingHorizontal: 14, paddingVertical: 7,
+      borderRadius: 20, borderWidth: 1, borderColor: c.borderMuted,
       backgroundColor: c.elevated,
     },
-    metricPillTxt: { fontSize: 11, fontWeight: '500', color: c.textMuted },
+    metricPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
     periodPill: {
       paddingHorizontal: 12, paddingVertical: 6,
       borderRadius: 20, borderWidth: 1, borderColor: c.borderMuted,

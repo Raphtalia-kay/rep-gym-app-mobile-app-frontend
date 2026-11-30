@@ -185,7 +185,21 @@
     "volume": "训练量",
     "personalRecords": "个人记录",
     "selectExercise": "选择动作",
-    "notEnoughData": "数据不足"
+    "notEnoughData": "数据不足",
+    "noData": "暂无数据",
+    "est1rm": "预估1RM",
+    "maxWeight": "最大重量",
+    "maxReps": "最多次数",
+    "maxWt": "最大重量",
+    "oneRM": "1RM",
+    "periodDay": "日",
+    "periodWeek": "周",
+    "periodMonth": "月",
+    "periodYear": "年",
+    "currentStreak": "当前连续",
+    "lastWorkout": "最近训练",
+    "days": "天",
+    "day": "天"
   },
   "circuit": {
     "title": "循环 / HIIT",

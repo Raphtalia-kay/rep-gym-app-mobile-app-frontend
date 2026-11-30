@@ -177,7 +177,7 @@
     "deleteMessage": "เซตทั้งหมดในวันนี้จะถูกลบ"
   },
   "progress": {
-    "title": "Analytics",
+    "title": "วิเคราะห์",
     "subtitle": "ความคืบหน้า ปริมาณ ความสม่ำเสมอ และสถิติสูงสุด",
     "exercise": "ท่า",
     "metric": "ตัวชี้วัด",
@@ -185,7 +185,21 @@
     "volume": "ปริมาณ",
     "personalRecords": "สถิติส่วนตัว",
     "selectExercise": "เลือกท่า",
-    "notEnoughData": "ข้อมูลไม่เพียงพอ"
+    "notEnoughData": "ข้อมูลไม่เพียงพอ",
+    "noData": "ยังไม่มีข้อมูล",
+    "est1rm": "ประมาณ 1RM",
+    "maxWeight": "น้ำหนักสูงสุด",
+    "maxReps": "ครั้งสูงสุด",
+    "maxWt": "น้ำหนักสูงสุด",
+    "oneRM": "1RM",
+    "periodDay": "วัน",
+    "periodWeek": "สัปดาห์",
+    "periodMonth": "เดือน",
+    "periodYear": "ปี",
+    "currentStreak": "สถิติต่อเนื่อง",
+    "lastWorkout": "ออกกำลังกายล่าสุด",
+    "days": "วัน",
+    "day": "วัน"
   },
   "circuit": {
     "title": "เซอร์กิต / HIIT",

@@ -40,7 +40,7 @@ export async function registerPushToken() {
       token,
       platform: Platform.OS,
     })
-  } catch {}
+  } catch (e) { console.error(e) }
 }
 
 export type DailyData = {

@@ -45,10 +45,10 @@ function getMonthLabel(dateStr: string) {
 }
 
 // ── Line chart ───────────────────────────────────────────────────────────────
-function LineChart({ points, color, borderColor }: { points: { x: string; y: number; date: string }[]; color: string; borderColor: string }) {
+function LineChart({ points, color, borderColor, noDataLabel }: { points: { x: string; y: number; date: string }[]; color: string; borderColor: string; noDataLabel: string }) {
   if (points.length === 0) return (
     <View style={{ height: 160, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 12, color: borderColor }}>No data yet</Text>
+      <Text style={{ fontSize: 12, color: borderColor }}>{noDataLabel}</Text>
     </View>
   )
   if (points.length === 1) {
@@ -111,10 +111,10 @@ function LineChart({ points, color, borderColor }: { points: { x: string; y: num
 }
 
 // ── Bar chart ────────────────────────────────────────────────────────────────
-function BarChart({ bars, color, borderColor }: { bars: { label: string; value: number }[]; color: string; borderColor: string }) {
+function BarChart({ bars, color, borderColor, noDataLabel }: { bars: { label: string; value: number }[]; color: string; borderColor: string; noDataLabel: string }) {
   if (bars.length === 0 || bars.every(b => b.value === 0)) return (
     <View style={{ height: 140, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 12, color: borderColor }}>No data yet</Text>
+      <Text style={{ fontSize: 12, color: borderColor }}>{noDataLabel}</Text>
     </View>
   )
 
@@ -432,22 +432,22 @@ export default function ProgressScreen() {
                     activeOpacity={0.7}
                   >
                     <Text style={[styles.metricPillTxt, metric === m && { color: accent, fontWeight: '700' }]}>
-                      {m === '1rm' ? 'Est. 1RM' : m === 'weight' ? 'Weight' : 'Reps'}
+                      {m === '1rm' ? t('progress.est1rm') : m === 'weight' ? t('home.weight') : t('workout.reps')}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
 
-            <LineChart points={exercisePoints} color={accent} borderColor={colors.borderMuted} />
+            <LineChart points={exercisePoints} color={accent} borderColor={colors.borderMuted} noDataLabel={t('progress.noData')} />
 
             {/* PR summary row */}
             {exPR && (
               <View style={styles.prSummaryRow}>
                 {[
-                  { label: 'Max weight', value: `${exPR.maxWeight.toFixed(1)} ${unit}`, date: formatDateLabel(exPR.maxWeightDate) },
-                  { label: 'Max reps', value: `${exPR.maxReps}`, date: formatDateLabel(exPR.maxRepsDate) },
-                  { label: 'Est. 1RM', value: `${exPR.best1RM.toFixed(1)} ${unit}`, date: formatDateLabel(exPR.best1RMDate) },
+                  { label: t('progress.maxWeight'), value: `${exPR.maxWeight.toFixed(1)} ${unit}`, date: formatDateLabel(exPR.maxWeightDate) },
+                  { label: t('progress.maxReps'), value: `${exPR.maxReps}`, date: formatDateLabel(exPR.maxRepsDate) },
+                  { label: t('progress.est1rm'), value: `${exPR.best1RM.toFixed(1)} ${unit}`, date: formatDateLabel(exPR.best1RMDate) },
                 ].map((item, i, arr) => (
                   <View key={item.label} style={[styles.prSummaryCell, i < arr.length - 1 && styles.prSummaryCellBorder]}>
                     <Text style={styles.prSummaryLabel}>{item.label}</Text>
@@ -474,21 +474,21 @@ export default function ProgressScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={[styles.periodPillTxt, volumePeriod === p && { color: accent, fontWeight: '700' }]}>
-                    {p.charAt(0).toUpperCase() + p.slice(1)}
+                    {p === 'day' ? t('progress.periodDay') : p === 'week' ? t('progress.periodWeek') : p === 'month' ? t('progress.periodMonth') : t('progress.periodYear')}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <BarChart bars={volumeBars} color={accent} borderColor={colors.borderMuted} />
+            <BarChart bars={volumeBars} color={accent} borderColor={colors.borderMuted} noDataLabel={t('progress.noData')} />
           </View>
 
           {/* ── Consistency stats 2×2 ── */}
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
             {([
-              { label: 'THIS WEEK', value: `${thisWeekSessions}`, sub: thisWeekSessions !== 1 ? 'sessions' : 'session', icon: <Calendar size={13} color={accent} /> },
-              { label: 'AVG / WEEK', value: `${avgPerWeek}`, sub: 'sessions', icon: <Zap size={13} color={accent} /> },
-              { label: 'CURRENT STREAK', value: `${currentStreak}`, sub: currentStreak !== 1 ? 'days' : 'day', icon: <Flame size={13} color={accent} /> },
-              { label: 'LAST WORKOUT', value: lastWorkout ?? '—', sub: '', icon: <Clock size={13} color={accent} /> },
+              { label: t('home.thisWeek').toUpperCase(), value: `${thisWeekSessions}`, sub: thisWeekSessions !== 1 ? t('history.sessions') : t('history.session'), icon: <Calendar size={13} color={accent} /> },
+              { label: t('home.avgPerWeek').toUpperCase(), value: `${avgPerWeek}`, sub: t('history.sessions'), icon: <Zap size={13} color={accent} /> },
+              { label: t('progress.currentStreak').toUpperCase(), value: `${currentStreak}`, sub: currentStreak !== 1 ? t('progress.days') : t('progress.day'), icon: <Flame size={13} color={accent} /> },
+              { label: t('progress.lastWorkout').toUpperCase(), value: lastWorkout ?? '—', sub: '', icon: <Clock size={13} color={accent} /> },
             ] as const).map(item => (
               <View key={item.label} style={styles.statCard}>
                 <View style={styles.statIconRow}>
@@ -511,10 +511,10 @@ export default function ProgressScreen() {
               <View style={styles.prTable}>
                 {/* Header */}
                 <View style={[styles.prRow, styles.prHeader]}>
-                  <Text style={[styles.prCell, styles.prHeaderTxt, { flex: 2 }]}>Exercise</Text>
-                  <Text style={[styles.prCell, styles.prHeaderTxt]}>Max wt</Text>
-                  <Text style={[styles.prCell, styles.prHeaderTxt]}>Max reps</Text>
-                  <Text style={[styles.prCell, styles.prHeaderTxt]}>1RM</Text>
+                  <Text style={[styles.prCell, styles.prHeaderTxt, { flex: 2 }]}>{t('progress.exercise')}</Text>
+                  <Text style={[styles.prCell, styles.prHeaderTxt]}>{t('progress.maxWt')}</Text>
+                  <Text style={[styles.prCell, styles.prHeaderTxt]}>{t('progress.maxReps')}</Text>
+                  <Text style={[styles.prCell, styles.prHeaderTxt]}>{t('progress.oneRM')}</Text>
                 </View>
                 {personalRecords.map((pr, i) => (
                   <View key={pr.name}>

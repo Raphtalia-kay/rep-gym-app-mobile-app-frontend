@@ -26,7 +26,7 @@ export async function saveLanguage(lang: Language): Promise<void> {
     Platform.OS === 'web'
       ? localStorage.setItem(LANG_KEY, lang)
       : await SecureStore.setItemAsync(LANG_KEY, lang)
-  } catch {}
+  } catch (e) { console.error(e) }
 }
 
 function detectDeviceLanguage(): Language {

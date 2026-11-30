@@ -185,7 +185,21 @@
     "volume": "Volume",
     "personalRecords": "Personal Records",
     "selectExercise": "Select exercise",
-    "notEnoughData": "Not enough data"
+    "notEnoughData": "Not enough data",
+    "noData": "No data yet",
+    "est1rm": "Est. 1RM",
+    "maxWeight": "Max weight",
+    "maxReps": "Max reps",
+    "maxWt": "Max wt",
+    "oneRM": "1RM",
+    "periodDay": "Day",
+    "periodWeek": "Week",
+    "periodMonth": "Month",
+    "periodYear": "Year",
+    "currentStreak": "Current streak",
+    "lastWorkout": "Last workout",
+    "days": "days",
+    "day": "day"
   },
   "circuit": {
     "title": "Circuit / HIIT",

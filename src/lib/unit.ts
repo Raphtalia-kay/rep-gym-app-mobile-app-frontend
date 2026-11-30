@@ -19,7 +19,7 @@ export async function saveUnit(unit: WeightUnit): Promise<void> {
     Platform.OS === 'web'
       ? localStorage.setItem(UNIT_KEY, unit)
       : await SecureStore.setItemAsync(UNIT_KEY, unit)
-  } catch {}
+  } catch (e) { console.error(e) }
 }
 
 /** Convert stored kg value to display unit */

@@ -18,7 +18,7 @@ async function writeRaw(list: string[]): Promise<void> {
     Platform.OS === 'web'
       ? localStorage.setItem(CATALOG_KEY, val)
       : await SecureStore.setItemAsync(CATALOG_KEY, val)
-  } catch {}
+  } catch (e) { console.error(e) }
 }
 
 export async function getCatalog(): Promise<string[]> {

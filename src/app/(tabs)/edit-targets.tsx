@@ -96,9 +96,9 @@ export default function EditTargetsScreen() {
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
                   <GymCat size={28} pose="steps" isDark={isDark} />
-                  <Text style={[styles.label, { color: '#60A5FA' }]}>{t('editTargets.stepsGoal')}</Text>
+                  <Text style={[styles.label, { color: '#C8893E' }]}>{t('editTargets.stepsGoal')}</Text>
                 </View>
-                <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
+                <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
                   <TextInput
                     style={styles.input}
                     value={steps}
@@ -134,9 +134,9 @@ export default function EditTargetsScreen() {
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
                   <GymCat size={28} pose="default" isDark={isDark} />
-                  <Text style={[styles.label, { color: '#60A5FA' }]}>{t('editTargets.waterGoal')}</Text>
+                  <Text style={[styles.label, { color: '#C8893E' }]}>{t('editTargets.waterGoal')}</Text>
                 </View>
-                <View style={[styles.inputRow, { borderColor: '#60A5FA33' }]}>
+                <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
                   <TextInput
                     style={styles.input}
                     value={waterMl}

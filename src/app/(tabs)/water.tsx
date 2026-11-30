@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
+import { useState, useCallback, useEffect, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
@@ -91,7 +91,7 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(400)).current
   const [amount, setAmount] = useState('')
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   useEffect(() => {
     if (visible) {
@@ -250,7 +250,7 @@ export default function WaterScreen() {
       >
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/(home)')}
             hitSlop={8} style={styles.backBtn}
           >
             <ChevronLeft size={22} color={colors.textPrimary} />

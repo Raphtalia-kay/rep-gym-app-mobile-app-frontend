@@ -88,6 +88,9 @@
   },
   "home": {
     "greeting": "สวัสดี",
+    "greetingMorning": "อรุณสวัสดิ์",
+    "greetingAfternoon": "สวัสดีตอนบ่าย",
+    "greetingEvening": "สวัสดีตอนเย็น",
     "calories": "แคลอรี่",
     "protein": "โปรตีน",
     "steps": "ก้าวเดิน",

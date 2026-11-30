@@ -14,11 +14,11 @@ import TabHeader from '@/components/TabHeader'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
 
-function getGreeting() {
+function getGreetingKey() {
   const h = new Date().getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
+  if (h < 12) return 'home.greetingMorning'
+  if (h < 18) return 'home.greetingAfternoon'
+  return 'home.greetingEvening'
 }
 
 function getToday() {
@@ -53,7 +53,7 @@ export default function HomeScreen() {
   const [consistency, setConsistency] = useState<{ sessionsThisWeek: number; avgPerWeek: number; daysSinceLast: number | null } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState(false)
-  const [greeting] = useState(getGreeting())
+  const greeting = t(getGreetingKey())
   const [dateLabel] = useState(formatDate())
 
   const load = useCallback(async () => {

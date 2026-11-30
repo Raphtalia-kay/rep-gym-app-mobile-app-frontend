@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from 'react'
+import { useState, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
@@ -25,7 +25,7 @@ export default function NewPasswordScreen() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const confirmRef = useRef<TextInput>(null)
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   async function handleReset() {
     setError('')

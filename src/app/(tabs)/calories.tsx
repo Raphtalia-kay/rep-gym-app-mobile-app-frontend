@@ -187,7 +187,7 @@ export default function CaloriesScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CAL_COLOR} />}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} hitSlop={8} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/(home)')} hitSlop={8} style={styles.backBtn}>
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>{t('nutrition.calories')}</Text>

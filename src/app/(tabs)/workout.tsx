@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
+import { useState, useCallback, useEffect, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
@@ -98,7 +98,7 @@ function LogSetSheet({
   const [logSplitId, setLogSplitId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [logging, setLogging] = useState(false)
-  const exRef = useRef<TextInput>(null)
+  const exRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   useEffect(() => {
     if (visible) {
@@ -473,8 +473,8 @@ function ExercisePickerSheet({
   const [search, setSearch] = useState('')
   const [showNew, setShowNew] = useState(false)
   const [newName, setNewName] = useState('')
-  const searchRef = useRef<TextInput>(null)
-  const newRef = useRef<TextInput>(null)
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null)
+  const newRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   useEffect(() => {
     if (visible) {

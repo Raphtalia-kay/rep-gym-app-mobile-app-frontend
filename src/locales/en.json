@@ -88,6 +88,9 @@
   },
   "home": {
     "greeting": "Hello",
+    "greetingMorning": "Good morning",
+    "greetingAfternoon": "Good afternoon",
+    "greetingEvening": "Good evening",
     "calories": "Calories",
     "protein": "Protein",
     "steps": "Steps",

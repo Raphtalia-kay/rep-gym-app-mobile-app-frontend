@@ -88,7 +88,7 @@ export default function ProfileSetupScreen() {
       }
     } catch {}
     setLoading(false)
-    router.replace('/(tabs)')
+    router.replace('/(tabs)/(home)')
   }
 
   return (
@@ -232,7 +232,7 @@ export default function ProfileSetupScreen() {
           </TouchableOpacity>
 
           <View style={{ height: 16 }} />
-          <TouchableOpacity onPress={() => router.replace('/(tabs)')} activeOpacity={0.7} style={{ alignItems: 'center' }}>
+          <TouchableOpacity onPress={() => router.replace('/(tabs)/(home)')} activeOpacity={0.7} style={{ alignItems: 'center' }}>
             <Text style={styles.skipTxt}>{t('profileSetup.skipForNow')}</Text>
           </TouchableOpacity>
           <View style={{ height: 16 }} />

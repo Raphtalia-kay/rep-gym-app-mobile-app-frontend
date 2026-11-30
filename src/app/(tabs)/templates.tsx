@@ -132,7 +132,7 @@ export default function TemplatesScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+          onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/(home)')}
           hitSlop={8}
         >
           <ChevronLeft size={22} color={colors.textPrimary} />

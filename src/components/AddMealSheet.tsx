@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ComponentRef } from 'react'
 import {
   View, Text, TouchableOpacity, TextInput,
   Modal, Animated, TouchableWithoutFeedback,
@@ -47,7 +47,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
   const [calories, setCalories] = useState('')
   const [protein, setProtein] = useState('')
   const [error, setError] = useState('')
-  const nameRef = useRef<TextInput>(null)
+  const nameRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   useEffect(() => {
     if (visible) {

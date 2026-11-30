@@ -95,7 +95,7 @@ function AuthGuard() {
     } else if (user && user.emailVerified === false && !inVerifyEmail) {
       router.replace(`/(auth)/verify-email?email=${encodeURIComponent(user.email)}`)
     } else if (user && inAuthGroup && !inProfileSetup && !inVerifyEmail && !inResetPassword && !inNewPassword) {
-      router.replace('/(tabs)')
+      router.replace('/(tabs)/(home)')
     }
   }, [user, isLoading, segments, onboardingChecked, onboardingSeen])
 

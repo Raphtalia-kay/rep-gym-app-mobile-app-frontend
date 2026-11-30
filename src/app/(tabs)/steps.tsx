@@ -170,7 +170,7 @@ const progress = Math.min(1, count / goal)
       >
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/(home)')}
             hitSlop={8}
             style={styles.backBtn}
           >

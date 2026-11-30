@@ -88,6 +88,9 @@
   },
   "home": {
     "greeting": "你好",
+    "greetingMorning": "早上好",
+    "greetingAfternoon": "下午好",
+    "greetingEvening": "晚上好",
     "calories": "卡路里",
     "protein": "蛋白质",
     "steps": "步数",

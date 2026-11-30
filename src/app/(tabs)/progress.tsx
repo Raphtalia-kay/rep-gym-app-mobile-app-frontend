@@ -373,12 +373,26 @@ export default function ProgressScreen() {
             <Text style={styles.cardTitle}>{t('progress.progression')}</Text>
 
             {/* Exercise picker */}
-            <View style={{ marginBottom: 10 }}>
+            <View style={{ marginBottom: 10, zIndex: 10 }}>
               <Text style={styles.fieldLabel}>{t('progress.exercise')}</Text>
               <TouchableOpacity style={styles.picker} onPress={() => setPickerOpen(v => !v)} activeOpacity={0.8}>
                 <Text style={styles.pickerTxt} numberOfLines={1}>{exercise ?? t('progress.selectExercise')}</Text>
                 <ChevronDown size={14} color={colors.textMuted} />
               </TouchableOpacity>
+              {pickerOpen && (
+                <View style={styles.pickerList}>
+                  {exercises.map(ex => (
+                    <TouchableOpacity
+                      key={ex}
+                      style={[styles.pickerItem, exercise === ex && styles.pickerItemActive]}
+                      onPress={() => { setExercise(ex); setPickerOpen(false) }}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={[styles.pickerItemTxt, exercise === ex && { color: accent }]}>{ex}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
             </View>
 
             {/* Metric pills */}
@@ -399,21 +413,6 @@ export default function ProgressScreen() {
                 ))}
               </View>
             </View>
-
-            {pickerOpen && (
-              <View style={styles.pickerList}>
-                {exercises.map(ex => (
-                  <TouchableOpacity
-                    key={ex}
-                    style={[styles.pickerItem, exercise === ex && styles.pickerItemActive]}
-                    onPress={() => { setExercise(ex); setPickerOpen(false) }}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={[styles.pickerItemTxt, exercise === ex && { color: accent }]}>{ex}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
 
             <LineChart points={exercisePoints} color={accent} borderColor={colors.borderMuted} />
 
@@ -524,6 +523,7 @@ function makeStyles(c: ThemeColors) {
     card: {
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border, padding: 16, gap: 0,
+      overflow: 'visible',
     },
     cardTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary, marginBottom: 14 },
     fieldLabel: { fontSize: 11, color: c.textMuted, fontWeight: '500', marginBottom: 6 },
@@ -534,8 +534,9 @@ function makeStyles(c: ThemeColors) {
     },
     pickerTxt: { fontSize: 13, fontWeight: '600', color: c.textPrimary, flex: 1 },
     pickerList: {
+      position: 'absolute', top: '100%', left: 0, right: 0,
       backgroundColor: c.elevated, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      overflow: 'hidden', maxHeight: 180, marginBottom: 10,
+      overflow: 'hidden', maxHeight: 200, zIndex: 100,
     },
     pickerItem: { paddingHorizontal: 14, paddingVertical: 10 },
     pickerItemActive: { backgroundColor: c.surface },

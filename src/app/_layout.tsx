@@ -46,7 +46,7 @@ function AuthGuard() {
         stepsGoal: profileRes.data.targets?.stepsGoal ?? 10000,
         workoutLogged: (summaryRes.data.workouts?.length ?? 0) > 0,
       })
-    } catch {}
+    } catch (e) { console.error(e) }
   }
 
   useEffect(() => {

@@ -183,7 +183,7 @@ export default function ProgressScreen() {
       const [res, savedUnit] = await Promise.all([api.get('/api/workouts'), getUnit()])
       setWorkouts(res.data)
       setUnit(savedUnit)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [])
 
   useEffect(() => {

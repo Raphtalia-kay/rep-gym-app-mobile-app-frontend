@@ -124,7 +124,7 @@ export default function ProteinScreen() {
       ])
       setData(mealsRes.data)
       if (profileRes.data.targets?.proteinGoal) setGoal(profileRes.data.targets.proteinGoal)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [date])
 
   useEffect(() => {

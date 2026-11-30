@@ -21,7 +21,7 @@ async function markOnboardingSeen() {
     } else {
       await SecureStore.setItemAsync('onboarding_seen', '1')
     }
-  } catch {}
+  } catch (e) { console.error(e) }
 }
 
 

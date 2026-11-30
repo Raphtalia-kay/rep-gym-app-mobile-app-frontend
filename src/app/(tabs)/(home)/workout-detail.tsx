@@ -64,7 +64,7 @@ export default function WorkoutDetailScreen() {
     try {
       const res = await api.get(`/api/workouts?date=${date}`)
       setWorkout(res.data?.[0] ?? null)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [date])
 
   useEffect(() => {

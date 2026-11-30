@@ -31,7 +31,7 @@ async function saveHidden(list: string[]): Promise<void> {
     Platform.OS === 'web'
       ? localStorage.setItem(HIDDEN_KEY, val)
       : await SecureStore.setItemAsync(HIDDEN_KEY, val)
-  } catch {}
+  } catch (e) { console.error(e) }
 }
 
 type Targets = { proteinGoal: number; stepsGoal: number }
@@ -66,7 +66,7 @@ export default function SettingsScreen() {
         }
       }
       setExercises([...names].filter(n => !hidden.includes(n)))
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [])
 
   useEffect(() => {

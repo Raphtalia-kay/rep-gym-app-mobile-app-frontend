@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function signOut() {
     try {
       await api.post('/api/auth/sign-out')
-    } catch {}
+    } catch (e) { console.error(e) }
     await clearSession()
     setUser(null)
   }

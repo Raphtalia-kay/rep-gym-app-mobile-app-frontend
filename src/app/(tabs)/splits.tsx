@@ -133,7 +133,7 @@ export default function SplitsScreen() {
     try {
       const res = await api.get('/api/splits')
       setSplits(res.data)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [])
 
   useEffect(() => {

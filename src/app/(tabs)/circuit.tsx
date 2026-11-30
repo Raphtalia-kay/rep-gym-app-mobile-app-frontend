@@ -269,7 +269,7 @@ export default function CircuitScreen() {
         setCircuits(cs => [...cs, data as Circuit])
       }
       setView('list')
-    } catch {}
+    } catch (e) { console.error(e) }
   }
 
   function deleteCircuit(id: string) {

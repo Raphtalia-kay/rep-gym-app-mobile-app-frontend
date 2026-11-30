@@ -83,7 +83,7 @@ async function getSavedMode(): Promise<boolean | null> {
       : await SecureStore.getItemAsync(STORAGE_KEY)
     if (v === 'dark') return true
     if (v === 'light') return false
-  } catch {}
+  } catch (e) { console.error(e) }
   return null
 }
 
@@ -95,7 +95,7 @@ async function saveMode(isDark: boolean) {
     } else {
       await SecureStore.setItemAsync(STORAGE_KEY, v)
     }
-  } catch {}
+  } catch (e) { console.error(e) }
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

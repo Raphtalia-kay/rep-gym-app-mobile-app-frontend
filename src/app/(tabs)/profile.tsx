@@ -98,7 +98,7 @@ export default function ProfileScreen() {
           ? localStorage.getItem(avatarKey)
           : await SecureStore.getItemAsync(avatarKey)
         if (saved !== null && saved !== undefined) setAvatarVariant(Number(saved))
-      } catch {}
+      } catch (e) { console.error(e) }
     }
     loadVariant()
   }, [avatarKey])
@@ -127,7 +127,7 @@ export default function ProfileScreen() {
         } else {
           await SecureStore.setItemAsync(avatarKey, String(pendingVariant))
         }
-      } catch {}
+      } catch (e) { console.error(e) }
     }
     closePicker()
   }
@@ -155,7 +155,7 @@ export default function ProfileScreen() {
         gender: d.profile?.gender,
       })
       setStreak(computeStreak(workoutsRes.data ?? []))
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [])
 
   useFocusEffect(useCallback(() => {

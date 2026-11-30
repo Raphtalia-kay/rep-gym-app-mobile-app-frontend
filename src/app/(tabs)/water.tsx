@@ -199,7 +199,7 @@ export default function WaterScreen() {
       ])
       setData(waterRes.data)
       if (profileRes.data.targets?.waterGoal) setGoal(profileRes.data.targets.waterGoal)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [date])
 
   useEffect(() => {

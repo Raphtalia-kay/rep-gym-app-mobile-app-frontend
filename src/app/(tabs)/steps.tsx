@@ -105,7 +105,7 @@ export default function StepsScreen() {
       // For past dates always use backend; for today only use backend if no pedometer
       if (!pedometerAvailable || selectedDate !== getToday()) setCount(stepsRes.data.count ?? 0)
       if (profileRes.data.targets?.stepsGoal) setGoal(profileRes.data.targets.stepsGoal)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [selectedDate, pedometerAvailable])
 
   useEffect(() => {
@@ -138,7 +138,7 @@ export default function StepsScreen() {
       await api.put(`/api/steps/${selectedDate}`, { count: n })
       setCount(n)
       setManualInput('')
-    } catch {} finally {
+    } catch (e) { console.error(e) } finally {
       setManualSaving(false)
     }
   }

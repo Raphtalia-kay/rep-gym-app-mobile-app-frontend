@@ -115,7 +115,7 @@ export default function CaloriesScreen() {
       ])
       setData(mealsRes.data)
       if (profileRes.data.targets?.caloriesGoal) setGoal(profileRes.data.targets.caloriesGoal)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [date])
 
   useEffect(() => {

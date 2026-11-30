@@ -266,7 +266,7 @@ export default function WeightScreen() {
       ])
       setLogs(res.data)
       setUnit(savedUnit)
-    } catch {}
+    } catch (e) { console.error(e) }
   }, [])
 
   useEffect(() => {

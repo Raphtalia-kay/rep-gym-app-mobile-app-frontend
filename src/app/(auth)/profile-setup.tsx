@@ -86,7 +86,7 @@ export default function ProfileSetupScreen() {
           proteinGoal: preview.proteinGoal,
         })
       }
-    } catch {}
+    } catch (e) { console.error(e) }
     setLoading(false)
     router.replace('/(tabs)/(home)')
   }

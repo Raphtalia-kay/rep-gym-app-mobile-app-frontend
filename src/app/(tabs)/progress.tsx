@@ -4,8 +4,8 @@ import {
   ActivityIndicator, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronDown } from 'lucide-react-native'
-import Svg, { Path, Circle, Rect, Line, Text as SvgText } from 'react-native-svg'
+import { ChevronLeft, ChevronDown, TrendingUp, BarChart2, Flame, Trophy, Zap, Calendar, Clock } from 'lucide-react-native'
+import Svg, { Path, Circle, Rect, Line, Text as SvgText, Defs, LinearGradient, Stop } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -61,18 +61,20 @@ function LineChart({ points, color, borderColor }: { points: { x: string; y: num
     )
   }
 
-  const W = 320, H = 140, PX = 36, PY = 12
+  const W = 320, H = 150, PX = 36, PY = 12
   const ys = points.map(p => p.y)
   const minY = Math.min(...ys)
   const maxY = Math.max(...ys)
   const range = maxY - minY || 1
+  const bottom = PY + (H - PY * 2)
 
   const pts = points.map((p, i) => ({
     x: PX + (i / (points.length - 1)) * (W - PX - 10),
     y: PY + (1 - (p.y - minY) / range) * (H - PY * 2),
   }))
 
-  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const areaPath = `M${pts[0].x.toFixed(1)},${bottom} ` + pts.map(p => `L${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ` L${pts[pts.length - 1].x.toFixed(1)},${bottom} Z`
   const yLabels = [minY, (minY + maxY) / 2, maxY]
   const labelIdxs = points.length <= 5
     ? points.map((_, i) => i)
@@ -81,16 +83,25 @@ function LineChart({ points, color, borderColor }: { points: { x: string; y: num
   return (
     <View style={{ alignItems: 'center' }}>
       <Svg width={W} height={H + 20}>
+        <Defs>
+          <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity="0.25" />
+            <Stop offset="1" stopColor={color} stopOpacity="0.02" />
+          </LinearGradient>
+        </Defs>
         {yLabels.map((v, i) => {
           const y = PY + (1 - (v - minY) / range) * (H - PY * 2)
-          return <Line key={i} x1={PX - 4} y1={y} x2={W - 10} y2={y} stroke={borderColor} strokeWidth={1} strokeDasharray="3,3" />
+          return <Line key={i} x1={PX - 4} y1={y} x2={W - 10} y2={y} stroke={borderColor} strokeWidth={1} strokeDasharray="4,4" />
         })}
         {yLabels.map((v, i) => {
           const y = PY + (1 - (v - minY) / range) * (H - PY * 2)
           return <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={8} fill={borderColor}>{v.toFixed(0)}</SvgText>
         })}
-        <Path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
-        {pts.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={3} fill={color} />)}
+        <Path d={areaPath} fill="url(#areaGrad)" />
+        <Path d={linePath} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        {pts.map((p, i) => (
+          <Circle key={i} cx={p.x} cy={p.y} r={4} fill={color} stroke="#fff" strokeWidth={1.5} />
+        ))}
         {labelIdxs.map(i => (
           <SvgText key={i} x={pts[i].x} y={H + 16} textAnchor="middle" fontSize={8} fill={borderColor}>{points[i].x}</SvgText>
         ))}
@@ -370,7 +381,10 @@ export default function ProgressScreen() {
         >
           {/* ── Progression ── */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t('progress.progression')}</Text>
+            <View style={styles.cardTitleRow}>
+              <View style={styles.cardIconBox}><TrendingUp size={14} color={accent} /></View>
+              <Text style={styles.cardTitle}>{t('progress.progression')}</Text>
+            </View>
 
             {/* Exercise picker */}
             <View style={{ marginBottom: 10, zIndex: 10 }}>
@@ -418,25 +432,30 @@ export default function ProgressScreen() {
 
             <LineChart points={exercisePoints} color={accent} borderColor={colors.borderMuted} />
 
-            {/* PR summary pills */}
+            {/* PR summary row */}
             {exPR && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                <View style={styles.prPill}>
-                  <Text style={styles.prPillTxt}>Max weight: {exPR.maxWeight.toFixed(1)} {unit} ({formatDateLabel(exPR.maxWeightDate)})</Text>
-                </View>
-                <View style={styles.prPill}>
-                  <Text style={styles.prPillTxt}>Max reps: {exPR.maxReps} ({formatDateLabel(exPR.maxRepsDate)})</Text>
-                </View>
-                <View style={styles.prPill}>
-                  <Text style={styles.prPillTxt}>Best est. 1RM: {exPR.best1RM.toFixed(1)} {unit} ({formatDateLabel(exPR.best1RMDate)})</Text>
-                </View>
+              <View style={styles.prSummaryRow}>
+                {[
+                  { label: 'Max weight', value: `${exPR.maxWeight.toFixed(1)} ${unit}`, date: formatDateLabel(exPR.maxWeightDate) },
+                  { label: 'Max reps', value: `${exPR.maxReps}`, date: formatDateLabel(exPR.maxRepsDate) },
+                  { label: 'Est. 1RM', value: `${exPR.best1RM.toFixed(1)} ${unit}`, date: formatDateLabel(exPR.best1RMDate) },
+                ].map((item, i, arr) => (
+                  <View key={item.label} style={[styles.prSummaryCell, i < arr.length - 1 && styles.prSummaryCellBorder]}>
+                    <Text style={styles.prSummaryLabel}>{item.label}</Text>
+                    <Text style={styles.prSummaryValue}>{item.value}</Text>
+                    <Text style={styles.prSummaryDate}>{item.date}</Text>
+                  </View>
+                ))}
               </View>
             )}
           </View>
 
           {/* ── Volume + Consistency ── */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t('progress.volume')}</Text>
+            <View style={styles.cardTitleRow}>
+              <View style={styles.cardIconBox}><BarChart2 size={14} color={accent} /></View>
+              <Text style={styles.cardTitle}>{t('progress.volume')}</Text>
+            </View>
             <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
               {(['day', 'week', 'month', 'year'] as VolumePeriod[]).map(p => (
                 <TouchableOpacity
@@ -456,15 +475,18 @@ export default function ProgressScreen() {
 
           {/* ── Consistency stats 2×2 ── */}
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            {[
-              { label: 'THIS WEEK', value: `${thisWeekSessions}`, sub: thisWeekSessions !== 1 ? 'sessions' : 'session' },
-              { label: 'AVG / WEEK', value: `${avgPerWeek}`, sub: 'sessions' },
-              { label: 'CURRENT STREAK', value: `${currentStreak}`, sub: currentStreak !== 1 ? 'days' : 'day' },
-              { label: 'LAST WORKOUT', value: lastWorkout ?? '—', sub: '' },
-            ].map(item => (
+            {([
+              { label: 'THIS WEEK', value: `${thisWeekSessions}`, sub: thisWeekSessions !== 1 ? 'sessions' : 'session', icon: <Calendar size={13} color={accent} /> },
+              { label: 'AVG / WEEK', value: `${avgPerWeek}`, sub: 'sessions', icon: <Zap size={13} color={accent} /> },
+              { label: 'CURRENT STREAK', value: `${currentStreak}`, sub: currentStreak !== 1 ? 'days' : 'day', icon: <Flame size={13} color={accent} /> },
+              { label: 'LAST WORKOUT', value: lastWorkout ?? '—', sub: '', icon: <Clock size={13} color={accent} /> },
+            ] as const).map(item => (
               <View key={item.label} style={styles.statCard}>
-                <Text style={styles.statLabel}>{item.label}</Text>
-                <Text style={[styles.statValue, item.label === 'LAST WORKOUT' && { fontSize: 22 }]}>{item.value}</Text>
+                <View style={styles.statIconRow}>
+                  {item.icon}
+                  <Text style={styles.statLabel}>{item.label}</Text>
+                </View>
+                <Text style={[styles.statValue, item.label === 'LAST WORKOUT' && { fontSize: 20 }]}>{item.value}</Text>
                 {!!item.sub && <Text style={styles.statSub}>{item.sub}</Text>}
               </View>
             ))}
@@ -473,7 +495,10 @@ export default function ProgressScreen() {
           {/* ── Personal Records ── */}
           {personalRecords.length > 0 && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>{t('progress.personalRecords')}</Text>
+              <View style={styles.cardTitleRow}>
+                <View style={styles.cardIconBox}><Trophy size={14} color={accent} /></View>
+                <Text style={styles.cardTitle}>{t('progress.personalRecords')}</Text>
+              </View>
               <View style={styles.prTable}>
                 {/* Header */}
                 <View style={[styles.prRow, styles.prHeader]}>
@@ -488,15 +513,15 @@ export default function ProgressScreen() {
                     <View style={styles.prRow}>
                       <Text style={[styles.prCell, styles.prNameTxt, { flex: 2 }]} numberOfLines={1}>{pr.name}</Text>
                       <View style={[styles.prCell, { gap: 1 }]}>
-                        <Text style={styles.prValTxt}>{pr.maxWeight.toFixed(1)} {unit}</Text>
+                        <Text style={[styles.prValTxt, { color: accent }]}>{pr.maxWeight.toFixed(1)} {unit}</Text>
                         <Text style={styles.prDateTxt}>{formatDateLabel(pr.maxWeightDate)}</Text>
                       </View>
                       <View style={[styles.prCell, { gap: 1 }]}>
-                        <Text style={styles.prValTxt}>{pr.maxReps} reps</Text>
+                        <Text style={[styles.prValTxt, { color: accent }]}>{pr.maxReps} reps</Text>
                         <Text style={styles.prDateTxt}>{formatDateLabel(pr.maxRepsDate)}</Text>
                       </View>
                       <View style={[styles.prCell, { gap: 1 }]}>
-                        <Text style={styles.prValTxt}>{pr.best1RM.toFixed(1)} {unit}</Text>
+                        <Text style={[styles.prValTxt, { color: accent }]}>{pr.best1RM.toFixed(1)} {unit}</Text>
                         <Text style={styles.prDateTxt}>{formatDateLabel(pr.best1RMDate)}</Text>
                       </View>
                     </View>
@@ -527,7 +552,13 @@ function makeStyles(c: ThemeColors) {
       borderWidth: 1, borderColor: c.border, padding: 16, gap: 0,
       overflow: 'visible',
     },
-    cardTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary, marginBottom: 14 },
+    cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+    cardIconBox: {
+      width: 26, height: 26, borderRadius: 8,
+      backgroundColor: c.accent + '18',
+      alignItems: 'center', justifyContent: 'center',
+    },
+    cardTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary },
     fieldLabel: { fontSize: 11, color: c.textMuted, fontWeight: '500', marginBottom: 6 },
     picker: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -555,16 +586,21 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.elevated,
     },
     periodPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
-    prPill: {
-      backgroundColor: c.elevated, borderRadius: 8,
-      paddingHorizontal: 10, paddingVertical: 5,
-      borderWidth: 1, borderColor: c.border,
+    prSummaryRow: {
+      flexDirection: 'row', marginTop: 12,
+      backgroundColor: c.elevated, borderRadius: 12,
+      borderWidth: 1, borderColor: c.border, overflow: 'hidden',
     },
-    prPillTxt: { fontSize: 11, color: c.textSecondary, fontWeight: '500' },
+    prSummaryCell: { flex: 1, padding: 10, gap: 2 },
+    prSummaryCellBorder: { borderRightWidth: 1, borderRightColor: c.border },
+    prSummaryLabel: { fontSize: 9, fontWeight: '600', color: c.textMuted, letterSpacing: 0.3 },
+    prSummaryValue: { fontSize: 13, fontWeight: '700', color: c.accent },
+    prSummaryDate: { fontSize: 9, color: c.textMuted },
     statCard: {
       flex: 1, minWidth: '45%', backgroundColor: c.surface, borderRadius: 14,
       borderWidth: 1, borderColor: c.border, padding: 14, gap: 2,
     },
+    statIconRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
     statLabel: { fontSize: 10, fontWeight: '600', color: c.textMuted, letterSpacing: 0.5 },
     statValue: { fontSize: 28, fontWeight: '800', color: c.textPrimary, lineHeight: 36 },
     statSub: { fontSize: 12, color: c.textMuted },

@@ -256,7 +256,13 @@ export default function ProfileScreen() {
 
             {/* Body info — always shown */}
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>{t('profile.bodyInfo')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={styles.sectionLabel}>{t('profile.bodyInfo')}</Text>
+                <TouchableOpacity onPress={() => router.navigate('/(tabs)/edit-profile')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Pencil size={11} color={colors.accent} />
+                  <Text style={{ fontSize: 11, color: colors.accent, fontWeight: '500' }}>{t('common.edit')}</Text>
+                </TouchableOpacity>
+              </View>
               <TouchableOpacity activeOpacity={0.8} onPress={() => router.navigate('/(tabs)/edit-profile')}>
                 <View style={styles.infoCard}>
                   {(profile.weight || profile.height || profile.age || profile.gender) ? (

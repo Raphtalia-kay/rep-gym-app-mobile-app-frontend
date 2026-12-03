@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
+import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Droplets, Trash2, X, ChevronLeft, ChevronRight, Plus, Settings2 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -99,7 +100,7 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
     if (visible) {
       setAmount(''); setError('')
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(
-        () => inputRef.current?.focus()
+        () => autoFocus(inputRef)
       )
     } else {
       Animated.timing(translateY, { toValue: 400, duration: 220, useNativeDriver: true }).start()

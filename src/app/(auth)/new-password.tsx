@@ -9,6 +9,7 @@ import { Eye, EyeOff } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { PASSWORD_MAX } from '@/lib/validation'
 
 export default function NewPasswordScreen() {
   const { email, otp } = useLocalSearchParams<{ email: string; otp: string }>()
@@ -92,6 +93,7 @@ export default function NewPasswordScreen() {
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={v => { setError(''); setPassword(v) }}
+              maxLength={PASSWORD_MAX}
               autoFocus
               returnKeyType="next"
               onSubmitEditing={() => confirmRef.current?.focus()}
@@ -111,6 +113,7 @@ export default function NewPasswordScreen() {
               secureTextEntry={!showConfirm}
               value={confirmPassword}
               onChangeText={v => { setError(''); setConfirmPassword(v) }}
+              maxLength={PASSWORD_MAX}
               returnKeyType="done"
               onSubmitEditing={handleReset}
             />

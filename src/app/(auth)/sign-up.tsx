@@ -11,6 +11,7 @@ import * as Crypto from 'expo-crypto'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkPersonName, checkEmail, checkPassword, NAME_MAX, EMAIL_MAX, PASSWORD_MAX } from '@/lib/validation'
 
 WebBrowser.maybeCompleteAuthSession()
 
@@ -87,11 +88,17 @@ export default function SignUpScreen() {
   }
 
   async function handleSignUp() {
-    setNameError(''); setEmailError(''); setPasswordError('')
+    const nErr = checkPersonName(t, name, true) ?? ''
+    const eErr = checkEmail(t, email) ?? ''
+    const pErr = checkPassword(t, password) ?? ''
+    setNameError(nErr); setEmailError(eErr); setPasswordError(pErr)
+    if (nErr || eErr || pErr) return
+    const cleanName = name.trim().replace(/\s+/g, ' ')
+    const cleanEmail = email.trim().toLowerCase()
     setLoading(true)
     try {
-      await signUp(name, email, password)
-      router.replace(`/(auth)/verify-email?email=${encodeURIComponent(email)}`)
+      await signUp(cleanName, cleanEmail, password)
+      router.replace(`/(auth)/verify-email?email=${encodeURIComponent(cleanEmail)}`)
       return
     } catch (e: any) {
       const msg = e?.response?.data?.error || e?.response?.data?.message || ''
@@ -127,7 +134,9 @@ export default function SignUpScreen() {
               placeholder={t('auth.yourName')}
               placeholderTextColor={colors.textMuted}
               value={name}
-              onChangeText={setName}
+              onChangeText={v => { setName(v); setNameError('') }}
+              onBlur={() => name && setNameError(checkPersonName(t, name) ?? '')}
+              maxLength={NAME_MAX}
             />
             {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
           </View>
@@ -141,7 +150,9 @@ export default function SignUpScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={v => { setEmail(v); setEmailError('') }}
+              onBlur={() => email && setEmailError(checkEmail(t, email) ?? '')}
+              maxLength={EMAIL_MAX}
             />
             {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
           </View>
@@ -155,7 +166,9 @@ export default function SignUpScreen() {
                 placeholderTextColor={colors.textMuted}
                 secureTextEntry={!showPassword}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={v => { setPassword(v); setPasswordError('') }}
+                onBlur={() => password && setPasswordError(checkPassword(t, password) ?? '')}
+                maxLength={PASSWORD_MAX}
               />
               <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowPassword(v => !v)}>
                 {showPassword

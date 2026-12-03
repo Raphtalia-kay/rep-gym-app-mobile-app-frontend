@@ -4,6 +4,7 @@ import {
   Modal, Animated, TouchableWithoutFeedback,
   KeyboardAvoidingView, Platform, StyleSheet,
 } from 'react-native'
+import { autoFocus } from '@/lib/focus'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import GymCat, { GymCatPose } from './DumbbellCharacter'
@@ -58,7 +59,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
       setProtein(initial?.protein ?? '')
       setError('')
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(
-        () => { if (!initial?.mealName) nameRef.current?.focus() }
+        () => { if (!initial?.mealName) autoFocus(nameRef) }
       )
     } else {
       Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()

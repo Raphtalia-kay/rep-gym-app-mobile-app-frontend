@@ -4,7 +4,8 @@ import {
   ActivityIndicator, Alert, RefreshControl, Modal,
   TextInput, Animated, TouchableWithoutFeedback, KeyboardAvoidingView, Platform,
 } from 'react-native'
-import DateTimePicker from '@react-native-community/datetimepicker'
+import { autoFocus } from '@/lib/focus'
+import DatePickerModal from '@/components/DatePickerModal'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, Plus, Trash2, Scale, X, TrendingDown, TrendingUp, Minus, Calendar } from 'lucide-react-native'
 import Svg, { Path, Circle, Line, Text as SvgText } from 'react-native-svg'
@@ -12,7 +13,7 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
-import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
+import { getUnit, saveUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 import { checkNumber, onlyDecimal } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
 
@@ -45,12 +46,17 @@ function formatDateBtn(dateStr: string | null, placeholder: string) {
 }
 
 function WeightChart({ logs, accent, colors }: { logs: WeightLog[]; accent: string; colors: ThemeColors }) {
+  // One point per day = that day's average (matches the week/month/year cards)
   const byDate = useMemo(() => {
-    const map = new Map<string, number>()
+    const map = new Map<string, { sum: number; n: number }>()
     for (const l of logs) {
-      if (!map.has(l.date)) map.set(l.date, l.weight)
+      const d = map.get(l.date) ?? { sum: 0, n: 0 }
+      map.set(l.date, { sum: d.sum + l.weight, n: d.n + 1 })
     }
-    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-30)
+    return [...map.entries()]
+      .map(([date, { sum, n }]) => [date, sum / n] as [string, number])
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-30)
   }, [logs])
 
   if (byDate.length < 2) return null
@@ -98,13 +104,14 @@ function WeightChart({ logs, accent, colors }: { logs: WeightLog[]; accent: stri
 }
 
 function LogWeightSheet({
-  visible, onClose, onLog, colors, unit, accent,
+  visible, onClose, onLog, colors, unit, onUnitChange, accent,
 }: {
   visible: boolean
   onClose: () => void
   onLog: (weight: number, note: string) => Promise<void>
   colors: ThemeColors
   unit: WeightUnit
+  onUnitChange: (u: WeightUnit) => void
   accent: string
 }) {
   const { t } = useTranslation()
@@ -118,9 +125,9 @@ function LogWeightSheet({
 
   useEffect(() => {
     if (visible) {
-      setWeight(''); setNote(''); setError('')
+      setWeight(''); setNote(''); setError(''); setSaving(false)
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
-        inputRef.current?.focus()
+        autoFocus(inputRef)
       })
     } else {
       Animated.timing(translateY, { toValue: 400, duration: 200, useNativeDriver: true }).start()
@@ -134,6 +141,7 @@ function LogWeightSheet({
     setSaving(true)
     try {
       await onLog(toKg(w, unit), note.trim())
+      setSaving(false)
       onClose()
     } catch {
       setError(t('weight.failedToSave'))
@@ -192,14 +200,21 @@ function LogWeightSheet({
             <View style={{ width: 70 }}>
               <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('weight.unit')}</Text>
               <View style={{ flexDirection: 'row', backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
-                {(['kg', 'lbs'] as const).map(u => (
+                {([['kg', 'kg'], ['lb', 'lbs']] as const).map(([u, label]) => (
                   <TouchableOpacity
                     key={u}
                     style={{ flex: 1, paddingVertical: 13, alignItems: 'center', backgroundColor: unit === u ? accent : 'transparent' }}
-                    onPress={() => {/* unit is from parent, display only */}}
+                    onPress={() => {
+                      if (u === unit) return
+                      // Convert what's already typed so the value stays the same weight
+                      const n = parseFloat(weight)
+                      if (n) setWeight(String(u === 'lb' ? toDisplay(n, 'lb') : Math.round(toKg(n, 'lb') * 10) / 10))
+                      setError('')
+                      onUnitChange(u)
+                    }}
                     activeOpacity={0.7}
                   >
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: unit === u ? '#fff' : colors.textMuted }}>{u}</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: unit === u ? '#fff' : colors.textMuted }}>{label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -346,17 +361,6 @@ export default function WeightScreen() {
     return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
   }, [filteredLogs])
 
-  const pickerValue = datePickerTarget === 'from'
-    ? (fromDate ? new Date(fromDate + 'T00:00:00') : new Date())
-    : (toDate ? new Date(toDate + 'T00:00:00') : new Date())
-
-  function onPickerChange(_: any, date?: Date) {
-    if (Platform.OS === 'android') setDatePickerTarget(null)
-    if (!date) return
-    const str = date.toLocaleDateString('en-CA')
-    if (datePickerTarget === 'from') setFromDate(str)
-    else if (datePickerTarget === 'to') setToDate(str)
-  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -417,7 +421,7 @@ export default function WeightScreen() {
           {/* Trend chart */}
           <View style={styles.chartCard}>
             <Text style={styles.chartTitle}>{t('weight.trend')}</Text>
-            {logs.length >= 2 ? (
+            {new Set(logs.map(l => l.date)).size >= 2 ? (
               <WeightChart logs={logs} accent={accent} colors={colors} />
             ) : (
               <View style={{ paddingVertical: 32, alignItems: 'center' }}>
@@ -488,33 +492,16 @@ export default function WeightScreen() {
         </ScrollView>
       )}
 
-      {/* iOS date picker modal */}
-      {Platform.OS === 'ios' && datePickerTarget !== null && (
-        <Modal transparent animationType="slide" visible>
-          <TouchableWithoutFeedback onPress={() => setDatePickerTarget(null)}>
-            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
-          </TouchableWithoutFeedback>
-          <View style={{ backgroundColor: colors.surface, paddingBottom: 30 }}>
-            <DateTimePicker
-              value={pickerValue}
-              mode="date"
-              display="spinner"
-              maximumDate={new Date()}
-              onChange={onPickerChange}
-              themeVariant="dark"
-            />
-            <TouchableOpacity
-              style={{ alignSelf: 'flex-end', paddingHorizontal: 24, paddingVertical: 10 }}
-              onPress={() => setDatePickerTarget(null)}
-            >
-              <Text style={{ fontSize: 16, fontWeight: '600', color: accent }}>Done</Text>
-            </TouchableOpacity>
-          </View>
-        </Modal>
-      )}
-      {Platform.OS === 'android' && datePickerTarget !== null && (
-        <DateTimePicker value={pickerValue} mode="date" display="default" maximumDate={new Date()} onChange={onPickerChange} />
-      )}
+      {/* From / To date picker (iOS, Android, web) */}
+      <DatePickerModal
+        visible={datePickerTarget !== null}
+        value={(datePickerTarget === 'from' ? fromDate : toDate) ?? new Date().toLocaleDateString('en-CA')}
+        // From can't be after To, To can't be before From, neither in the future
+        min={datePickerTarget === 'to' ? fromDate ?? undefined : undefined}
+        max={datePickerTarget === 'from' && toDate ? toDate : new Date().toLocaleDateString('en-CA')}
+        onPick={d => datePickerTarget === 'from' ? setFromDate(d) : setToDate(d)}
+        onClose={() => setDatePickerTarget(null)}
+      />
 
       <LogWeightSheet
         visible={sheetVisible}
@@ -522,6 +509,7 @@ export default function WeightScreen() {
         onLog={handleLog}
         colors={colors}
         unit={unit}
+        onUnitChange={u => { setUnit(u); saveUnit(u) }}
         accent={accent}
       />
     </SafeAreaView>

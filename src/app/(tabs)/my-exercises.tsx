@@ -5,6 +5,7 @@ import {
   Modal, TextInput, Animated, TouchableWithoutFeedback,
   KeyboardAvoidingView,
 } from 'react-native'
+import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, Dumbbell, Trash2, Plus, X } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -105,7 +106,7 @@ function AddExerciseSheet({
     if (visible) {
       setName(''); setError(''); setSaving(false)
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
-        inputRef.current?.focus()
+        autoFocus(inputRef)
       })
     } else {
       Animated.timing(translateY, { toValue: 400, duration: 200, useNativeDriver: true }).start()

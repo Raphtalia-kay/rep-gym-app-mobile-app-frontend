@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
+import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +37,7 @@ function calcBMR(weight: number, height: number, age: number, gender: string): n
 
 export default function ProfileSetupScreen() {
   const router = useRouter()
+  const { updateUser } = useAuth()
   const { colors, isDark } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
@@ -94,6 +96,7 @@ export default function ProfileSetupScreen() {
 
       if (Object.keys(profileBody).length > 0) {
         await api.put('/api/profile', profileBody)
+        if (profileBody.name) updateUser({ name: profileBody.name })
       }
 
       if (preview) {

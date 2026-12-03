@@ -16,6 +16,7 @@ import { ArrowLeft } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkEmail, EMAIL_MAX } from '@/lib/validation'
 
 export default function ForgotPasswordScreen() {
   const { forgotPassword } = useAuth()
@@ -28,11 +29,14 @@ export default function ForgotPasswordScreen() {
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit() {
-    setError('')
+    const err = checkEmail(t, email)
+    setError(err ?? '')
+    if (err) return
+    const cleanEmail = email.trim().toLowerCase()
     setLoading(true)
     try {
-      await forgotPassword(email)
-      router.push(`/(auth)/reset-password?email=${encodeURIComponent(email)}`)
+      await forgotPassword(cleanEmail)
+      router.push(`/(auth)/reset-password?email=${encodeURIComponent(cleanEmail)}`)
     } catch (e: any) {
       setError(e?.response?.data?.error || t('auth.somethingWentWrong'))
     } finally {
@@ -75,6 +79,7 @@ export default function ForgotPasswordScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
+              maxLength={EMAIL_MAX}
               onChangeText={setEmail}
             />
             {error ? <Text style={styles.errorText}>{error}</Text> : null}

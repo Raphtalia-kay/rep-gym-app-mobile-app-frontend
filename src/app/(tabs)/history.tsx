@@ -4,13 +4,14 @@ import {
   ActivityIndicator, RefreshControl, TextInput, Platform, Modal,
   TouchableWithoutFeedback, Alert,
 } from 'react-native'
-import DateTimePicker from '@react-native-community/datetimepicker'
+import DatePickerModal from '@/components/DatePickerModal'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, Search, X, Trash2, Calendar } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { NAME_MAX } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
 import { getUnit, toDisplay, WeightUnit } from '@/lib/unit'
 
@@ -160,17 +161,6 @@ export default function HistoryScreen() {
     return d.toLocaleDateString(localeCode(i18n.language), { month: 'short', day: 'numeric' })
   }
 
-  const pickerValue = datePickerTarget === 'from'
-    ? (fromDate ? new Date(fromDate + 'T00:00:00') : new Date())
-    : (toDate ? new Date(toDate + 'T00:00:00') : new Date())
-
-  function onPickerChange(_: any, date?: Date) {
-    if (Platform.OS === 'android') setDatePickerTarget(null)
-    if (!date) return
-    const str = date.toLocaleDateString('en-CA')
-    if (datePickerTarget === 'from') setFromDate(str)
-    else if (datePickerTarget === 'to') setToDate(str)
-  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -195,6 +185,7 @@ export default function HistoryScreen() {
           placeholderTextColor={colors.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
+          maxLength={NAME_MAX}
           returnKeyType="search"
           autoCorrect={false}
         />
@@ -257,41 +248,15 @@ export default function HistoryScreen() {
         </View>
       )}
 
-      {/* iOS date picker modal */}
-      {Platform.OS === 'ios' && datePickerTarget !== null && (
-        <Modal transparent animationType="slide" visible>
-          <TouchableWithoutFeedback onPress={() => setDatePickerTarget(null)}>
-            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
-          </TouchableWithoutFeedback>
-          <View style={{ backgroundColor: colors.surface, paddingBottom: 30 }}>
-            <DateTimePicker
-              value={pickerValue}
-              mode="date"
-              display="spinner"
-              maximumDate={new Date()}
-              onChange={onPickerChange}
-              themeVariant="dark"
-            />
-            <TouchableOpacity
-              style={{ alignSelf: 'flex-end', paddingHorizontal: 24, paddingVertical: 10 }}
-              onPress={() => setDatePickerTarget(null)}
-            >
-              <Text style={{ fontSize: 16, fontWeight: '600', color: colors.accent }}>Done</Text>
-            </TouchableOpacity>
-          </View>
-        </Modal>
-      )}
-
-      {/* Android date picker */}
-      {Platform.OS === 'android' && datePickerTarget !== null && (
-        <DateTimePicker
-          value={pickerValue}
-          mode="date"
-          display="default"
-          maximumDate={new Date()}
-          onChange={onPickerChange}
-        />
-      )}
+      {/* From / To date picker (same component as Weight and Workout) */}
+      <DatePickerModal
+        visible={datePickerTarget !== null}
+        value={(datePickerTarget === 'from' ? fromDate : toDate) ?? new Date().toLocaleDateString('en-CA')}
+        min={datePickerTarget === 'to' ? fromDate ?? undefined : undefined}
+        max={datePickerTarget === 'from' && toDate ? toDate : new Date().toLocaleDateString('en-CA')}
+        onPick={d => datePickerTarget === 'from' ? setFromDate(d) : setToDate(d)}
+        onClose={() => setDatePickerTarget(null)}
+      />
 
       {/* Content */}
       {loading ? (

@@ -110,3 +110,26 @@ export function limitLength(next: string, prev: string, max: number): string {
   if (next.length <= max || next.length < prev.length) return next
   return prev
 }
+
+export const EMAIL_MAX = 100
+export const PASSWORD_MIN = 8
+export const PASSWORD_MAX = 128
+export const NOTE_MAX = 200
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+/** Validate an email address (required). */
+export function checkEmail(t: TFunction, raw: string): string | null {
+  const value = raw.trim()
+  if (!value) return t('auth.emailRequired')
+  if (value.length > EMAIL_MAX || !EMAIL_RE.test(value)) return t('auth.invalidEmail')
+  return null
+}
+
+/** Validate a new password (required, 8–128 chars). */
+export function checkPassword(t: TFunction, raw: string): string | null {
+  if (!raw) return t('auth.passwordRequired')
+  if (raw.length < PASSWORD_MIN) return t('auth.passwordMinLength')
+  if (raw.length > PASSWORD_MAX) return t('validation.tooLong', { field: t('auth.password'), max: PASSWORD_MAX })
+  return null
+}

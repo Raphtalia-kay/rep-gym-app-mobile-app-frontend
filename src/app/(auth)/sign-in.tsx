@@ -11,6 +11,7 @@ import * as Crypto from 'expo-crypto'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { EMAIL_MAX, PASSWORD_MAX } from '@/lib/validation'
 
 WebBrowser.maybeCompleteAuthSession()
 
@@ -147,7 +148,8 @@ export default function SignInScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={v => { setEmail(v); setEmailError('') }}
+              maxLength={EMAIL_MAX}
             />
             {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
           </View>
@@ -161,7 +163,8 @@ export default function SignInScreen() {
                 placeholderTextColor={colors.textMuted}
                 secureTextEntry={!showPassword}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={v => { setPassword(v); setPasswordError('') }}
+                maxLength={PASSWORD_MAX}
               />
               <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowPassword(v => !v)}>
                 {showPassword

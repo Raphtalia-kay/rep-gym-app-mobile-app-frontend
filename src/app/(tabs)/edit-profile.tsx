@@ -77,7 +77,7 @@ function GenderDropdown({ value, onChange, colors, styles }: {
 
 export default function EditProfileScreen() {
   const router = useRouter()
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
   const { colors } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
@@ -95,6 +95,7 @@ export default function EditProfileScreen() {
       const p = d.profile ?? d
       setValues(v => ({
         ...v,
+        name:   d.name ?? v.name,
         weight: p.weight != null ? String(p.weight) : v.weight,
         height: p.height != null ? String(p.height) : v.height,
         age:    p.age    != null ? String(p.age)    : v.age,
@@ -140,6 +141,7 @@ export default function EditProfileScreen() {
       if (values.age)    body.age    = parseInt(values.age)
       if (values.gender) body.gender = values.gender
       await api.put('/api/profile', body)
+      if (body.name) updateUser({ name: body.name })
       router.replace('/(tabs)/profile')
     } catch {
       Alert.alert(t('common.error'), t('editProfile.failedToSave'))

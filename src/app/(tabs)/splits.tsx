@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Alert, RefreshControl, Modal,
   TextInput, Animated, TouchableWithoutFeedback, KeyboardAvoidingView, Platform,
 } from 'react-native'
+import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, Plus, Pencil, Trash2, LayoutList, X } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -36,7 +37,7 @@ function SplitNameSheet({
       setError('')
       setSaving(false)
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
-        inputRef.current?.focus()
+        autoFocus(inputRef)
       })
     } else {
       Animated.timing(translateY, { toValue: 400, duration: 200, useNativeDriver: true }).start()

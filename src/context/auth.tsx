@@ -25,6 +25,8 @@ type AuthContextType = {
   signOut: () => Promise<void>
   forgotPassword: (email: string) => Promise<void>
   resetPasswordWithOTP: (email: string, otp: string, password: string) => Promise<void>
+  /** Update the cached user after editing it elsewhere (e.g. name on Edit Profile) */
+  updateUser: (patch: Partial<User>) => void
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -128,8 +130,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, H)
   }
 
+  function updateUser(patch: Partial<User>) {
+    setUser(prev => prev ? { ...prev, ...patch } : prev)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, verifyEmail, resendOTP, signOut, forgotPassword, resetPasswordWithOTP }}>
+    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, verifyEmail, resendOTP, signOut, forgotPassword, resetPasswordWithOTP, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { NAME_MAX } from '@/lib/validation'
 import { api } from '@/lib/api'
 
 const ACCENT = '#C8893E'
@@ -259,7 +260,7 @@ export default function CircuitScreen() {
   async function saveCircuit() {
     const exercises = fexercises.map(e => e.trim()).filter(Boolean)
     if (!exercises.length) { Alert.alert(t('circuit.addAtLeastOneExercise')); return }
-    const body = { name: fname.trim() || 'Circuit', rounds: frounds, workTime: fwork, restTime: frest, roundRest: froundRest, exercises }
+    const body = { name: fname.trim().replace(/\s+/g, ' ') || 'Circuit', rounds: frounds, workTime: fwork, restTime: frest, roundRest: froundRest, exercises }
     try {
       if (editId) {
         const { data } = await api.put(`/api/circuits/${editId}`, body)
@@ -269,7 +270,9 @@ export default function CircuitScreen() {
         setCircuits(cs => [...cs, data as Circuit])
       }
       setView('list')
-    } catch (e) { console.error(e) }
+    } catch (e: any) {
+      Alert.alert(t('common.error'), e?.response?.data?.error ?? t('common.error'))
+    }
   }
 
   function deleteCircuit(id: string) {
@@ -384,6 +387,7 @@ export default function CircuitScreen() {
               style={styles.nameInput}
               value={fname}
               onChangeText={setFname}
+              maxLength={NAME_MAX}
               placeholder={t('circuit.circuitNamePlaceholder')}
               placeholderTextColor={colors.textMuted}
             />
@@ -427,6 +431,7 @@ export default function CircuitScreen() {
                       style={styles.exInput}
                       value={ex}
                       onChangeText={v => setFexercises(prev => prev.map((e, j) => j === i ? v : e))}
+                      maxLength={NAME_MAX}
                       placeholder={`Exercise ${i + 1}`}
                       placeholderTextColor={colors.textMuted}
                     />

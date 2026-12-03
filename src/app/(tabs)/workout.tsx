@@ -4,10 +4,11 @@ import {
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
   Modal, Animated, TouchableWithoutFeedback,
 } from 'react-native'
+import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { Plus, Trash2, X, ChevronLeft, ChevronRight, Dumbbell, Calendar } from 'lucide-react-native'
-import DateTimePicker from '@react-native-community/datetimepicker'
+import DatePickerModal from '@/components/DatePickerModal'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -16,7 +17,7 @@ import TabHeader from '@/components/TabHeader'
 import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
-import { checkNumber, onlyDecimal } from '@/lib/validation'
+import { checkNumber, onlyDecimal, NAME_MAX, NOTE_MAX } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
 import { getCatalog, addToCatalog } from '@/lib/exerciseCatalog'
 
@@ -68,11 +69,6 @@ function addDays(date: string, days: number): string {
   return result.toLocaleDateString('en-CA')
 }
 
-function toDateObj(date: string): Date {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-
 type PrefillData = {
   exerciseName: string
   weight?: number
@@ -117,7 +113,7 @@ function LogSetSheet({
       setLogSplitId(initialSplitId)
       setNotes(''); setError('')
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
-        if (!prefill?.exerciseName) exRef.current?.focus()
+        if (!prefill?.exerciseName) autoFocus(exRef)
       })
     } else {
       Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()
@@ -216,6 +212,7 @@ function LogSetSheet({
             onChangeText={v => { setExerciseName(v.replace(/\b\w/g, c => c.toUpperCase())); setError('') }}
             placeholder="e.g. Bench Press"
             placeholderTextColor={colors.borderMuted}
+            maxLength={NAME_MAX}
             returnKeyType="next"
           />
 
@@ -281,6 +278,7 @@ function LogSetSheet({
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={notes}
                 onChangeText={setNotes}
+                maxLength={NOTE_MAX}
                 placeholder="e.g. slow eccentrics"
                 placeholderTextColor={colors.borderMuted}
                 returnKeyType="done"
@@ -452,6 +450,7 @@ function EditSetSheet({
             style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary, marginBottom: 16 }}
             value={notes}
             onChangeText={setNotes}
+            maxLength={NOTE_MAX}
             placeholder={t('common.optional')}
             placeholderTextColor={colors.borderMuted}
           />
@@ -499,7 +498,7 @@ function ExercisePickerSheet({
       setNewName('')
       setShowNew(false)
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
-        searchRef.current?.focus()
+        autoFocus(searchRef)
       })
       Promise.all([api.get('/api/workouts'), getHiddenExercises(), getCatalog()]).then(([res, hidden, catalog]) => {
         // Build map: lowercase → display name (catalog name preferred over history name)
@@ -574,6 +573,7 @@ function ExercisePickerSheet({
           <View style={{ paddingHorizontal: 20, marginBottom: 8 }}>
             <TextInput
               ref={searchRef}
+              maxLength={NAME_MAX}
               style={{
                 backgroundColor: colors.elevated, borderRadius: 10,
                 borderWidth: 1, borderColor: colors.border,
@@ -621,6 +621,7 @@ function ExercisePickerSheet({
               <View style={{ paddingHorizontal: 20, paddingVertical: 12, gap: 10 }}>
                 <TextInput
                   ref={newRef}
+                  maxLength={NAME_MAX}
                   style={{
                     backgroundColor: colors.elevated, borderRadius: 10,
                     borderWidth: 1, borderColor: colors.accent,
@@ -646,7 +647,7 @@ function ExercisePickerSheet({
             ) : (
               <TouchableOpacity
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, gap: 12 }}
-                onPress={() => { setShowNew(true); setTimeout(() => newRef.current?.focus(), 50) }}
+                onPress={() => { setShowNew(true); setTimeout(() => autoFocus(newRef), 50) }}
                 activeOpacity={0.6}
               >
                 <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.accent + '18', alignItems: 'center', justifyContent: 'center' }}>
@@ -1251,43 +1252,15 @@ export default function WorkoutScreen() {
           </View>
         </View>
       </Modal>
-      {/* Calendar: jump to any past date */}
-      {Platform.OS === 'ios' && showCalendar && (
-        <Modal transparent animationType="fade" visible onRequestClose={() => setShowCalendar(false)}>
-          <TouchableWithoutFeedback onPress={() => setShowCalendar(false)}>
-            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 }}>
-              <TouchableWithoutFeedback>
-                <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 12 }}>
-                  <DateTimePicker
-                    value={toDateObj(workingDate)}
-                    mode="date"
-                    display="inline"
-                    maximumDate={toDateObj(today)}
-                    accentColor={colors.accent}
-                    themeVariant={isDark ? 'dark' : 'light'}
-                    onChange={(_, d) => { if (d) { goToDate(d.toLocaleDateString('en-CA')); setShowCalendar(false) } }}
-                  />
-                  <TouchableOpacity
-                    onPress={() => { goToDate(today); setShowCalendar(false) }}
-                    style={{ alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20 }}
-                  >
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accent }}>{t('common.today')}</Text>
-                  </TouchableOpacity>
-                </View>
-              </TouchableWithoutFeedback>
-            </View>
-          </TouchableWithoutFeedback>
-        </Modal>
-      )}
-      {Platform.OS === 'android' && showCalendar && (
-        <DateTimePicker
-          value={toDateObj(workingDate)}
-          mode="date"
-          display="calendar"
-          maximumDate={toDateObj(today)}
-          onChange={(e, d) => { setShowCalendar(false); if (e.type === 'set' && d) goToDate(d.toLocaleDateString('en-CA')) }}
-        />
-      )}
+      {/* Calendar: jump to any past date (iOS, Android, web) */}
+      <DatePickerModal
+        visible={showCalendar}
+        value={workingDate}
+        max={today}
+        onPick={goToDate}
+        onClose={() => setShowCalendar(false)}
+        showToday
+      />
     </SafeAreaView>
   )
 }

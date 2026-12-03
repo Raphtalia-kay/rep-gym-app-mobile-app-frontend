@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 
+// The bar shows only on these 4 tabs; every other screen (sub-pages with their own back button) hides it
 const VISIBLE_TABS = ['(home)', 'workout', 'ai', 'profile']
-const HIDDEN_SCREENS = ['edit-profile', 'edit-targets', 'settings', 'protein', 'steps', 'templates', 'water', 'calories', 'history', 'my-exercises']
 
 const TAB_ROUTES: Record<string, string> = {
   '(home)': '/(tabs)/(home)/',
@@ -32,7 +32,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }: any) 
   const measured = useRef(false)
 
   const currentRoute = state.routes[state.index]
-  const isHidden = HIDDEN_SCREENS.includes(currentRoute?.name)
+  const isHidden = !VISIBLE_TABS.includes(currentRoute?.name)
   const visibleRoutes = state.routes.filter((r: any) => VISIBLE_TABS.includes(r.name))
   const activeIndex = visibleRoutes.findIndex((r: any) => r.key === currentRoute?.key)
 

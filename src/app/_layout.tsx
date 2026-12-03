@@ -9,6 +9,9 @@ import { requestNotificationPermissions, scheduleDailyNotifications, registerPus
 import { api } from '@/lib/api'
 import '@/lib/i18n'
 import { loadSavedLanguage } from '@/lib/i18n'
+import { setupThaiLineHeight } from '@/lib/thaiLineHeight'
+
+setupThaiLineHeight()
 
 SplashScreen.preventAutoHideAsync()
 

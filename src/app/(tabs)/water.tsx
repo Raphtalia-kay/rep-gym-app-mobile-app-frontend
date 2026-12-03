@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkNumber, onlyInt } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
 import WaterCat from '@/components/WaterCat'
 
@@ -91,11 +92,12 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
   const insets = useSafeAreaInsets()
   const translateY = useRef(new Animated.Value(400)).current
   const [amount, setAmount] = useState('')
+  const [error, setError] = useState('')
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   useEffect(() => {
     if (visible) {
-      setAmount('')
+      setAmount(''); setError('')
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(
         () => inputRef.current?.focus()
       )
@@ -105,8 +107,9 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
   }, [visible])
 
   function handleAdd() {
+    const err = checkNumber(t, 'water', amount, { required: true, integer: true })
+    if (err) { setError(err); return }
     const ml = parseInt(amount)
-    if (!ml || ml <= 0) return
     onAdd(ml)
     onClose()
   }
@@ -137,12 +140,12 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
             ref={inputRef}
             style={{
               backgroundColor: colors.elevated, borderRadius: 10,
-              borderWidth: 1, borderColor: colors.border,
+              borderWidth: 1, borderColor: error ? colors.error : colors.border,
               paddingHorizontal: 14, paddingVertical: 13,
-              fontSize: 15, color: colors.textPrimary, marginBottom: 16,
+              fontSize: 15, color: colors.textPrimary, marginBottom: error ? 8 : 16,
             }}
             value={amount}
-            onChangeText={v => setAmount(v.replace(/[^0-9]/g, ''))}
+            onChangeText={v => { setAmount(onlyInt(v)); setError('') }}
             placeholder="e.g. 400"
             placeholderTextColor={colors.textMuted}
             keyboardType="number-pad"
@@ -150,6 +153,7 @@ function CustomAmountSheet({ visible, onClose, onAdd, colors }: {
             returnKeyType="done"
             onSubmitEditing={handleAdd}
           />
+          {!!error && <Text style={{ fontSize: 12, color: colors.error, marginBottom: 12 }}>{error}</Text>}
           <TouchableOpacity
             style={{ backgroundColor: WATER_COLOR, borderRadius: 12, paddingVertical: 15, alignItems: 'center' }}
             onPress={handleAdd}

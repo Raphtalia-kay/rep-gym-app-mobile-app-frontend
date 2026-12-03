@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkNumber, onlyInt, limitLength, type LimitKey } from '@/lib/validation'
 
 export default function EditTargetsScreen() {
   const router = useRouter()
@@ -22,6 +23,7 @@ export default function EditTargetsScreen() {
   const [waterMl, setWaterMl] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState<Partial<Record<LimitKey, string>>>({})
 
   useEffect(() => {
     api.get('/api/profile').then(res => {
@@ -33,7 +35,18 @@ export default function EditTargetsScreen() {
     }).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
+  const blur = (key: LimitKey, v: string) => () =>
+    setErrors(e => ({ ...e, [key]: checkNumber(t, key, v, { integer: true }) ?? undefined }))
+
   async function handleSave() {
+    const next: Partial<Record<LimitKey, string>> = {
+      proteinGoal:  checkNumber(t, 'proteinGoal', protein, { integer: true, required: true }) ?? undefined,
+      stepsGoal:    checkNumber(t, 'stepsGoal', steps, { integer: true, required: true }) ?? undefined,
+      caloriesGoal: checkNumber(t, 'caloriesGoal', cals, { integer: true, required: true }) ?? undefined,
+      waterGoal:    checkNumber(t, 'waterGoal', waterMl, { integer: true, required: true }) ?? undefined,
+    }
+    setErrors(next)
+    if (Object.values(next).some(Boolean)) return
     setSaving(true)
     try {
       await api.put('/api/profile/targets', {
@@ -79,17 +92,19 @@ export default function EditTargetsScreen() {
                   <GymCat size={28} pose="protein" isDark={isDark} />
                   <Text style={[styles.label, { color: colors.warning }]}>{t('editTargets.proteinGoal')}</Text>
                 </View>
-                <View style={[styles.inputRow, { borderColor: colors.warning + '33' }]}>
+                <View style={[styles.inputRow, { borderColor: errors.proteinGoal ? colors.error : colors.warning + '33' }]}>
                   <TextInput
                     style={styles.input}
                     value={protein}
-                    onChangeText={setProtein}
-                    keyboardType="numeric"
+                    onChangeText={v => { setProtein(prev => limitLength(onlyInt(v), prev, 3)); setErrors(e => ({ ...e, proteinGoal: undefined })) }}
+                    onBlur={blur('proteinGoal', protein)}
+                    keyboardType="number-pad"
                     placeholder="120"
                     placeholderTextColor={colors.textMuted}
                   />
                   <Text style={styles.unit}>{t('editTargets.gramsPerDay')}</Text>
                 </View>
+                {!!errors.proteinGoal && <Text style={styles.errorTxt}>{errors.proteinGoal}</Text>}
               </View>
 
               {/* Steps */}
@@ -98,17 +113,19 @@ export default function EditTargetsScreen() {
                   <GymCat size={28} pose="steps" isDark={isDark} />
                   <Text style={[styles.label, { color: '#C8893E' }]}>{t('editTargets.stepsGoal')}</Text>
                 </View>
-                <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
+                <View style={[styles.inputRow, { borderColor: errors.stepsGoal ? colors.error : '#C8893E33' }]}>
                   <TextInput
                     style={styles.input}
                     value={steps}
-                    onChangeText={setSteps}
-                    keyboardType="numeric"
+                    onChangeText={v => { setSteps(prev => limitLength(onlyInt(v), prev, 6)); setErrors(e => ({ ...e, stepsGoal: undefined })) }}
+                    onBlur={blur('stepsGoal', steps)}
+                    keyboardType="number-pad"
                     placeholder="10000"
                     placeholderTextColor={colors.textMuted}
                   />
                   <Text style={styles.unit}>{t('editTargets.stepsPerDay')}</Text>
                 </View>
+                {!!errors.stepsGoal && <Text style={styles.errorTxt}>{errors.stepsGoal}</Text>}
               </View>
 
               {/* Calories */}
@@ -117,17 +134,19 @@ export default function EditTargetsScreen() {
                   <GymCat size={28} pose="workout" isDark={isDark} />
                   <Text style={[styles.label, { color: '#C8893E' }]}>{t('editTargets.caloriesGoal')}</Text>
                 </View>
-                <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
+                <View style={[styles.inputRow, { borderColor: errors.caloriesGoal ? colors.error : '#C8893E33' }]}>
                   <TextInput
                     style={styles.input}
                     value={cals}
-                    onChangeText={setCals}
-                    keyboardType="numeric"
+                    onChangeText={v => { setCals(prev => limitLength(onlyInt(v), prev, 4)); setErrors(e => ({ ...e, caloriesGoal: undefined })) }}
+                    onBlur={blur('caloriesGoal', cals)}
+                    keyboardType="number-pad"
                     placeholder="2000"
                     placeholderTextColor={colors.textMuted}
                   />
                   <Text style={styles.unit}>{t('editTargets.kcalPerDay')}</Text>
                 </View>
+                {!!errors.caloriesGoal && <Text style={styles.errorTxt}>{errors.caloriesGoal}</Text>}
               </View>
 
               {/* Water */}
@@ -136,17 +155,19 @@ export default function EditTargetsScreen() {
                   <GymCat size={28} pose="default" isDark={isDark} />
                   <Text style={[styles.label, { color: '#C8893E' }]}>{t('editTargets.waterGoal')}</Text>
                 </View>
-                <View style={[styles.inputRow, { borderColor: '#C8893E33' }]}>
+                <View style={[styles.inputRow, { borderColor: errors.waterGoal ? colors.error : '#C8893E33' }]}>
                   <TextInput
                     style={styles.input}
                     value={waterMl}
-                    onChangeText={setWaterMl}
-                    keyboardType="numeric"
+                    onChangeText={v => { setWaterMl(prev => limitLength(onlyInt(v), prev, 4)); setErrors(e => ({ ...e, waterGoal: undefined })) }}
+                    onBlur={blur('waterGoal', waterMl)}
+                    keyboardType="number-pad"
                     placeholder="2000"
                     placeholderTextColor={colors.textMuted}
                   />
                   <Text style={styles.unit}>{t('editTargets.mlPerDay')}</Text>
                 </View>
+                {!!errors.waterGoal && <Text style={styles.errorTxt}>{errors.waterGoal}</Text>}
               </View>
             </View>
           )}
@@ -173,6 +194,7 @@ function makeStyles(c: ThemeColors) {
     subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 4 },
     form: { gap: 20 },
     inputGroup: { gap: 8 },
+    errorTxt: { fontSize: 12, color: c.error, marginLeft: 4 },
     labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 label: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
     inputRow: {

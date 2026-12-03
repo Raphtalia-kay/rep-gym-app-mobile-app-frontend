@@ -497,5 +497,33 @@
     "summaryNoWorkout": "ไม่มีการออกกำลังกายวันนี้",
     "summaryStepsDone": "{{steps}} ก้าว (ถึงเป้าแล้ว!)",
     "summaryStepsProgress": "{{steps}} / {{goal}} ก้าว"
+  },
+  "validation": {
+    "required": "กรุณากรอก{{field}}",
+    "notNumber": "{{field}}ต้องเป็นตัวเลข",
+    "wholeNumber": "{{field}}ต้องเป็นจำนวนเต็ม",
+    "range": "{{field}}ต้องอยู่ระหว่าง {{min}} ถึง {{max}}{{unit}}",
+    "tooLong": "{{field}}ต้องไม่เกิน {{max}} ตัวอักษร",
+    "fields": {
+      "name": "ชื่อ",
+      "bodyWeight": "น้ำหนัก",
+      "height": "ส่วนสูง",
+      "age": "อายุ",
+      "proteinGoal": "เป้าหมายโปรตีน",
+      "stepsGoal": "เป้าหมายก้าวเดิน",
+      "caloriesGoal": "เป้าหมายแคลอรี่",
+      "waterGoal": "เป้าหมายน้ำ",
+      "water": "ปริมาณน้ำ",
+      "steps": "จำนวนก้าว",
+      "mealCalories": "แคลอรี่",
+      "mealProtein": "โปรตีน",
+      "setNumber": "หมายเลขเซ็ต",
+      "liftWeight": "น้ำหนัก",
+      "reps": "จำนวนครั้ง",
+      "partialReps": "ครั้งไม่เต็ม"
+    },
+    "tooShort": "{{field}}ต้องมีอย่างน้อย {{min}} ตัวอักษร",
+    "nameChars": "ชื่อใช้ได้เฉพาะตัวอักษร ช่องว่าง - และ '",
+    "nameRepeat": "ชื่อไม่สามารถใช้ตัวอักษรเดียวกันซ้ำ 3 ครั้งติดกัน"
   }
 }

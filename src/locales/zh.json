@@ -497,5 +497,33 @@
     "summaryNoWorkout": "今天没有锻炼",
     "summaryStepsDone": "{{steps}} 步（已达标！）",
     "summaryStepsProgress": "{{steps}} / {{goal}} 步"
+  },
+  "validation": {
+    "required": "请输入{{field}}",
+    "notNumber": "{{field}}必须是数字",
+    "wholeNumber": "{{field}}必须是整数",
+    "range": "{{field}}必须在 {{min}} 到 {{max}}{{unit}} 之间",
+    "tooLong": "{{field}}不能超过 {{max}} 个字符",
+    "fields": {
+      "name": "名字",
+      "bodyWeight": "体重",
+      "height": "身高",
+      "age": "年龄",
+      "proteinGoal": "蛋白质目标",
+      "stepsGoal": "步数目标",
+      "caloriesGoal": "卡路里目标",
+      "waterGoal": "饮水目标",
+      "water": "饮水量",
+      "steps": "步数",
+      "mealCalories": "卡路里",
+      "mealProtein": "蛋白质",
+      "setNumber": "组数",
+      "liftWeight": "重量",
+      "reps": "次数",
+      "partialReps": "半程次数"
+    },
+    "tooShort": "{{field}}至少需要 {{min}} 个字符",
+    "nameChars": "名字只能包含字母、空格、- 和 '",
+    "nameRepeat": "名字不能连续重复同一个字母 3 次"
   }
 }

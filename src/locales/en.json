@@ -497,5 +497,33 @@
     "summaryNoWorkout": "No workout today",
     "summaryStepsDone": "{{steps}} steps (goal hit!)",
     "summaryStepsProgress": "{{steps}} / {{goal}} steps"
+  },
+  "validation": {
+    "required": "{{field}} is required",
+    "notNumber": "{{field}} must be a number",
+    "wholeNumber": "{{field}} must be a whole number",
+    "range": "{{field}} must be between {{min}} and {{max}}{{unit}}",
+    "tooLong": "{{field}} must be {{max}} characters or less",
+    "fields": {
+      "name": "Name",
+      "bodyWeight": "Weight",
+      "height": "Height",
+      "age": "Age",
+      "proteinGoal": "Protein goal",
+      "stepsGoal": "Steps goal",
+      "caloriesGoal": "Calories goal",
+      "waterGoal": "Water goal",
+      "water": "Water amount",
+      "steps": "Steps",
+      "mealCalories": "Calories",
+      "mealProtein": "Protein",
+      "setNumber": "Set number",
+      "liftWeight": "Weight",
+      "reps": "Reps",
+      "partialReps": "Partial reps"
+    },
+    "tooShort": "{{field}} must be at least {{min}} characters",
+    "nameChars": "Name can only contain letters, spaces, - and '",
+    "nameRepeat": "Name can't repeat the same letter 3 times in a row"
   }
 }

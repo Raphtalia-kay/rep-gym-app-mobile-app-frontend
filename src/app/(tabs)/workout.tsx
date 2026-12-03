@@ -6,7 +6,8 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
-import { Plus, Trash2, X, ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native'
+import { Plus, Trash2, X, ChevronLeft, ChevronRight, Dumbbell, Calendar } from 'lucide-react-native'
+import DateTimePicker from '@react-native-community/datetimepicker'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -15,6 +16,7 @@ import TabHeader from '@/components/TabHeader'
 import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
+import { checkNumber, onlyDecimal } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
 import { getCatalog, addToCatalog } from '@/lib/exerciseCatalog'
 
@@ -64,6 +66,11 @@ function addDays(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number)
   const result = new Date(y, m - 1, d + days)
   return result.toLocaleDateString('en-CA')
+}
+
+function toDateObj(date: string): Date {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(y, m - 1, d)
 }
 
 type PrefillData = {
@@ -119,8 +126,13 @@ function LogSetSheet({
 
   async function handleLog() {
     if (!exerciseName.trim()) { setError(t('workout.enterExerciseName')); return }
-    const repsNum = parseInt(reps) || 0
-    if (repsNum <= 0) { setError(t('workout.enterReps')); return }
+    if (!reps) { setError(t('workout.enterReps')); return }
+    const invalid = checkNumber(t, 'setNumber', setNumber, { integer: true })
+      ?? checkNumber(t, 'liftWeight', weight, { unit })
+      ?? checkNumber(t, 'reps', reps, { integer: true })
+      ?? checkNumber(t, 'partialReps', partialReps, { integer: true })
+    if (invalid) { setError(invalid); return }
+    const repsNum = parseInt(reps)
     setLogging(true)
     try {
       await onLog({
@@ -225,7 +237,7 @@ function LogSetSheet({
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={weight}
-                onChangeText={v => setWeight(v.replace(/[^0-9.]/g, ''))}
+                onChangeText={v => { setWeight(onlyDecimal(v)); setError('') }}
                 placeholder="0"
                 placeholderTextColor={colors.borderMuted}
                 keyboardType="decimal-pad"
@@ -333,8 +345,13 @@ function EditSetSheet({
   }, [visible])
 
   async function handleSave() {
-    const repsNum = parseInt(reps) || 0
-    if (repsNum <= 0) { setError(t('workout.enterReps')); return }
+    if (!reps) { setError(t('workout.enterReps')); return }
+    const invalid = checkNumber(t, 'setNumber', setNum, { integer: true })
+      ?? checkNumber(t, 'liftWeight', weight, { unit })
+      ?? checkNumber(t, 'reps', reps, { integer: true })
+      ?? checkNumber(t, 'partialReps', partialReps, { integer: true })
+    if (invalid) { setError(invalid); return }
+    const repsNum = parseInt(reps)
     setSaving(true)
     try {
       await onSave({
@@ -397,7 +414,7 @@ function EditSetSheet({
               <TextInput
                 style={{ backgroundColor: colors.elevated, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: colors.textPrimary }}
                 value={weight}
-                onChangeText={v => setWeight(v.replace(/[^0-9.]/g, ''))}
+                onChangeText={v => { setWeight(onlyDecimal(v)); setError('') }}
                 placeholder="0"
                 placeholderTextColor={colors.borderMuted}
                 keyboardType="decimal-pad"
@@ -653,6 +670,14 @@ export default function WorkoutScreen() {
   const today = getToday()
   const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
   const [workingDate, setWorkingDate] = useState(() => (paramDate && paramDate !== today) ? paramDate : today)
+  const [showCalendar, setShowCalendar] = useState(false)
+
+  function goToDate(newDate: string) {
+    if (newDate === workingDate) return
+    setSelectedSplitId(null); setSessions([])
+    setWorkingDate(newDate)
+    loadData(newDate)
+  }
 
   useEffect(() => {
     setWorkingDate((paramDate && paramDate !== today) ? paramDate : today)
@@ -913,7 +938,15 @@ export default function WorkoutScreen() {
         >
           <ChevronLeft size={20} color={colors.textMuted} />
         </TouchableOpacity>
-        <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
+        <TouchableOpacity
+          onPress={() => setShowCalendar(true)}
+          hitSlop={8}
+          activeOpacity={0.6}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+        >
+          <Calendar size={14} color={colors.accent} />
+          <Text style={styles.dateNavTxt}>{formatDate(workingDate)}</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={() => {
             if (workingDate >= today) return
@@ -1218,6 +1251,43 @@ export default function WorkoutScreen() {
           </View>
         </View>
       </Modal>
+      {/* Calendar: jump to any past date */}
+      {Platform.OS === 'ios' && showCalendar && (
+        <Modal transparent animationType="fade" visible onRequestClose={() => setShowCalendar(false)}>
+          <TouchableWithoutFeedback onPress={() => setShowCalendar(false)}>
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 }}>
+              <TouchableWithoutFeedback>
+                <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 12 }}>
+                  <DateTimePicker
+                    value={toDateObj(workingDate)}
+                    mode="date"
+                    display="inline"
+                    maximumDate={toDateObj(today)}
+                    accentColor={colors.accent}
+                    themeVariant={isDark ? 'dark' : 'light'}
+                    onChange={(_, d) => { if (d) { goToDate(d.toLocaleDateString('en-CA')); setShowCalendar(false) } }}
+                  />
+                  <TouchableOpacity
+                    onPress={() => { goToDate(today); setShowCalendar(false) }}
+                    style={{ alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20 }}
+                  >
+                    <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accent }}>{t('common.today')}</Text>
+                  </TouchableOpacity>
+                </View>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
+        </Modal>
+      )}
+      {Platform.OS === 'android' && showCalendar && (
+        <DateTimePicker
+          value={toDateObj(workingDate)}
+          mode="date"
+          display="calendar"
+          maximumDate={toDateObj(today)}
+          onChange={(e, d) => { setShowCalendar(false); if (e.type === 'set' && d) goToDate(d.toLocaleDateString('en-CA')) }}
+        />
+      )}
     </SafeAreaView>
   )
 }

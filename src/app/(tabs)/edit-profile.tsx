@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
-  Modal, TouchableWithoutFeedback, Animated,
+  Modal, TouchableWithoutFeedback,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, User, Scale, Ruler, Cake, Users, ChevronDown, Check } from 'lucide-react-native'
@@ -11,6 +11,7 @@ import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkPersonName, checkNumber, onlyDecimal, onlyInt, limitLength, NAME_MAX } from '@/lib/validation'
 
 type FieldKey = 'name' | 'weight' | 'height' | 'age' | 'gender'
 
@@ -85,7 +86,7 @@ export default function EditProfileScreen() {
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const toastOpacity = useRef(new Animated.Value(0)).current
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
 
   useEffect(() => {
     if (user?.name) setValues(v => ({ ...v, name: user.name }))
@@ -103,31 +104,43 @@ export default function EditProfileScreen() {
   }, [])
 
   function set(key: FieldKey, val: string) {
-    setValues(v => ({ ...v, [key]: val }))
+    const clean = key === 'weight' || key === 'height' ? onlyDecimal(val)
+      : key === 'age' ? onlyInt(val)
+      : val
+    const max = key === 'name' ? NAME_MAX : key === 'age' ? 3 : 5
+    setValues(v => ({ ...v, [key]: limitLength(clean, v[key], max) }))
+    setErrors(e => ({ ...e, [key]: undefined }))
   }
 
-  function showToast() {
-    Animated.sequence([
-      Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
-      Animated.delay(1500),
-      Animated.timing(toastOpacity, { toValue: 0, duration: 300, useNativeDriver: true }),
-    ]).start()
+  function checkField(key: FieldKey, v: string): string | undefined {
+    switch (key) {
+      case 'name':   return checkPersonName(t, v) ?? undefined
+      case 'weight': return checkNumber(t, 'bodyWeight', v) ?? undefined
+      case 'height': return checkNumber(t, 'height', v) ?? undefined
+      case 'age':    return checkNumber(t, 'age', v, { integer: true }) ?? undefined
+      default:       return undefined
+    }
+  }
+
+  function validate(): boolean {
+    const next: Partial<Record<FieldKey, string>> = {}
+    for (const f of FIELDS) next[f.key] = checkField(f.key, values[f.key])
+    setErrors(next)
+    return !Object.values(next).some(Boolean)
   }
 
   async function handleSave() {
+    if (!validate()) return
     setSaving(true)
     try {
       const body: Record<string, any> = {}
-      if (values.name)   body.name   = values.name
+      if (values.name.trim()) body.name = values.name.trim().replace(/\s+/g, ' ')
       if (values.weight) body.weight = parseFloat(values.weight)
       if (values.height) body.height = parseFloat(values.height)
       if (values.age)    body.age    = parseInt(values.age)
       if (values.gender) body.gender = values.gender
       await api.put('/api/profile', body)
-      showToast()
-      setTimeout(() => {
-        router.canGoBack() ? router.back() : router.navigate('/(tabs)/profile')
-      }, 2000)
+      router.replace('/(tabs)/profile')
     } catch {
       Alert.alert(t('common.error'), t('editProfile.failedToSave'))
     }
@@ -143,7 +156,7 @@ export default function EditProfileScreen() {
           showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
-            onPress={() => router.canGoBack() ? router.back() : router.navigate('/(tabs)/profile')}
+            onPress={() => router.replace('/(tabs)/profile')}
             hitSlop={8}
             style={styles.backBtn}
           >
@@ -159,12 +172,14 @@ export default function EditProfileScreen() {
           ) : (
             <View style={styles.form}>
               {FIELDS.map(f => (
-                <View key={f.key} style={styles.inputWrap}>
-                  <f.Icon size={18} color={colors.textMuted} style={styles.inputIcon} />
+                <View key={f.key}>
+                <View style={[styles.inputWrap, errors[f.key] && { borderColor: colors.error }]}>
+                  <f.Icon size={18} color={errors[f.key] ? colors.error : colors.textMuted} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     value={values[f.key]}
                     onChangeText={v => set(f.key, v)}
+                    onBlur={() => setErrors(e => ({ ...e, [f.key]: checkField(f.key, values[f.key]) }))}
                     keyboardType={f.kbType as any}
                     placeholder={
                       f.key === 'name'   ? t('editProfile.yourName') :
@@ -174,6 +189,8 @@ export default function EditProfileScreen() {
                     }
                     placeholderTextColor={colors.textMuted}
                   />
+                </View>
+                {!!errors[f.key] && <Text style={styles.errorTxt}>{errors[f.key]}</Text>}
                 </View>
               ))}
               <GenderDropdown value={values.gender} onChange={v => set('gender', v)} colors={colors} styles={styles} />
@@ -189,11 +206,6 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
-
-      <Animated.View style={[styles.toast, { opacity: toastOpacity }]} pointerEvents="none">
-        <Check size={16} color="#fff" strokeWidth={3} />
-        <Text style={styles.toastTxt}>{t('editProfile.saved')}</Text>
-      </Animated.View>
     </SafeAreaView>
   )
 }
@@ -206,6 +218,7 @@ function makeStyles(c: ThemeColors) {
     title: { fontSize: 28, fontWeight: '700', color: c.textPrimary, textAlign: 'center' },
     subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 6, textAlign: 'center' },
     form: { gap: 12 },
+    errorTxt: { fontSize: 12, color: c.error, marginTop: 6, marginLeft: 4 },
     inputWrap: {
       flexDirection: 'row', alignItems: 'center',
       backgroundColor: c.surface,
@@ -222,12 +235,5 @@ function makeStyles(c: ThemeColors) {
       paddingVertical: 16, alignItems: 'center',
     },
     saveTxt: { fontSize: 15, fontWeight: '700', color: c.btnPrimaryText },
-    toast: {
-      position: 'absolute', bottom: 40, alignSelf: 'center',
-      flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: '#16a34a', borderRadius: 24,
-      paddingHorizontal: 20, paddingVertical: 12,
-    },
-    toastTxt: { fontSize: 14, fontWeight: '600', color: '#fff' },
   })
 }

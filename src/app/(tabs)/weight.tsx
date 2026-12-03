@@ -13,6 +13,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
+import { checkNumber, onlyDecimal } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
 
 type WeightLog = {
@@ -127,8 +128,9 @@ function LogWeightSheet({
   }, [visible])
 
   async function handleLog() {
+    const err = checkNumber(t, 'bodyWeight', weight, { required: true, unit })
+    if (err) { setError(err); return }
     const w = parseFloat(weight)
-    if (!w || w <= 0) { setError(t('weight.enterValidWeight')); return }
     setSaving(true)
     try {
       await onLog(toKg(w, unit), note.trim())
@@ -180,7 +182,7 @@ function LogWeightSheet({
                   textAlign: 'center',
                 }}
                 value={weight}
-                onChangeText={v => { setWeight(v.replace(/[^0-9.]/g, '')); setError('') }}
+                onChangeText={v => { setWeight(onlyDecimal(v)); setError('') }}
                 placeholder="70.0"
                 placeholderTextColor={colors.borderMuted}
                 keyboardType="decimal-pad"

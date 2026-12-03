@@ -10,6 +10,7 @@ import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkNumber, onlyInt } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
 
 function getToday() {
@@ -49,6 +50,7 @@ export default function StepsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [pedometerAvailable, setPedometerAvailable] = useState(false)
   const [manualInput, setManualInput] = useState('')
+  const [manualError, setManualError] = useState('')
   const [manualSaving, setManualSaving] = useState(false)
   const subscriptionRef = useRef<any>(null)
   const lastSyncRef = useRef(0)
@@ -131,8 +133,9 @@ export default function StepsScreen() {
   }, [load])
 
   async function handleManualSave() {
+    const err = checkNumber(t, 'steps', manualInput, { required: true, integer: true })
+    if (err) { setManualError(err); return }
     const n = parseInt(manualInput)
-    if (!n || n < 0) return
     setManualSaving(true)
     try {
       await api.put(`/api/steps/${selectedDate}`, { count: n })
@@ -268,9 +271,9 @@ const progress = Math.min(1, count / goal)
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <TextInput
-                    style={[styles.manualInput, { backgroundColor: colors.elevated, borderColor: colors.border, color: colors.textPrimary }]}
+                    style={[styles.manualInput, { backgroundColor: colors.elevated, borderColor: manualError ? colors.error : colors.border, color: colors.textPrimary }]}
                     value={manualInput}
-                    onChangeText={v => setManualInput(v.replace(/[^0-9]/g, ''))}
+                    onChangeText={v => { setManualInput(onlyInt(v)); setManualError('') }}
                     placeholder="e.g. 7500"
                     placeholderTextColor={colors.textMuted}
                     keyboardType="number-pad"
@@ -289,6 +292,7 @@ const progress = Math.min(1, count / goal)
                     </Text>
                   </TouchableOpacity>
                 </View>
+                {!!manualError && <Text style={{ fontSize: 12, color: colors.error, marginTop: 8 }}>{manualError}</Text>}
               </View>
             ) : (
               <View style={styles.autoNote}>

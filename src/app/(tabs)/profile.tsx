@@ -22,6 +22,12 @@ import Animated, {
   useSharedValue, useAnimatedStyle, withTiming, Easing,
 } from 'react-native-reanimated'
 
+/** 1 → "1", 7500 → "7.5k", 10000 → "10k" */
+function formatSteps(n: number): string {
+  if (n < 1000) return String(n)
+  return `${parseFloat((n / 1000).toFixed(1))}k`
+}
+
 type ProfileData = {
   targets?: { proteinGoal: number; stepsGoal: number }
   weight?: number
@@ -300,7 +306,7 @@ export default function ProfileScreen() {
                   <View style={styles.spacer} />
                   {targets && (
                     <Text style={styles.settingsMeta}>
-                      {targets.proteinGoal}g · {(targets.stepsGoal / 1000).toFixed(0)}k steps
+                      {targets.proteinGoal}g · {formatSteps(targets.stepsGoal)} steps
                     </Text>
                   )}
                   <ChevronRight size={16} color={colors.textMuted} />

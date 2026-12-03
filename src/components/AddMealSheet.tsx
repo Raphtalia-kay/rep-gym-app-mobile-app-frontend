@@ -9,6 +9,7 @@ import { X } from 'lucide-react-native'
 import GymCat, { GymCatPose } from './DumbbellCharacter'
 import { ThemeColors, useTheme } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkName, checkNumber, onlyInt, NAME_MAX } from '@/lib/validation'
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
@@ -66,6 +67,10 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
 
   async function handleAdd() {
     if (!mealName.trim()) { setError(t('nutrition.enterMealName')); return }
+    const invalid = checkName(t, mealName)
+      ?? checkNumber(t, 'mealCalories', calories, { integer: true })
+      ?? checkNumber(t, 'mealProtein', protein, { integer: true })
+    if (invalid) { setError(invalid); return }
     const cal = parseInt(calories) || 0
     const prot = parseInt(protein) || 0
     if (cal === 0 && prot === 0) { setError(t('nutrition.enterCaloriesOrProtein')); return }
@@ -144,6 +149,7 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
             }]}
             value={mealName}
             onChangeText={v => { setMealName(v); setError('') }}
+            maxLength={NAME_MAX}
             placeholder="e.g. Chicken breast"
             placeholderTextColor={colors.textMuted}
             returnKeyType="next"
@@ -163,11 +169,11 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
                   color: colors.textPrimary,
                 }]}
                 value={calories}
-                onChangeText={v => { setCalories(v.replace(/[^0-9]/g, '')); setError('') }}
+                onChangeText={v => { setCalories(onlyInt(v)); setError('') }}
                 placeholder="300"
                 placeholderTextColor={colors.textMuted}
                 keyboardType="number-pad"
-                maxLength={5}
+                maxLength={4}
                 returnKeyType="next"
               />
             </View>
@@ -183,11 +189,11 @@ export default function AddMealSheet({ visible, onClose, onAdd, colors, initial 
                   color: colors.textPrimary,
                 }]}
                 value={protein}
-                onChangeText={v => { setProtein(v.replace(/[^0-9]/g, '')); setError('') }}
+                onChangeText={v => { setProtein(onlyInt(v)); setError('') }}
                 placeholder="30"
                 placeholderTextColor={colors.textMuted}
                 keyboardType="number-pad"
-                maxLength={4}
+                maxLength={3}
                 returnKeyType="done"
                 onSubmitEditing={handleAdd}
               />

@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
+import { checkPersonName, checkNumber, onlyDecimal, onlyInt, LIMITS, NAME_MAX } from '@/lib/validation'
 
 type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'
 type GoalType = 'lose' | 'maintain' | 'gain'
@@ -47,6 +48,16 @@ export default function ProfileSetupScreen() {
   const [activity, setActivity] = useState<ActivityLevel | ''>('')
   const [goal, setGoal] = useState<GoalType | ''>('')
   const [loading, setLoading] = useState(false)
+  const [errors, setErrors] = useState<{ name?: string; weight?: string; height?: string; age?: string }>({})
+
+  function getErrors() {
+    return {
+      name:   checkPersonName(t, name) ?? undefined,
+      weight: checkNumber(t, 'bodyWeight', weight) ?? undefined,
+      height: checkNumber(t, 'height', height) ?? undefined,
+      age:    checkNumber(t, 'age', age, { integer: true }) ?? undefined,
+    }
+  }
 
   // Live BMR/TDEE preview
   const preview = useMemo(() => {
@@ -54,21 +65,26 @@ export default function ProfileSetupScreen() {
     const h = parseFloat(height)
     const a = parseInt(age)
     if (!w || !h || !a || !gender || !activity || !goal) return null
+    // Don't preview targets from out-of-range body info
+    if (Object.values(getErrors()).some(Boolean)) return null
 
     const bmr = calcBMR(w, h, a, gender)
     const actOpt = ACTIVITY_OPTIONS.find(o => o.key === activity)!
     const goalOpt = GOAL_OPTIONS.find(o => o.key === goal)!
     const tdee = Math.round(bmr * actOpt.multiplier)
-    const caloriesGoal = Math.max(1200, tdee + goalOpt.calAdj)
-    const proteinGoal = Math.round(w * goalOpt.proteinMultiplier)
+    const caloriesGoal = Math.min(LIMITS.caloriesGoal.max, Math.max(1200, tdee + goalOpt.calAdj))
+    const proteinGoal = Math.min(LIMITS.proteinGoal.max, Math.round(w * goalOpt.proteinMultiplier))
     return { tdee, caloriesGoal, proteinGoal }
   }, [weight, height, age, gender, activity, goal])
 
   async function handleContinue() {
+    const errs = getErrors()
+    setErrors(errs)
+    if (Object.values(errs).some(Boolean)) return
     setLoading(true)
     try {
       const profileBody: Record<string, any> = {}
-      if (name) profileBody.name = name
+      if (name.trim()) profileBody.name = name.trim().replace(/\s+/g, ' ')
       if (weight) profileBody.weight = parseFloat(weight)
       if (height) profileBody.height = parseFloat(height)
       if (age) profileBody.age = parseInt(age)
@@ -111,38 +127,50 @@ export default function ProfileSetupScreen() {
           <Text style={styles.sectionLabel}>{t('profileSetup.basicInfo')}</Text>
           <View style={styles.form}>
             <TextInput
-              style={styles.input}
+              style={[styles.input, errors.name && styles.inputError]}
               placeholder={t('profileSetup.fullName')}
               placeholderTextColor={colors.textMuted}
               value={name}
-              onChangeText={setName}
+              onChangeText={v => { setName(v); setErrors(e => ({ ...e, name: undefined })) }}
+              onBlur={() => setErrors(e => ({ ...e, name: getErrors().name }))}
+              maxLength={NAME_MAX}
             />
+            {!!errors.name && <Text style={styles.errorTxt}>{errors.name}</Text>}
             <View style={styles.row}>
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, { flex: 1 }, errors.weight && styles.inputError]}
                 placeholder={t('profileSetup.weightPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 value={weight}
-                onChangeText={setWeight}
-                keyboardType="numeric"
+                onChangeText={v => { setWeight(onlyDecimal(v)); setErrors(e => ({ ...e, weight: undefined })) }}
+              onBlur={() => setErrors(e => ({ ...e, weight: getErrors().weight }))}
+                keyboardType="decimal-pad"
+                maxLength={5}
               />
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, { flex: 1 }, errors.height && styles.inputError]}
                 placeholder={t('profileSetup.heightPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 value={height}
-                onChangeText={setHeight}
-                keyboardType="numeric"
+                onChangeText={v => { setHeight(onlyDecimal(v)); setErrors(e => ({ ...e, height: undefined })) }}
+              onBlur={() => setErrors(e => ({ ...e, height: getErrors().height }))}
+                keyboardType="decimal-pad"
+                maxLength={5}
               />
             </View>
+            {!!errors.weight && <Text style={styles.errorTxt}>{errors.weight}</Text>}
+            {!!errors.height && <Text style={styles.errorTxt}>{errors.height}</Text>}
             <TextInput
-              style={styles.input}
+              style={[styles.input, errors.age && styles.inputError]}
               placeholder={t('profileSetup.agePlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={age}
-              onChangeText={setAge}
+              onChangeText={v => { setAge(onlyInt(v)); setErrors(e => ({ ...e, age: undefined })) }}
+              onBlur={() => setErrors(e => ({ ...e, age: getErrors().age }))}
               keyboardType="number-pad"
+              maxLength={3}
             />
+            {!!errors.age && <Text style={styles.errorTxt}>{errors.age}</Text>}
 
             {/* Gender */}
             <View style={styles.pillRow}>
@@ -251,6 +279,8 @@ function makeStyles(c: ThemeColors) {
     sectionLabel: { fontSize: 11, fontWeight: '700', color: c.textMuted, letterSpacing: 1.2, marginBottom: 10 },
     form: { gap: 10 },
     row: { flexDirection: 'row', gap: 10 },
+    inputError: { borderColor: c.error },
+    errorTxt: { fontSize: 12, color: c.error, marginTop: -4, marginLeft: 4 },
     input: {
       backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.border,
       paddingHorizontal: 14, paddingVertical: 13, fontSize: 14, color: c.textPrimary,

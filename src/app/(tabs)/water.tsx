@@ -6,7 +6,8 @@ import {
 } from 'react-native'
 import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Droplets, Trash2, X, ChevronLeft, ChevronRight, Plus, Settings2 } from 'lucide-react-native'
+import { Droplets, Trash2, X, ChevronLeft, ChevronRight, Plus, Settings2, Calendar } from 'lucide-react-native'
+import DatePickerModal from '@/components/DatePickerModal'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -182,6 +183,7 @@ export default function WaterScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; ml: number } | null>(null)
   const [customVisible, setCustomVisible] = useState(false)
+  const [showCalendar, setShowCalendar] = useState(false)
 
   function shiftDate(d: string, days: number) {
     const dt = new Date(d)
@@ -266,7 +268,15 @@ export default function WaterScreen() {
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
-            <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            <TouchableOpacity
+              onPress={() => setShowCalendar(true)}
+              hitSlop={6}
+              activeOpacity={0.6}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <Calendar size={12} color={WATER_COLOR} />
+              <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, 1))} hitSlop={8} disabled={isToday}>
               <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
             </TouchableOpacity>
@@ -370,6 +380,16 @@ export default function WaterScreen() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
         colors={colors}
+      />
+
+      {/* Calendar: jump to any past date (iOS, Android, web) */}
+      <DatePickerModal
+        visible={showCalendar}
+        value={date}
+        max={today}
+        onPick={setDate}
+        onClose={() => setShowCalendar(false)}
+        showToday
       />
     </SafeAreaView>
   )

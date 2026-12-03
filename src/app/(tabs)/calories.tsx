@@ -4,7 +4,8 @@ import {
   ActivityIndicator, RefreshControl, Modal, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Plus, Flame, Trash2, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react-native'
+import { Plus, Flame, Trash2, ChevronLeft, ChevronRight, Settings2, Calendar } from 'lucide-react-native'
+import DatePickerModal from '@/components/DatePickerModal'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import CalorieCat from '@/components/CalorieCat'
 import AddMealSheet, { MealType, MEAL_TYPES, getDefaultMealType } from '@/components/AddMealSheet'
@@ -93,6 +94,7 @@ export default function CaloriesScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; calories: number } | null>(null)
+  const [showCalendar, setShowCalendar] = useState(false)
 
   function shiftDate(d: string, days: number) {
     const dt = new Date(d)
@@ -196,7 +198,15 @@ export default function CaloriesScreen() {
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
-            <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            <TouchableOpacity
+              onPress={() => setShowCalendar(true)}
+              hitSlop={6}
+              activeOpacity={0.6}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <Calendar size={12} color={CAL_COLOR} />
+              <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, 1))} hitSlop={8} disabled={isToday}>
               <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
             </TouchableOpacity>
@@ -301,6 +311,16 @@ export default function CaloriesScreen() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
         colors={colors}
+      />
+
+      {/* Calendar: jump to any past date (iOS, Android, web) */}
+      <DatePickerModal
+        visible={showCalendar}
+        value={date}
+        max={today}
+        onPick={setDate}
+        onClose={() => setShowCalendar(false)}
+        showToday
       />
     </SafeAreaView>
   )

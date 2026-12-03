@@ -4,7 +4,8 @@ import {
 } from 'react-native'
 import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Footprints, ChevronLeft, ChevronRight, Smartphone, Settings2, PencilLine } from 'lucide-react-native'
+import { Footprints, ChevronLeft, ChevronRight, Smartphone, Settings2, PencilLine, Calendar } from 'lucide-react-native'
+import DatePickerModal from '@/components/DatePickerModal'
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
@@ -52,6 +53,7 @@ export default function StepsScreen() {
   const [manualInput, setManualInput] = useState('')
   const [manualError, setManualError] = useState('')
   const [manualSaving, setManualSaving] = useState(false)
+  const [showCalendar, setShowCalendar] = useState(false)
   const subscriptionRef = useRef<any>(null)
   const lastSyncRef = useRef(0)
 
@@ -196,7 +198,15 @@ const progress = Math.min(1, count / goal)
           >
             <ChevronLeft size={20} color={colors.textSecondary} />
           </TouchableOpacity>
-          <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate, today) ?? t('common.today')}</Text>
+          <TouchableOpacity
+            onPress={() => setShowCalendar(true)}
+            hitSlop={8}
+            activeOpacity={0.6}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+          >
+            <Calendar size={14} color={STEPS_BLUE} />
+            <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate, today) ?? t('common.today')}</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={() => { if (!isToday) { setCount(0); setSelectedDate(addDays(selectedDate, 1)) } }}
             hitSlop={12}
@@ -303,6 +313,16 @@ const progress = Math.min(1, count / goal)
           </>
         )}
       </ScrollView>
+
+      {/* Calendar: jump to any past date (iOS, Android, web) */}
+      <DatePickerModal
+        visible={showCalendar}
+        value={selectedDate}
+        max={today}
+        onPick={d => { if (d !== selectedDate) { setCount(0); setSelectedDate(d) } }}
+        onClose={() => setShowCalendar(false)}
+        showToday
+      />
     </SafeAreaView>
   )
 }

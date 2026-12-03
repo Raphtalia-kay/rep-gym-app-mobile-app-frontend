@@ -4,7 +4,8 @@ import {
   ActivityIndicator, RefreshControl, Modal, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react-native'
+import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2, Calendar } from 'lucide-react-native'
+import DatePickerModal from '@/components/DatePickerModal'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -102,6 +103,7 @@ export default function ProteinScreen() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; protein: number } | null>(null)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [sheetInitial, setSheetInitial] = useState<{ mealName?: string; protein?: string } | undefined>()
+  const [showCalendar, setShowCalendar] = useState(false)
 
   function shiftDate(d: string, days: number) {
     const dt = new Date(d)
@@ -209,7 +211,15 @@ export default function ProteinScreen() {
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
-            <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            <TouchableOpacity
+              onPress={() => setShowCalendar(true)}
+              hitSlop={6}
+              activeOpacity={0.6}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <Calendar size={12} color={colors.warning} />
+              <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setDate(d => shiftDate(d, 1))}
               hitSlop={8}
@@ -358,6 +368,16 @@ export default function ProteinScreen() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
         colors={colors}
+      />
+
+      {/* Calendar: jump to any past date (iOS, Android, web) */}
+      <DatePickerModal
+        visible={showCalendar}
+        value={date}
+        max={today}
+        onPick={setDate}
+        onClose={() => setShowCalendar(false)}
+        showToday
       />
     </SafeAreaView>
   )

@@ -95,7 +95,7 @@ export default function GetStartedScreen() {
       <View style={styles.spacer} />
 
       <Animated.View style={[{ alignItems: 'center' }, catStyle]}>
-        <GymCat size={170} pose="default" isDark={isDark} />
+        <GymCat size={170} pose="getStarted" isDark={isDark} />
         <Animated.View style={[{ alignItems: 'center' }, contentStyle]}>
           <Image
             source={isDark

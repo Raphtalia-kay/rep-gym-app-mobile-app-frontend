@@ -10,6 +10,9 @@ export type GymCatPose =
   | 'lunch'
   | 'dinner'
   | 'snack'
+  | 'splash'
+  | 'getStarted'
+  | 'hello'
 
 // Dark mode — black boy cat
 const BOY: Record<GymCatPose, ReturnType<typeof require>> = {
@@ -21,6 +24,9 @@ const BOY: Record<GymCatPose, ReturnType<typeof require>> = {
   lunch:     require('@/assets/images/cats/rep-cat-lunch.webp'),
   dinner:    require('@/assets/images/cats/rep-cat-dinner.webp'),
   snack:     require('@/assets/images/cats/rep-cat-snack.webp'),
+  splash:    require('@/assets/images/cats/rep-cat-splash.webp'),
+  getStarted: require('@/assets/images/cats/rep-cat-get-started.webp'),
+  hello:     require('@/assets/images/cats/rep-cat-welcome.webp'), // no boy hello animation yet
 }
 
 // Light mode — white girl cat
@@ -33,6 +39,9 @@ const GIRL: Record<GymCatPose, ReturnType<typeof require>> = {
   lunch:     require('@/assets/images/cats/rep-cat-lunch-girl.webp'),
   dinner:    require('@/assets/images/cats/rep-cat-dinner-girl.webp'),
   snack:     require('@/assets/images/cats/rep-cat-snack-girl.webp'),
+  splash:    require('@/assets/images/cats/rep-cat-splash-girl.webp'),
+  getStarted: require('@/assets/images/cats/rep-cat-get-started-girl.webp'),
+  hello:     require('@/assets/images/cats/rep-cat-girl-hello.webp'),
 }
 
 type Props = {

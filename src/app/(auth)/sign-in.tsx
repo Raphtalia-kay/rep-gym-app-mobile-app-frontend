@@ -12,6 +12,7 @@ import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { EMAIL_MAX, PASSWORD_MAX } from '@/lib/validation'
+import GymCat from '@/components/DumbbellCharacter'
 
 WebBrowser.maybeCompleteAuthSession()
 
@@ -127,6 +128,8 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
+          {/* Waving cat: girl says hello in dark mode, boy welcome in light mode */}
+          <GymCat size={130} pose="hello" isDark={isDark} />
           <Image
             source={isDark
               ? require('@/assets/images/logo/rep-tally-stacked-dark.png')

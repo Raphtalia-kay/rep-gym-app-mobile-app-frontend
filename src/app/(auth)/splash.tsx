@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useState } from 'react'
+import { useMemo, useEffect } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -10,9 +10,7 @@ import Animated, {
   withSpring, withTiming, withDelay, withRepeat, withSequence,
 } from 'react-native-reanimated'
 import Svg, { Circle, Path } from 'react-native-svg'
-import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
-
-const POSE_CYCLE: GymCatPose[] = ['default', 'workout', 'protein', 'steps']
+import GymCat from '@/components/DumbbellCharacter'
 
 // ── Sparkle star shape ────────────────────────────────────────────────────────
 function Sparkle({ size = 16, color = '#C8893E' }: { size?: number; color?: string }) {
@@ -96,9 +94,6 @@ export default function SplashScreen() {
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
-  const [poseIndex, setPoseIndex] = useState(0)
-  const poseScale = useSharedValue(1)
-
   const charOpacity = useSharedValue(0)
   const charScale = useSharedValue(0.7)
   const textOpacity = useSharedValue(0)
@@ -114,25 +109,16 @@ export default function SplashScreen() {
     textOpacity.value = withDelay(500, withTiming(1, { duration: 500 }))
     textY.value = withDelay(500, withTiming(0, { duration: 400 }))
 
-    // Start cycling poses after entrance finishes
-    const poseTimer = setInterval(() => {
-      setPoseIndex(i => (i + 1) % POSE_CYCLE.length)
-      poseScale.value = withSequence(
-        withTiming(1.08, { duration: 120 }),
-        withTiming(1, { duration: 200 }),
-      )
-    }, 2800)
-
     // Auto-advance after 3 seconds
     const autoTimer = setTimeout(goNext, 3000)
 
-    return () => { clearInterval(poseTimer); clearTimeout(autoTimer) }
+    return () => clearTimeout(autoTimer)
   }, [])
 
   const charStyle = useAnimatedStyle(() => ({
     opacity: charOpacity.value,
     transform: [
-      { scale: charScale.value * poseScale.value },
+      { scale: charScale.value },
     ],
   }))
 
@@ -191,7 +177,7 @@ export default function SplashScreen() {
         {/* Cat centered */}
         <View style={styles.catCenter}>
           <Animated.View style={charStyle}>
-            <GymCat size={140} pose={POSE_CYCLE[poseIndex]} isDark={isDark} />
+            <GymCat size={170} pose="splash" isDark={isDark} />
           </Animated.View>
         </View>
       </View>

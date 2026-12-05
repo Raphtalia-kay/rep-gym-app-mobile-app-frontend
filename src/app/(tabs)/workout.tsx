@@ -296,8 +296,8 @@ function LogSetSheet({
             activeOpacity={0.85}
           >
             {logging
-              ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('workout.logSet')}</Text>
+              ? <ActivityIndicator color={colors.accentText} size="small" />
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('workout.logSet')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -464,8 +464,8 @@ function EditSetSheet({
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.save')}</Text>
+              ? <ActivityIndicator color={colors.accentText} size="small" />
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -641,7 +641,7 @@ function ExercisePickerSheet({
                   onPress={handleNewConfirm}
                   activeOpacity={0.85}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>{t('common.add')}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: colors.accentText }}>{t('common.add')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -1025,7 +1025,7 @@ export default function WorkoutScreen() {
                   onPress={() => { setPrefill(undefined); setPickerVisible(true) }}
                   activeOpacity={0.85}
                 >
-                  <Plus size={17} color="#fff" />
+                  <Plus size={17} color={colors.accentText} />
                   <Text style={styles.emptyAddBtnTxt}>{t('workout.logFirstSet')}</Text>
                 </TouchableOpacity>
               </View>
@@ -1110,7 +1110,7 @@ export default function WorkoutScreen() {
                 onPress={() => { setPrefill(undefined); setPickerVisible(true) }}
                 activeOpacity={0.85}
               >
-                <Plus size={17} color="#fff" />
+                <Plus size={17} color={colors.accentText} />
                 <Text style={styles.logSetBtnTxt}>{t('workout.logSet')}</Text>
               </TouchableOpacity>
             </View>
@@ -1271,7 +1271,7 @@ function makeStyles(c: ThemeColors) {
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
     errorTxt: { fontSize: 14, color: c.textSecondary, textAlign: 'center' },
     retryBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, backgroundColor: c.accent },
-    retryTxt: { fontSize: 14, fontWeight: '600', color: '#fff' },
+    retryTxt: { fontSize: 14, fontWeight: '600', color: c.accentText },
     scroll: { paddingHorizontal: 20, paddingBottom: 20, gap: 12, flexGrow: 1 },
 
     dateNav: {
@@ -1314,7 +1314,7 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.accent, borderRadius: 14,
       paddingHorizontal: 28, paddingVertical: 15,
     },
-    emptyAddBtnTxt: { fontSize: 15, fontWeight: '700', color: '#fff' },
+    emptyAddBtnTxt: { fontSize: 15, fontWeight: '700', color: c.accentText },
 
     exGroup: {
       backgroundColor: c.surface, borderRadius: 16,
@@ -1367,7 +1367,7 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
       gap: 8, backgroundColor: c.accent, borderRadius: 14, paddingVertical: 15,
     },
-    logSetBtnTxt: { fontSize: 15, fontWeight: '700', color: '#fff' },
+    logSetBtnTxt: { fontSize: 15, fontWeight: '700', color: c.accentText },
 
     viewAllLink: {
       flexDirection: 'row', alignItems: 'center', gap: 4,

@@ -2,7 +2,7 @@ import { View } from 'react-native'
 import { Image } from 'expo-image'
 import { useTheme } from '@/context/theme'
 
-const AVATARS: { boy: ReturnType<typeof require>; girl: ReturnType<typeof require>; bg: string }[] = [
+const AVATARS: { boy: number; girl: number; bg: string }[] = [
   { boy: require('@/assets/images/cats/avatars/cat-avatar-gym.png'),     girl: require('@/assets/images/cats/avatars/cat-avatar-gym-girl.png'),     bg: '#1A2E1A' },
   { boy: require('@/assets/images/cats/avatars/cat-avatar-head.png'),    girl: require('@/assets/images/cats/avatars/cat-avatar-head-girl.png'),    bg: '#2E1A0A' },
   { boy: require('@/assets/images/cats/avatars/cat-avatar-flex.png'),    girl: require('@/assets/images/cats/avatars/cat-avatar-flex-girl.png'),    bg: '#1A0A2E' },

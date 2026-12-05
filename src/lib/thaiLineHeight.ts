@@ -12,6 +12,16 @@ const CSS = `[dir="auto"] { line-height: 1.25; }`
 export function setupThaiLineHeight() {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return
 
+  // Page title + description (screen readers, browser tab, search results)
+  document.title = 'REP · Gym tracker'
+  let desc = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+  if (!desc) {
+    desc = document.createElement('meta')
+    desc.name = 'description'
+    document.head.appendChild(desc)
+  }
+  desc.content = 'REP tracks your workouts, protein, calories, water and steps in one place, with an AI coach and two cat mascots.'
+
   const style = document.createElement('style')
   style.setAttribute('data-line-height', '')
   style.textContent = CSS

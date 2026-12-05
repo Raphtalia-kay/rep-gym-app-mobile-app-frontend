@@ -8,6 +8,7 @@ import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets, TrendingUp } 
 import { useRouter, useFocusEffect } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
+import { trackerColors } from '@/lib/trackerColors'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import TabHeader from '@/components/TabHeader'
@@ -41,6 +42,7 @@ export default function HomeScreen() {
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
+  const tc = trackerColors(isDark)
   const { t } = useTranslation()
   const today = getToday()
 
@@ -181,15 +183,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <Footprints size={20} color="#5B8DC8" />
+                <Footprints size={20} color={tc.steps} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.steps')}</Text>
                   <Text style={styles.rowSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#5B8DC8' }]}>{Math.round(stepsProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.steps }]}>{Math.round(stepsProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={stepsProgress} color="#5B8DC8" trackColor={colors.border} />
+            <ProgressBar progress={stepsProgress} color={tc.steps} trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
@@ -204,15 +206,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <Beef size={20} color={colors.warning} />
+                <Beef size={20} color={tc.protein} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.protein')}</Text>
                   <Text style={styles.rowSub}>{protein.total}g of {targets.proteinGoal}g</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: colors.warning }]}>{Math.round(proteinProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.protein }]}>{Math.round(proteinProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={proteinProgress} color={colors.warning} trackColor={colors.border} />
+            <ProgressBar progress={proteinProgress} color={tc.protein} trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -225,15 +227,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <Flame size={20} color="#C8893E" />
+                <Flame size={20} color={tc.calories} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.calories')}</Text>
                   <Text style={styles.rowSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#C8893E' }]}>{Math.round(caloriesProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.calories }]}>{Math.round(caloriesProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={caloriesProgress} color="#C8893E" trackColor={colors.border} />
+            <ProgressBar progress={caloriesProgress} color={tc.calories} trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -246,15 +248,15 @@ export default function HomeScreen() {
           >
             <View style={styles.rowTop}>
               <View style={styles.rowLeft}>
-                <Droplets size={20} color="#5B8DC8" />
+                <Droplets size={20} color={tc.water} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.water')}</Text>
-                  <Text style={styles.rowSub}>{water.total} of {targets.waterGoal} ml</Text>
+                  <Text style={styles.rowSub}>{water.total.toLocaleString()} of {targets.waterGoal.toLocaleString()} ml</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: '#5B8DC8' }]}>{Math.round(waterProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.water }]}>{Math.round(waterProgress * 100)}%</Text>
             </View>
-            <ProgressBar progress={waterProgress} color="#5B8DC8" trackColor={colors.border} />
+            <ProgressBar progress={waterProgress} color={tc.water} trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 

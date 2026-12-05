@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Modal, Pressable,
+  ActivityIndicator, RefreshControl, Modal, Pressable, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronDown, TrendingUp, BarChart2, Flame, Trophy, Zap, Calendar, Clock, Check } from 'lucide-react-native'
@@ -44,8 +44,10 @@ function getMonthLabel(dateStr: string) {
   return d.toLocaleDateString(localeCode(i18n.language), { month: 'short', year: '2-digit' })
 }
 
+const AXIS_FONT = Platform.OS === 'web' ? '-apple-system, BlinkMacSystemFont, system-ui, sans-serif' : undefined
+
 // ── Line chart ───────────────────────────────────────────────────────────────
-function LineChart({ points, color, borderColor, noDataLabel }: { points: { x: string; y: number; date: string }[]; color: string; borderColor: string; noDataLabel: string }) {
+function LineChart({ points, color, borderColor, labelColor, noDataLabel }: { points: { x: string; y: number; date: string }[]; color: string; borderColor: string; labelColor: string; noDataLabel: string }) {
   if (points.length === 0) return (
     <View style={{ height: 160, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: 12, color: borderColor }}>{noDataLabel}</Text>
@@ -95,7 +97,7 @@ function LineChart({ points, color, borderColor, noDataLabel }: { points: { x: s
         })}
         {yLabels.map((v, i) => {
           const y = PY + (1 - (v - minY) / range) * (H - PY * 2)
-          return <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={8} fill={borderColor}>{v.toFixed(0)}</SvgText>
+          return <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={11} fontFamily={AXIS_FONT} fill={labelColor}>{v.toFixed(0)}</SvgText>
         })}
         <Path d={areaPath} fill="url(#areaGrad)" />
         <Path d={linePath} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
@@ -103,7 +105,7 @@ function LineChart({ points, color, borderColor, noDataLabel }: { points: { x: s
           <Circle key={i} cx={p.x} cy={p.y} r={4} fill={color} stroke="#fff" strokeWidth={1.5} />
         ))}
         {labelIdxs.map(i => (
-          <SvgText key={i} x={pts[i].x} y={H + 16} textAnchor="middle" fontSize={8} fill={borderColor}>{points[i].x}</SvgText>
+          <SvgText key={i} x={pts[i].x} y={H + 16} textAnchor="middle" fontSize={11} fontFamily={AXIS_FONT} fill={labelColor}>{points[i].x}</SvgText>
         ))}
       </Svg>
     </View>
@@ -111,7 +113,7 @@ function LineChart({ points, color, borderColor, noDataLabel }: { points: { x: s
 }
 
 // ── Bar chart ────────────────────────────────────────────────────────────────
-function BarChart({ bars, color, borderColor, noDataLabel }: { bars: { label: string; value: number }[]; color: string; borderColor: string; noDataLabel: string }) {
+function BarChart({ bars, color, borderColor, labelColor, noDataLabel }: { bars: { label: string; value: number }[]; color: string; borderColor: string; labelColor: string; noDataLabel: string }) {
   if (bars.length === 0 || bars.every(b => b.value === 0)) return (
     <View style={{ height: 140, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: 12, color: borderColor }}>{noDataLabel}</Text>
@@ -136,7 +138,7 @@ function BarChart({ bars, color, borderColor, noDataLabel }: { bars: { label: st
           const y = PY + (1 - t) * (H - PY)
           const val = Math.round(t * maxV)
           return (
-            <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={8} fill={borderColor}>
+            <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={11} fontFamily={AXIS_FONT} fill={labelColor}>
               {val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}
             </SvgText>
           )
@@ -148,9 +150,11 @@ function BarChart({ bars, color, borderColor, noDataLabel }: { bars: { label: st
           return <Rect key={i} x={x} y={y} width={barW} height={h} fill={color} rx={2} opacity={0.85} />
         })}
         {bars.length <= 15 && bars.map((b, i) => {
+          // many bars → label every other one (always the latest) so labels don't overlap
+          if (bars.length > 8 && (bars.length - 1 - i) % 2 !== 0) return null
           const x = PX + i * ((W - PX - 10) / bars.length) + 1 + barW / 2
           return (
-            <SvgText key={i} x={x} y={H + 16} textAnchor="middle" fontSize={7} fill={borderColor}>{b.label}</SvgText>
+            <SvgText key={i} x={x} y={H + 16} textAnchor="middle" fontSize={9} fontFamily={AXIS_FONT} fill={labelColor}>{b.label}</SvgText>
           )
         })}
       </Svg>
@@ -439,7 +443,7 @@ export default function ProgressScreen() {
               </View>
             </View>
 
-            <LineChart points={exercisePoints} color={accent} borderColor={colors.borderMuted} noDataLabel={t('progress.noData')} />
+            <LineChart labelColor={colors.textMuted} points={exercisePoints} color={accent} borderColor={colors.borderMuted} noDataLabel={t('progress.noData')} />
 
             {/* PR summary row */}
             {exPR && (
@@ -479,7 +483,7 @@ export default function ProgressScreen() {
                 </TouchableOpacity>
               ))}
             </View>
-            <BarChart bars={volumeBars} color={accent} borderColor={colors.borderMuted} noDataLabel={t('progress.noData')} />
+            <BarChart labelColor={colors.textMuted} bars={volumeBars} color={accent} borderColor={colors.borderMuted} noDataLabel={t('progress.noData')} />
           </View>
 
           {/* ── Consistency stats 2×2 ── */}
@@ -495,7 +499,7 @@ export default function ProgressScreen() {
                   {item.icon}
                   <Text style={styles.statLabel}>{item.label}</Text>
                 </View>
-                <Text style={[styles.statValue, item.label === 'LAST WORKOUT' && { fontSize: 20 }]}>{item.value}</Text>
+                <Text style={[styles.statValue, item.label === t('progress.lastWorkout').toUpperCase() && { fontSize: 20 }]}>{item.value}</Text>
                 {!!item.sub && <Text style={styles.statSub}>{item.sub}</Text>}
               </View>
             ))}

@@ -87,9 +87,10 @@ function buildExerciseList(workouts: any[], catalog: string[], hidden: string[])
 
 
 function AddExerciseSheet({
-  visible, onClose, onSave, colors,
+  visible, onClose, onSave, existingNames, colors,
 }: {
   visible: boolean
+  existingNames: string[]
   onClose: () => void
   onSave: (name: string) => Promise<void>
   colors: ThemeColors
@@ -115,6 +116,10 @@ function AddExerciseSheet({
 
   async function handleSave() {
     if (!name.trim()) { setError(t('workout.enterExerciseName')); return }
+    // Same name already in the list (ignore case and extra spaces): show it, don't save again
+    const key = name.trim().replace(/\s+/g, ' ').toLowerCase()
+    const dup = existingNames.find(n => n.trim().replace(/\s+/g, ' ').toLowerCase() === key)
+    if (dup) { setError(t('myExercises.alreadyExists', { name: dup })); return }
     setSaving(true)
     try {
       await onSave(name.trim())
@@ -177,8 +182,8 @@ function AddExerciseSheet({
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.save')}</Text>
+              ? <ActivityIndicator color={colors.accentText} size="small" />
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -233,12 +238,16 @@ export default function MyExercisesScreen() {
 
   async function handleSaveExercise(name: string) {
     await addToCatalog(name)
+    // If it was removed before, un-hide it so it doesn't vanish on the next reload
+    const hidden = await getHidden()
+    const unhidden = hidden.filter(h => h.trim().toLowerCase() !== name.toLowerCase())
+    if (unhidden.length !== hidden.length) await saveHidden(unhidden)
     setExercises(prev => {
       const key = name.toLowerCase()
       if (prev.some(e => e.name.toLowerCase() === key)) return prev
       return [...prev, { name, catalogOnly: true }].sort((a, b) => a.name.localeCompare(b.name))
     })
-    showToast(`Added ${name}`)
+    showToast(t('myExercises.added', { name }))
   }
 
   function removeExercise(item: ExerciseItem) {
@@ -296,7 +305,7 @@ export default function MyExercisesScreen() {
                 onPress={() => setSheetVisible(true)}
                 activeOpacity={0.85}
               >
-                <Plus size={16} color="#fff" />
+                <Plus size={16} color={colors.accentText} />
                 <Text style={styles.emptyBtnTxt}>{t('myExercises.addExercise')}</Text>
               </TouchableOpacity>
             </View>
@@ -323,6 +332,7 @@ export default function MyExercisesScreen() {
         visible={sheetVisible}
         onClose={() => setSheetVisible(false)}
         onSave={handleSaveExercise}
+        existingNames={exercises.map(e => e.name)}
         colors={colors}
       />
 
@@ -355,7 +365,7 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.accent, borderRadius: 12,
       paddingHorizontal: 24, paddingVertical: 13, marginTop: 8,
     },
-    emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
+    emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: c.accentText },
     list: { gap: 10 },
     card: {
       flexDirection: 'row', alignItems: 'center', gap: 12,

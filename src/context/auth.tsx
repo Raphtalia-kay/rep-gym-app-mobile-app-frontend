@@ -25,6 +25,8 @@ type AuthContextType = {
   signOut: () => Promise<void>
   forgotPassword: (email: string) => Promise<void>
   resetPasswordWithOTP: (email: string, otp: string, password: string) => Promise<void>
+  /** Change password while logged in; signs out every other device */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   /** Update the cached user after editing it elsewhere (e.g. name on Edit Profile) */
   updateUser: (patch: Partial<User>) => void
 }
@@ -102,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     try {
-      await api.post('/api/auth/sign-out')
+      await api.post('/api/auth/sign-out', {}) // empty JSON body: without it axios drops Content-Type and the server returns 415
     } catch (e) { console.error(e) }
     await clearSession()
     setUser(null)
@@ -130,12 +132,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, H)
   }
 
+  async function changePassword(currentPassword: string, newPassword: string) {
+    // better-auth needs the session token here (not the short-lived JWT)
+    const session = await getSession()
+    const res = await axios.post(`${BASE_URL}/api/auth/change-password`,
+      { currentPassword, newPassword, revokeOtherSessions: true },
+      { headers: { Origin: BASE_URL, Authorization: `Bearer ${session}` } },
+    )
+    // All old sessions (including this one) are revoked; keep the new one
+    if (res.data?.token) await saveSession(res.data.token)
+  }
+
   function updateUser(patch: Partial<User>) {
     setUser(prev => prev ? { ...prev, ...patch } : prev)
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, verifyEmail, resendOTP, signOut, forgotPassword, resetPasswordWithOTP, updateUser }}>
+    <AuthContext.Provider value={{ user, isLoading, signIn, signUp, signInWithGoogle, signInWithApple, verifyEmail, resendOTP, signOut, forgotPassword, resetPasswordWithOTP, changePassword, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

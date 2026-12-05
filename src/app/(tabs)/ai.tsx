@@ -1,14 +1,48 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated, Easing, AccessibilityInfo,
 } from 'react-native'
+import type { ScrollViewInstance } from 'react-native'
 import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Sparkles, Send } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import TabHeader from '@/components/TabHeader'
+
+/**
+ * AI cat on the empty chat: one still frame + a slow, smooth float done in code.
+ * (The old animated webp bobbed 2px every 3 frames and jumped 19px at the loop, so it looked shaky.)
+ */
+function FloatingCat({ isDark, style }: { isDark: boolean; style: { width: number; height: number } }) {
+  const y = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | null = null
+    AccessibilityInfo.isReduceMotionEnabled().then(reduce => {
+      if (reduce) return // respect the phone's "Reduce Motion" setting
+      const ease = Easing.inOut(Easing.sin)
+      loop = Animated.loop(Animated.sequence([
+        Animated.timing(y, { toValue: -6, duration: 1600, easing: ease, useNativeDriver: true }),
+        Animated.timing(y, { toValue: 0, duration: 1600, easing: ease, useNativeDriver: true }),
+      ]))
+      loop.start()
+    }).catch(() => {})
+    return () => loop?.stop()
+  }, [y])
+  return (
+    <Animated.View style={{ transform: [{ translateY: y }] }}>
+      <Image
+        source={isDark
+          ? require('@/assets/images/cats/rep-cat-ai-girl-still.webp')
+          : require('@/assets/images/cats/rep-cat-ai-still.webp')}
+        style={style}
+        contentFit="contain"
+        accessibilityLabel="REP AI coach cat"
+      />
+    </Animated.View>
+  )
+}
 
 type Message = {
   id: string
@@ -156,7 +190,7 @@ export default function AIScreen() {
   const [messages, setMessages] = useState<Message[]>([WELCOME])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<ScrollViewInstance>(null)
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100)
@@ -254,13 +288,7 @@ export default function AIScreen() {
           )}
           {messages.length === 1 && (
             <View style={styles.emptyState}>
-              <Image
-                source={isDark
-                  ? require('@/assets/images/cats/rep-cat-ai-girl.webp')
-                  : require('@/assets/images/cats/rep-cat-ai.webp')}
-                style={styles.emptyCat}
-                contentFit="contain"
-              />
+              <FloatingCat isDark={isDark} style={styles.emptyCat} />
               <Text style={styles.emptyText}>Ask me anything...</Text>
             </View>
           )}

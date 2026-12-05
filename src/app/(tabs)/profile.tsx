@@ -205,6 +205,7 @@ export default function ProfileScreen() {
             </View>
           </TouchableOpacity>
           <Text style={styles.name}>{user?.name ?? '—'}</Text>
+          {!!user?.email && <Text style={styles.emailTxt} numberOfLines={1}>{user.email}</Text>}
           {!!joinLabel && <Text style={styles.joinedTxt}>{joinLabel}</Text>}
         </View>
 
@@ -398,6 +399,7 @@ function makeStyles(c: ThemeColors) {
       borderWidth: 2, borderColor: c.bg,
     },
     name: { fontSize: 20, fontWeight: '700', color: c.textPrimary },
+    emailTxt: { fontSize: 13, color: c.textSecondary },
     joinedTxt: { fontSize: 12, color: c.textSecondary },
     streakCard: {
       flexDirection: 'row', alignItems: 'center',

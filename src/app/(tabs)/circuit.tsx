@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   TextInput, Alert, Vibration, AppState,
@@ -7,11 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   ChevronLeft, Play, Pause, Square, Plus, Trash2, Timer, Edit2, Check,
 } from 'lucide-react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useFocusEffect } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { NAME_MAX } from '@/lib/validation'
 import { api } from '@/lib/api'
+
+// Starter circuit for a new form: 5 bodyweight moves, no equipment needed. User can edit or delete any of them.
+const DEFAULT_EXERCISES = ['Jumping Jacks', 'Push Ups', 'Bodyweight Squats', 'Mountain Climbers', 'Plank']
 
 const ACCENT = '#C8893E'
 
@@ -115,7 +118,7 @@ export default function CircuitScreen() {
   const [fwork, setFwork] = useState(40)
   const [frest, setFrest] = useState(20)
   const [froundRest, setFroundRest] = useState(60)
-  const [fexercises, setFexercises] = useState(['Exercise 1', 'Exercise 2'])
+  const [fexercises, setFexercises] = useState(DEFAULT_EXERCISES)
 
   // Timer state
   const [activeCircuit, setActiveCircuit] = useState<Circuit | null>(null)
@@ -135,9 +138,10 @@ export default function CircuitScreen() {
   const activeCircuitRef = useRef<Circuit | null>(null)
   activeCircuitRef.current = activeCircuit
 
-  useEffect(() => {
+  // Reload every time the screen comes into view (tab screens stay mounted, so a mount-only load goes stale)
+  useFocusEffect(useCallback(() => {
     api.get('/api/circuits').then(res => setCircuits(res.data as Circuit[])).catch(() => {})
-  }, [])
+  }, []))
 
   // Advance through ALL phases that elapsed while the phone was locked
   useEffect(() => {
@@ -245,7 +249,7 @@ export default function CircuitScreen() {
     setEditId(null)
     setFname('My Circuit')
     setFrounds(3); setFwork(40); setFrest(20); setFroundRest(60)
-    setFexercises(['Exercise 1', 'Exercise 2'])
+    setFexercises(DEFAULT_EXERCISES)
     setView('create')
   }
 
@@ -473,7 +477,7 @@ export default function CircuitScreen() {
           <Text style={styles.emptyTxt}>{t('circuit.noCircuits')}</Text>
           <Text style={styles.emptyHint}>{t('circuit.noCircuitsHint')}</Text>
           <TouchableOpacity style={styles.createBtn} onPress={openCreate} activeOpacity={0.8}>
-            <Plus size={16} color="#fff" />
+            <Plus size={16} color={colors.accentText} />
             <Text style={styles.createBtnTxt}>{t('circuit.newCircuit')}</Text>
           </TouchableOpacity>
         </View>
@@ -499,7 +503,7 @@ export default function CircuitScreen() {
                 {c.exercises.join(' · ')}
               </Text>
               <TouchableOpacity style={styles.startBtn} onPress={() => startCircuit(c)} activeOpacity={0.8}>
-                <Play size={14} color="#fff" fill="#fff" />
+                <Play size={14} color={colors.accentText} fill={colors.accentText} />
                 <Text style={styles.startBtnTxt}>{t('circuit.start')}</Text>
               </TouchableOpacity>
             </View>
@@ -554,10 +558,10 @@ function makeStyles(c: ThemeColors) {
     circuitExercises: { fontSize: 12, color: c.textMuted },
     startBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
-      marginTop: 6, backgroundColor: ACCENT, borderRadius: 8,
+      marginTop: 6, backgroundColor: c.accent, borderRadius: 8,
       paddingHorizontal: 16, paddingVertical: 8,
     },
-    startBtnTxt: { fontSize: 13, fontWeight: '700', color: '#fff' },
+    startBtnTxt: { fontSize: 13, fontWeight: '700', color: c.accentText },
 
     // Empty
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
@@ -565,10 +569,10 @@ function makeStyles(c: ThemeColors) {
     emptyHint: { fontSize: 13, color: c.borderMuted },
     createBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 6,
-      marginTop: 8, backgroundColor: ACCENT, borderRadius: 10,
+      marginTop: 8, backgroundColor: c.accent, borderRadius: 10,
       paddingHorizontal: 20, paddingVertical: 10,
     },
-    createBtnTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
+    createBtnTxt: { fontSize: 14, fontWeight: '700', color: c.accentText },
 
     // Create form
     createScroll: { paddingHorizontal: 20, paddingBottom: 120, gap: 20 },

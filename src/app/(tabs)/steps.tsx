@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
+import { trackerColors } from '@/lib/trackerColors'
 import { useTranslation } from 'react-i18next'
 import { checkNumber, onlyInt } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
@@ -148,11 +149,11 @@ export default function StepsScreen() {
     }
   }
 
-const STEPS_BLUE = '#60A5FA'
+const STEPS_COLOR = trackerColors(isDark).steps // same green as the Steps row on Home
 
 const progress = Math.min(1, count / goal)
   const pct = Math.round(progress * 100)
-  const ringColor = pct >= 100 ? colors.accent : STEPS_BLUE
+  const ringColor = pct >= 100 ? colors.accent : STEPS_COLOR
 
   const stepsCat = isDark
     ? require('@/assets/images/cats/rep-cat-steps-girl.webp')
@@ -171,7 +172,7 @@ const progress = Math.min(1, count / goal)
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={STEPS_BLUE} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={STEPS_COLOR} />}
       >
         <View style={styles.header}>
           <TouchableOpacity
@@ -184,8 +185,8 @@ const progress = Math.min(1, count / goal)
           <Text style={styles.title}>{t('nutrition.steps')}</Text>
           {pedometerAvailable && isToday && (
             <View style={styles.autoBadge}>
-              <Smartphone size={11} color={STEPS_BLUE} />
-              <Text style={[styles.autoBadgeTxt, { color: STEPS_BLUE }]}>{t('steps.auto')}</Text>
+              <Smartphone size={11} color={STEPS_COLOR} />
+              <Text style={[styles.autoBadgeTxt, { color: STEPS_COLOR }]}>{t('steps.auto')}</Text>
             </View>
           )}
         </View>
@@ -204,7 +205,7 @@ const progress = Math.min(1, count / goal)
             activeOpacity={0.6}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
           >
-            <Calendar size={14} color={STEPS_BLUE} />
+            <Calendar size={14} color={STEPS_COLOR} />
             <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate, today) ?? t('common.today')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -217,18 +218,18 @@ const progress = Math.min(1, count / goal)
         </View>
 
         {loading ? (
-          <ActivityIndicator color={STEPS_BLUE} style={{ marginTop: 48 }} />
+          <ActivityIndicator color={STEPS_COLOR} style={{ marginTop: 48 }} />
         ) : (
           <>
             <View style={styles.card}>
               {/* Cat hero */}
               <View style={styles.catHero}>
-                <View style={[styles.catGlow, { backgroundColor: pct >= 100 ? colors.accent : STEPS_BLUE }]} />
+                <View style={[styles.catGlow, { backgroundColor: pct >= 100 ? colors.accent : STEPS_COLOR }]} />
                 <Image source={stepsCat} style={styles.catImg} contentFit="contain" />
               </View>
 
               {/* Big count */}
-              <Text style={[styles.bigCount, { color: pct >= 100 ? colors.accent : STEPS_BLUE }]}>
+              <Text style={[styles.bigCount, { color: pct >= 100 ? colors.accent : STEPS_COLOR }]}>
                 {formatCount(count)}
               </Text>
               <Text style={styles.countSub}>{isToday ? t('steps.stepsToday') : t('steps.stepsOnThisDay')}</Text>
@@ -246,7 +247,7 @@ const progress = Math.min(1, count / goal)
 
               {/* Progress bar */}
               <View style={styles.barTrack}>
-                <View style={[styles.barFill, { width: `${Math.min(100, pct)}%` as any, backgroundColor: pct >= 100 ? colors.accent : STEPS_BLUE }]} />
+                <View style={[styles.barFill, { width: `${Math.min(100, pct)}%` as any, backgroundColor: pct >= 100 ? colors.accent : STEPS_COLOR }]} />
               </View>
 
               {/* Motivational text */}
@@ -258,7 +259,7 @@ const progress = Math.min(1, count / goal)
             {/* Stats row - separate card */}
             <View style={styles.statsCard}>
               <View style={styles.statItem}>
-                <Text style={[styles.statVal, { color: pct >= 100 ? colors.accent : STEPS_BLUE }]}>{pct}%</Text>
+                <Text style={[styles.statVal, { color: pct >= 100 ? colors.accent : STEPS_COLOR }]}>{pct}%</Text>
                 <Text style={styles.statLbl}>{t('steps.progress')}</Text>
               </View>
               <View style={styles.statDivider} />
@@ -292,12 +293,12 @@ const progress = Math.min(1, count / goal)
                     onSubmitEditing={handleManualSave}
                   />
                   <TouchableOpacity
-                    style={[styles.manualBtn, { backgroundColor: STEPS_BLUE }]}
+                    style={[styles.manualBtn, { backgroundColor: STEPS_COLOR }]}
                     onPress={handleManualSave}
                     activeOpacity={0.85}
                     disabled={manualSaving}
                   >
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? '#0A0A0A' : '#FFFFFF' }}>
                       {manualSaving ? '…' : t('common.save')}
                     </Text>
                   </TouchableOpacity>

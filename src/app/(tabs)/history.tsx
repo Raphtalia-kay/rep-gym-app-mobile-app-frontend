@@ -413,6 +413,6 @@ function makeStyles(c: ThemeColors) {
     emptyTxt: { fontSize: 15, fontWeight: '600', color: c.textMuted },
     emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
     retryBtn: { marginTop: 4, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, backgroundColor: c.accent },
-    retryTxt: { fontSize: 14, fontWeight: '600', color: '#fff' },
+    retryTxt: { fontSize: 14, fontWeight: '600', color: c.accentText },
   })
 }

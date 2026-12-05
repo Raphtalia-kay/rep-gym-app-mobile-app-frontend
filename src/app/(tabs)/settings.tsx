@@ -4,7 +4,7 @@ import {
   ScrollView, ActivityIndicator, Alert, Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, Target, Trash2, GripVertical, UserX, Scale } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Trash2, GripVertical, UserX, Scale, KeyRound } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
@@ -34,14 +34,12 @@ async function saveHidden(list: string[]): Promise<void> {
   } catch (e) { console.error(e) }
 }
 
-type Targets = { proteinGoal: number; stepsGoal: number }
 
 export default function SettingsScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
-  const [targets, setTargets] = useState<Targets | null>(null)
   const [exercises, setExercises] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
@@ -51,14 +49,12 @@ export default function SettingsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [profileRes, workoutsRes, hidden, savedUnit] = await Promise.all([
-        api.get('/api/profile'),
+      const [workoutsRes, hidden, savedUnit] = await Promise.all([
         api.get('/api/workouts'),
         getHidden(),
         getUnit(),
       ])
       setUnit(savedUnit)
-      setTargets(profileRes.data?.targets ?? null)
       const names = new Set<string>()
       for (const w of workoutsRes.data ?? []) {
         for (const s of w.sets ?? []) {
@@ -126,29 +122,6 @@ export default function SettingsScreen() {
           <ActivityIndicator color={colors.textSecondary} style={{ paddingVertical: 24 }} />
         ) : (
           <>
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>{t('settings.dailyTargets')}</Text>
-              <View style={styles.card}>
-                <TouchableOpacity style={styles.row} onPress={() => router.push('/(tabs)/edit-targets')} activeOpacity={0.7}>
-                  <Target size={16} color="#FBBF24" />
-                  <View style={styles.rowContent}>
-                    <Text style={styles.rowLabel}>{t('settings.protein')}</Text>
-                    <Text style={styles.rowValue}>{targets?.proteinGoal ?? 120}g {t('settings.perDay')}</Text>
-                  </View>
-                  <ChevronRight size={16} color={colors.textMuted} />
-                </TouchableOpacity>
-                <View style={styles.divider} />
-                <TouchableOpacity style={styles.row} onPress={() => router.push('/(tabs)/edit-targets')} activeOpacity={0.7}>
-                  <Target size={16} color="#FBBF24" />
-                  <View style={styles.rowContent}>
-                    <Text style={styles.rowLabel}>{t('settings.steps')}</Text>
-                    <Text style={styles.rowValue}>{(targets?.stepsGoal ?? 10000).toLocaleString()} {t('settings.perDay')}</Text>
-                  </View>
-                  <ChevronRight size={16} color={colors.textMuted} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>{t('settings.preferences')}</Text>
               <View style={styles.card}>
@@ -226,6 +199,12 @@ export default function SettingsScreen() {
 
             <View style={styles.section}>
               <View style={styles.card}>
+                <TouchableOpacity style={styles.row} onPress={() => router.push('/(tabs)/change-password')} activeOpacity={0.7}>
+                  <KeyRound size={16} color={colors.textSecondary} />
+                  <Text style={[styles.rowLabel, { flex: 1 }]}>{t('settings.changePassword')}</Text>
+                  <ChevronRight size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+                <View style={styles.divider} />
                 <TouchableOpacity style={styles.row} onPress={confirmDeleteAccount} disabled={deleting} activeOpacity={0.7}>
                   <UserX size={16} color="#EF4444" />
                   <Text style={[styles.rowLabel, { color: '#EF4444', flex: 1 }]}>{t('settings.deleteAccount')}</Text>

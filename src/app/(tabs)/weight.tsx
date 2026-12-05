@@ -249,8 +249,8 @@ function LogWeightSheet({
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('weight.logWeight')}</Text>
+              ? <ActivityIndicator color={colors.accentText} size="small" />
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('weight.logWeight')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -456,7 +456,7 @@ export default function WeightScreen() {
                 <Text style={styles.emptyTxt}>{t('weight.noWeighIns')}</Text>
                 <Text style={styles.emptyHint}>{t('weight.hint')}</Text>
                 <TouchableOpacity style={[styles.emptyBtn, { backgroundColor: accent }]} onPress={() => setSheetVisible(true)} activeOpacity={0.85}>
-                  <Plus size={16} color="#fff" />
+                  <Plus size={16} color={colors.accentText} />
                   <Text style={styles.emptyBtnTxt}>{t('weight.logWeight')}</Text>
                 </TouchableOpacity>
               </View>
@@ -565,7 +565,7 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row', alignItems: 'center', gap: 8,
       borderRadius: 12, paddingHorizontal: 24, paddingVertical: 13, marginTop: 4,
     },
-    emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
+    emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: c.accentText },
     dateLabel: { fontSize: 12, fontWeight: '600', color: c.textMuted, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 4 },
     list: {
       backgroundColor: c.surface, borderRadius: 14,

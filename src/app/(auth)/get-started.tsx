@@ -4,7 +4,7 @@ import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
-import { useTheme } from '@/context/theme'
+import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/lib/i18n'
 import { saveLanguage, Language } from '@/lib/i18n'
@@ -77,7 +77,7 @@ export default function GetStartedScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView role="main" style={styles.container} edges={['top', 'bottom']}>
       {/* Language selector */}
       <View style={styles.langRow}>
         {LANGUAGES.map(l => (
@@ -101,6 +101,7 @@ export default function GetStartedScreen() {
             source={isDark
               ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
               : require('@/assets/images/logo/rep-tally-stacked-light.png')}
+            accessibilityLabel="REP logo"
             style={{ width: 160, height: 80 }}
             contentFit="contain"
           />

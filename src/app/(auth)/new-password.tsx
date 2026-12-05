@@ -9,7 +9,7 @@ import { Eye, EyeOff } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
-import { PASSWORD_MAX } from '@/lib/validation'
+import { PASSWORD_MAX, checkPassword } from '@/lib/validation'
 
 export default function NewPasswordScreen() {
   const { email, otp } = useLocalSearchParams<{ email: string; otp: string }>()
@@ -31,7 +31,8 @@ export default function NewPasswordScreen() {
   async function handleReset() {
     setError('')
     if (!otp || !/^\d{6}$/.test(otp)) { setError(t('auth.invalidOrMissingCode')); return }
-    if (password.length < 8) { setError(t('auth.passwordMinLength')); return }
+    const pwErr = checkPassword(t, password)
+    if (pwErr) { setError(pwErr); return }
     if (password !== confirmPassword) { setError(t('auth.passwordsDoNotMatch')); return }
     setLoading(true)
     try {
@@ -85,7 +86,7 @@ export default function NewPasswordScreen() {
 
         <View style={styles.form}>
           <Text style={styles.sectionLabel}>{t('auth.newPassword')}</Text>
-          <View style={[styles.inputWrapper, error && password.length < 8 ? styles.inputError : null]}>
+          <View style={[styles.inputWrapper, error && !!checkPassword(t, password) ? styles.inputError : null]}>
             <TextInput
               style={styles.inputFlex}
               placeholder="••••••••"

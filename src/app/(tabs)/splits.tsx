@@ -15,12 +15,13 @@ import { useTranslation } from 'react-i18next'
 type Split = { id: string; name: string; createdAt: string }
 
 function SplitNameSheet({
-  visible, onClose, onSave, initialName, colors,
+  visible, onClose, onSave, initialName, existingNames, colors,
 }: {
   visible: boolean
   onClose: () => void
   onSave: (name: string) => Promise<void>
   initialName: string
+  existingNames: string[]
   colors: ThemeColors
 }) {
   const { t } = useTranslation()
@@ -46,6 +47,10 @@ function SplitNameSheet({
 
   async function handleSave() {
     if (!name.trim()) { setError(t('splits.enterName')); return }
+    // Same name as another split (ignore case and extra spaces): show it, don't save
+    const key = name.trim().replace(/\s+/g, ' ').toLowerCase()
+    const dup = existingNames.find(n => n.trim().replace(/\s+/g, ' ').toLowerCase() === key)
+    if (dup) { setError(t('splits.alreadyExists', { name: dup })); return }
     setSaving(true)
     try {
       await onSave(name.trim())
@@ -110,8 +115,8 @@ function SplitNameSheet({
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{t('common.save')}</Text>
+              ? <ActivityIndicator color={colors.accentText} size="small" />
+              : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
         </Animated.View>
@@ -209,7 +214,7 @@ export default function SplitsScreen() {
                 onPress={() => setSheet({ visible: true, split: null })}
                 activeOpacity={0.85}
               >
-                <Plus size={16} color="#fff" />
+                <Plus size={16} color={colors.accentText} />
                 <Text style={styles.emptyBtnTxt}>{t('splits.createSplit')}</Text>
               </TouchableOpacity>
             </View>
@@ -251,6 +256,7 @@ export default function SplitsScreen() {
         visible={sheet.visible}
         onClose={() => setSheet({ visible: false, split: null })}
         onSave={handleSave}
+        existingNames={splits.filter(s => s.id !== sheet.split?.id).map(s => s.name)}
         initialName={sheet.split?.name ?? ''}
         colors={colors}
       />
@@ -277,7 +283,7 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.accent, borderRadius: 12,
       paddingHorizontal: 24, paddingVertical: 13, marginTop: 8,
     },
-    emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
+    emptyBtnTxt: { fontSize: 14, fontWeight: '700', color: c.accentText },
     list: {
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border, overflow: 'hidden',

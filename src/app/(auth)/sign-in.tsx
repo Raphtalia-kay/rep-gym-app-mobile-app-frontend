@@ -3,7 +3,6 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
-import { Image } from 'expo-image'
 import { Link } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
 import * as WebBrowser from 'expo-web-browser'
@@ -125,18 +124,12 @@ export default function SignInScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView role="main" style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           {/* Waving cat: girl says hello in dark mode, boy welcome in light mode */}
-          <GymCat size={130} pose="hello" isDark={isDark} />
-          <Image
-            source={isDark
-              ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
-              : require('@/assets/images/logo/rep-tally-stacked-light.png')}
-            style={{ width: 120, height: 60 }}
-            contentFit="contain"
-          />
+          {/* Cat is the only hero here; the logo already shows on Splash and Get Started */}
+          <GymCat size={150} pose="hello" isDark={isDark} />
           <Text style={styles.title}>{t('auth.welcomeBack')}</Text>
           <Text style={styles.subtitle}>{t('auth.signInToAccount')}</Text>
         </View>

@@ -129,7 +129,7 @@ export default function SplashScreen() {
 
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']} onTouchEnd={goNext}>
+    <SafeAreaView role="main" style={styles.container} edges={['top', 'bottom']} onTouchEnd={goNext}>
       <View style={styles.spacer} />
 
       {/* ── Hero: cat + floating particles ── */}
@@ -188,6 +188,7 @@ export default function SplashScreen() {
           source={isDark
             ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
             : require('@/assets/images/logo/rep-tally-stacked-light.png')}
+            accessibilityLabel="REP logo"
           style={{ width: 160, height: 80 }}
           contentFit="contain"
         />

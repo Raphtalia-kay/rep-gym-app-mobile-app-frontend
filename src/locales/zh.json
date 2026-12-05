@@ -283,7 +283,8 @@
     "language": "语言",
     "exportComingSoon": "导出功能即将推出",
     "failedToDeleteAccount": "删除账户失败，请重试",
-    "removeExerciseMessage": "从列表中删除?"
+    "removeExerciseMessage": "从列表中删除?",
+    "changePassword": "修改密码"
   },
   "language": {
     "title": "语言",
@@ -381,7 +382,9 @@
     "removeMessage": "从记录中移除？",
     "newExercise": "新建动作",
     "notLoggedYet": "尚未记录",
-    "addExercise": "添加动作"
+    "addExercise": "添加动作",
+    "alreadyExists": "{{name}} 已在你的列表中",
+    "added": "已添加 {{name}}"
   },
   "splits": {
     "renameSplit": "重命名计划",
@@ -395,7 +398,8 @@
     "deleteMessageSuffix": "不会删除分配给它的训练。",
     "failedToDelete": "删除计划失败",
     "split": "个计划",
-    "splits": "个计划"
+    "splits": "个计划",
+    "alreadyExists": "计划 {{name}} 已存在"
   },
   "templates": {
     "title": "模板",
@@ -524,6 +528,20 @@
     },
     "tooShort": "{{field}}至少需要 {{min}} 个字符",
     "nameChars": "名字只能包含字母、空格、- 和 '",
-    "nameRepeat": "名字不能连续重复同一个字母 3 次"
+    "nameRepeat": "名字不能连续重复同一个字母 3 次",
+    "passwordRules": "需包含大写字母、小写字母、数字和符号"
+  },
+  "changePassword": {
+    "title": "修改密码",
+    "subtitle": "输入当前密码，然后设置新密码",
+    "current": "当前密码",
+    "hint": "至少 8 个字符，包含大小写字母、数字和符号。其他设备将被退出登录。",
+    "save": "更新密码",
+    "sameAsCurrent": "新密码不能与当前密码相同",
+    "wrongCurrent": "当前密码不正确",
+    "noPassword": "此账号使用 Google 或 Apple 登录，没有密码",
+    "failed": "修改密码失败，请重试。",
+    "doneTitle": "密码已修改",
+    "doneSubtitle": "下次登录请使用新密码。其他设备已退出登录。"
   }
 }

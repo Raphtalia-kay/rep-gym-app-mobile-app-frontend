@@ -15,7 +15,7 @@ export type GymCatPose =
   | 'hello'
 
 // Dark mode — black boy cat
-const BOY: Record<GymCatPose, ReturnType<typeof require>> = {
+const BOY: Record<GymCatPose, number> = {
   default:   require('@/assets/images/cats/rep-cat-welcome.webp'),
   workout:   require('@/assets/images/cats/rep-cat-gym.webp'),
   protein:   require('@/assets/images/cats/rep-cat-protein.webp'),
@@ -30,7 +30,7 @@ const BOY: Record<GymCatPose, ReturnType<typeof require>> = {
 }
 
 // Light mode — white girl cat
-const GIRL: Record<GymCatPose, ReturnType<typeof require>> = {
+const GIRL: Record<GymCatPose, number> = {
   default:   require('@/assets/images/cats/rep-cat-welcome-girl.webp'),
   workout:   require('@/assets/images/cats/rep-cat-gym-girl.webp'),
   protein:   require('@/assets/images/cats/rep-cat-protein-girl.webp'),
@@ -48,9 +48,11 @@ type Props = {
   size?: number
   pose?: GymCatPose
   isDark?: boolean
+  /** Screen-reader / web alt text */
+  label?: string
 }
 
-export default function GymCat({ size = 120, pose = 'default', isDark = false }: Props) {
+export default function GymCat({ size = 120, pose = 'default', isDark = false, label = 'REP cat mascot' }: Props) {
   const source = isDark ? GIRL[pose] : BOY[pose]
   return (
     <View style={{ width: size, height: size }}>
@@ -58,6 +60,8 @@ export default function GymCat({ size = 120, pose = 'default', isDark = false }:
         source={source}
         style={{ width: size, height: size }}
         contentFit="contain"
+        accessible
+        accessibilityLabel={label}
       />
     </View>
   )

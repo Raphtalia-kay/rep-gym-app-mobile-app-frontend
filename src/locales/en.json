@@ -283,7 +283,8 @@
     "language": "Language",
     "exportComingSoon": "Export feature coming soon.",
     "failedToDeleteAccount": "Failed to delete account. Please try again.",
-    "removeExerciseMessage": "Remove from your list?"
+    "removeExerciseMessage": "Remove from your list?",
+    "changePassword": "Change password"
   },
   "language": {
     "title": "Language",
@@ -381,7 +382,9 @@
     "removeMessage": "Remove from your records?",
     "newExercise": "New Exercise",
     "notLoggedYet": "Not logged yet",
-    "addExercise": "Add Exercise"
+    "addExercise": "Add Exercise",
+    "alreadyExists": "{{name}} is already in your list",
+    "added": "Added {{name}}"
   },
   "splits": {
     "renameSplit": "Rename split",
@@ -395,7 +398,8 @@
     "deleteMessageSuffix": "This won't delete workouts assigned to it.",
     "failedToDelete": "Failed to delete split",
     "split": "split",
-    "splits": "splits"
+    "splits": "splits",
+    "alreadyExists": "{{name}} already exists"
   },
   "templates": {
     "title": "Templates",
@@ -524,6 +528,20 @@
     },
     "tooShort": "{{field}} must be at least {{min}} characters",
     "nameChars": "Name can only contain letters, spaces, - and '",
-    "nameRepeat": "Name can't repeat the same letter 3 times in a row"
+    "nameRepeat": "Name can't repeat the same letter 3 times in a row",
+    "passwordRules": "Use upper and lower case letters, a number and a symbol"
+  },
+  "changePassword": {
+    "title": "Change password",
+    "subtitle": "Enter your current password, then choose a new one",
+    "current": "Current password",
+    "hint": "8+ characters with upper and lower case, a number and a symbol. Other devices will be signed out.",
+    "save": "Update password",
+    "sameAsCurrent": "New password must be different from the current one",
+    "wrongCurrent": "Current password is incorrect",
+    "noPassword": "This account signs in with Google or Apple, so it has no password",
+    "failed": "Couldn't change password. Please try again.",
+    "doneTitle": "Password changed",
+    "doneSubtitle": "Use your new password next time you sign in. Other devices have been signed out."
   }
 }

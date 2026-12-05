@@ -30,16 +30,16 @@ export const darkColors: ThemeColors = {
   borderMuted: '#2E2E2E',
   textPrimary: '#FAFAF9',
   textSecondary: '#94949C',
-  textMuted: '#5C5C66',
+  textMuted: '#85858F', // 5.4:1 on bg (was #5C5C66, 3.0:1)
   accent: '#C8893E',   // Cat Amber (body fur)
   accentBg: '#1A0E00',
-  accentText: '#FFFFFF',
+  accentText: '#0A0A0A', // dark text on amber: 6.7:1 (white was 3.0:1)
   warning: '#E4C26A',  // Cat Cream (belly)
   warningBg: '#1E1500',
   error: '#EF4444',
   neutral: '#A1A1AA',
   btnPrimary: '#C8893E', // Cat Amber
-  btnPrimaryText: '#FFFFFF',
+  btnPrimaryText: '#0A0A0A',
 }
 
 export const lightColors: ThemeColors = {
@@ -51,14 +51,14 @@ export const lightColors: ThemeColors = {
   textPrimary: '#09090B',
   textSecondary: '#52525B',
   textMuted: '#71717A',
-  accent: '#C8893E',   // Cat Amber (body fur)
+  accent: '#94601F',   // Deep Cat Amber: 5.1:1 on light bg, white text on it 5.3:1 (WCAG AA)
   accentBg: '#FDF4E8', // Cat Cream tint
   accentText: '#FFFFFF',
   warning: '#B8832A',
   warningBg: '#FDF4E8',
   error: '#DC2626',
   neutral: '#71717A',
-  btnPrimary: '#C8893E', // Cat Amber
+  btnPrimary: '#94601F', // Deep Cat Amber (AA contrast with white text)
   btnPrimaryText: '#FFFFFF',
 }
 

@@ -126,10 +126,14 @@ export function checkEmail(t: TFunction, raw: string): string | null {
   return null
 }
 
-/** Validate a new password (required, 8–128 chars). */
+/** Validate a new password: 8–128 chars with upper, lower, number and symbol. */
 export function checkPassword(t: TFunction, raw: string): string | null {
   if (!raw) return t('auth.passwordRequired')
   if (raw.length < PASSWORD_MIN) return t('auth.passwordMinLength')
   if (raw.length > PASSWORD_MAX) return t('validation.tooLong', { field: t('auth.password'), max: PASSWORD_MAX })
+  // Same rules as the server (rep_gym_app/src/index.ts passwordSchema)
+  if (!/[A-Z]/.test(raw) || !/[a-z]/.test(raw) || !/[0-9]/.test(raw) || !/[^A-Za-z0-9]/.test(raw)) {
+    return t('validation.passwordRules')
+  }
   return null
 }

@@ -1,5 +1,8 @@
 {
   "coach": {
+    "thinking": "REP AI 正在思考",
+    "loadingHistory": "正在加载聊天记录…",
+    "updating": "正在更新…",
     "subtitle": "健身助手",
     "empty": "询问健身问题或记录训练。",
     "placeholder": "给 REP AI 发消息",

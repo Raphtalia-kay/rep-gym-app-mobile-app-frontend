@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Animated, Easing, AccessibilityInfo,
+  KeyboardAvoidingView, Platform, Animated, Easing, AccessibilityInfo,
 } from 'react-native'
 import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -75,6 +75,57 @@ function AILabel({ colors }: { colors: ThemeColors }) {
   )
 }
 
+function TypingIndicator({ colors }: { colors: ThemeColors }) {
+  const { t } = useTranslation()
+  const [phase] = useState(() => new Animated.Value(0))
+
+  useEffect(() => {
+    let active = true
+    const loop = Animated.loop(Animated.timing(phase, {
+      toValue: 1,
+      duration: 1200,
+      easing: Easing.linear,
+      useNativeDriver: true,
+      isInteraction: false,
+    }))
+    function updateMotion(reduce: boolean) {
+      if (!active) return
+      loop.reset()
+      if (!reduce) loop.start()
+    }
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', updateMotion)
+    AccessibilityInfo.isReduceMotionEnabled().then(updateMotion).catch(() => {})
+    return () => {
+      active = false
+      subscription.remove()
+      loop.stop()
+    }
+  }, [phase])
+
+  return (
+    <View style={typingStyles.container}>
+      <AILabel colors={colors} />
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={t('coach.thinking')} style={typingStyles.dots}>
+        {[0.12, 0.32, 0.52].map(start => (
+          <Animated.View key={start} style={[typingStyles.dot, {
+            backgroundColor: colors.textSecondary,
+            opacity: phase.interpolate({
+              inputRange: [0, start, start + 0.14, start + 0.32, 1],
+              outputRange: [0.45, 0.45, 1, 0.45, 0.45],
+            }),
+          }]} />
+        ))}
+      </View>
+    </View>
+  )
+}
+
+const typingStyles = StyleSheet.create({
+  container: { alignItems: 'flex-start', marginBottom: 14 },
+  dots: { flexDirection: 'row', gap: 5, alignItems: 'center', height: 30 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+})
+
 function UserBubble({ content, colors }: { content: string; colors: ThemeColors }) {
   return (
     <View style={{ alignItems: 'flex-end', marginBottom: 14 }}>
@@ -85,10 +136,11 @@ function UserBubble({ content, colors }: { content: string; colors: ThemeColors 
   )
 }
 
-function AIBubble({ turn, onDecision, disabled, colors }: {
+function AIBubble({ turn, onDecision, disabled, updating, colors }: {
   turn: Turn
   onDecision: (confirm: boolean) => void
   disabled: boolean
+  updating: boolean
   colors: ThemeColors
 }) {
   const { t } = useTranslation()
@@ -107,14 +159,18 @@ function AIBubble({ turn, onDecision, disabled, colors }: {
         {pending && pending.id !== expiredId && (
           <View>
             <Text style={{ color: colors.textPrimary }}>{turn.pending?.label}</Text>
-            <View style={{ flexDirection: 'row', gap: 16 }}>
+            {updating ? (
+              <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, paddingVertical: 12 }}>
+                {t('coach.updating')}
+              </Text>
+            ) : <View style={{ flexDirection: 'row', gap: 16 }}>
               <TouchableOpacity disabled={disabled} onPress={() => onDecision(true)}>
                 <Text style={{ color: colors.accent, paddingVertical: 12 }}>{t('coach.confirmDelete')}</Text>
               </TouchableOpacity>
               <TouchableOpacity disabled={disabled} onPress={() => onDecision(false)}>
                 <Text style={{ color: colors.textSecondary, paddingVertical: 12 }}>{t('coach.cancel')}</Text>
               </TouchableOpacity>
-            </View>
+            </View>}
           </View>
         )}
         {turn.decision && <Text style={{ color: colors.textSecondary }}>{t(`coach.${turn.decision}`)}</Text>}
@@ -135,7 +191,7 @@ function CoachChat({ userId }: { userId: string }) {
   const styles = isDark ? darkStyles : lightStyles
   const [turns, setTurns] = useState<Turn[]>([])
   const [input, setInput] = useState('')
-  const [sending, setSending] = useState(false)
+  const [activeTurn, setActiveTurn] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [writeError, setWriteError] = useState(false)
@@ -143,6 +199,7 @@ function CoachChat({ userId }: { userId: string }) {
   const [retry, setRetry] = useState<Turn | null>(null)
   const loadingPage = useRef(false)
   const writing = useRef(false)
+  const sending = activeTurn !== null
 
   const load = useCallback(async (before?: string) => {
     if (loadingPage.current) return
@@ -181,7 +238,7 @@ function CoachChat({ userId }: { userId: string }) {
     if (!text || writing.current || (!existing && retry)) return
     const turn = existing ?? { id: randomUUID(), text, reply: null, pending: null, decision: null }
     writing.current = true
-    setSending(true)
+    setActiveTurn(turn.id)
     setRetry(null)
     setWriteError(false)
     if (!existing) setInput('')
@@ -202,14 +259,14 @@ function CoachChat({ userId }: { userId: string }) {
       }
     } finally {
       writing.current = false
-      setSending(false)
+      setActiveTurn(null)
     }
   }
 
   async function decide(turn: Turn, confirm: boolean) {
     if (!turn.pending || writing.current) return
     writing.current = true
-    setSending(true)
+    setActiveTurn(turn.id)
     setWriteError(false)
     try {
       const { data } = await agentApi.post<Turn>(`/rep-chat/delete-confirmations/${turn.pending.id}`, { confirm })
@@ -222,7 +279,7 @@ function CoachChat({ userId }: { userId: string }) {
       }
     } finally {
       writing.current = false
-      setSending(false)
+      setActiveTurn(null)
     }
   }
 
@@ -249,27 +306,27 @@ function CoachChat({ userId }: { userId: string }) {
             contentContainerStyle={styles.chatContent}
             keyboardShouldPersistTaps="handled"
             onEndReached={() => { if (cursor && !failed) void load(cursor) }}
+            // Inverted list cells reverse their direct children. Keep each turn in one view.
             renderItem={({ item }) => (
-              <>
+              <View>
                 <UserBubble content={item.text} colors={colors} />
-                {item.reply && <AIBubble turn={item} disabled={sending} onDecision={confirm => void decide(item, confirm)} colors={colors} />}
-                {!item.reply && !sending && retry?.id !== item.id && (
+                {item.reply && <AIBubble turn={item} disabled={sending} updating={activeTurn === item.id} onDecision={confirm => void decide(item, confirm)} colors={colors} />}
+                {!item.reply && activeTurn === item.id && <TypingIndicator colors={colors} />}
+                {!item.reply && !sending && (
                   <TouchableOpacity onPress={() => void send(item)}>
                     <Text style={{ color: colors.accent }}>{t('coach.retry')}</Text>
                   </TouchableOpacity>
                 )}
-              </>
+              </View>
             )}
-            ListFooterComponent={loading ? <ActivityIndicator color={colors.accent} /> : failed ? (
+            ListFooterComponent={loading ? (
+              <Text accessibilityLiveRegion="polite" style={styles.historyStatus}>{t('coach.loadingHistory')}</Text>
+            ) : failed ? (
               <TouchableOpacity onPress={() => void load(cursor ?? undefined)}>
                 <Text style={{ color: colors.accent }}>{t('coach.retryHistory')}</Text>
               </TouchableOpacity>
             ) : undefined}
-            ListHeaderComponent={sending ? <ActivityIndicator color={colors.accent} /> : retry ? (
-              <TouchableOpacity onPress={() => void send(retry)}>
-                <Text style={{ color: colors.accent }}>{t('coach.retry')}</Text>
-              </TouchableOpacity>
-            ) : writeError ? <Text style={{ color: colors.textSecondary }}>{t('coach.actionFailed')}</Text> : undefined}
+            ListHeaderComponent={writeError ? <Text style={{ color: colors.textSecondary }}>{t('coach.actionFailed')}</Text> : undefined}
           />
         )}
         <View style={styles.inputBar}>
@@ -314,11 +371,7 @@ function makeStyles(c: ThemeColors) {
     headerSub: { fontSize: 11, color: c.textSecondary },
     chatArea: { flex: 1 },
     chatContent: { paddingHorizontal: 20, paddingVertical: 16, flexGrow: 1 },
-    typingBubble: {
-      backgroundColor: c.surface, borderRadius: 16,
-      borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 20, paddingVertical: 14,
-    },
+    historyStatus: { color: c.textMuted, textAlign: 'center', paddingVertical: 8, fontSize: 12 },
     inputBar: {
       flexDirection: 'row', alignItems: 'center', gap: 10,
       backgroundColor: c.surface,

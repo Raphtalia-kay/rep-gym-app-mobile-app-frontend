@@ -1,5 +1,8 @@
 {
   "coach": {
+    "thinking": "REP AI is thinking",
+    "loadingHistory": "Loading chat history…",
+    "updating": "Updating…",
     "subtitle": "Fitness assistant",
     "empty": "Ask about fitness or log a workout.",
     "placeholder": "Message REP AI",

@@ -5,15 +5,17 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
-  ChevronLeft, Play, Pause, Square, Plus, Trash2, Timer, Edit2, Check,
+  ChevronLeft, Play, Pause, Square, Plus, Trash2, Timer, Edit2, Check, Volume2, VolumeX,
 } from 'lucide-react-native'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { NAME_MAX } from '@/lib/validation'
 import { api } from '@/lib/api'
+import { useCircuitSounds } from '@/lib/circuitSounds'
 
 // Starter circuit for a new form: 5 bodyweight moves, no equipment needed. User can edit or delete any of them.
+const GET_READY_SECONDS = 5 // room for the voice ("Get ready. First up: ...") before 3-2-1-go
 const DEFAULT_EXERCISES = ['Jumping Jacks', 'Push Ups', 'Bodyweight Squats', 'Mountain Climbers', 'Plank']
 
 const ACCENT = '#C8893E'
@@ -128,6 +130,8 @@ export default function CircuitScreen() {
   const [timeLeft, setTimeLeft] = useState(3)
   const [paused, setPaused] = useState(false)
   const phaseDeadlineRef = useRef<number>(0)
+  const sounds = useCircuitSounds()
+  const cueRef = useRef('') // last sound cue played, so each beep/voice line fires exactly once
   // Always-current refs so the AppState callback avoids stale closures
   const phaseRef = useRef<Phase>('get-ready')
   phaseRef.current = phase
@@ -191,58 +195,74 @@ export default function CircuitScreen() {
   }, [view, paused, phase])
 
   // ── Timer tick ───────────────────────────────────────────────────────────
+  // Runs 4x a second so beeps land right on each second; side effects stay outside state updaters.
   useInterval(() => {
     if (!activeCircuit || phase === 'done') return
+    const c = activeCircuit
+    const remaining = Math.max(0, Math.ceil((phaseDeadlineRef.current - Date.now()) / 1000))
 
-    setTimeLeft(() => {
-      const remaining = Math.max(0, Math.ceil((phaseDeadlineRef.current - Date.now()) / 1000))
-
-      // Countdown beep for last 3s of work
-      if (phase === 'work' && remaining <= 3 && remaining > 1) Vibration.vibrate(60)
-
-      if (remaining > 0) return remaining
-
-      const c = activeCircuit
-
-      if (phase === 'get-ready') {
-        Vibration.vibrate(200)
-        setPhase('work')
-        phaseDeadlineRef.current = Date.now() + c.workTime * 1000
-        return c.workTime
-      }
-
-      if (phase === 'work') {
-        if (exerciseIdx < c.exercises.length - 1) {
-          Vibration.vibrate(150)
-          setExerciseIdx(ei => ei + 1)
-          setPhase('exercise-rest')
-          phaseDeadlineRef.current = Date.now() + c.restTime * 1000
-          return c.restTime
+    if (remaining > 0) {
+      const key = `${phase}-${round}-${exerciseIdx}-${remaining}`
+      if (cueRef.current !== key) {
+        cueRef.current = key
+        if (remaining <= 3) {
+          sounds.tick() // 3-2-1 countdown at the end of every phase
+          if (phase === 'work') Vibration.vibrate(60)
         }
-        if (round < c.rounds) {
-          Vibration.vibrate(150)
-          setRound(r => r + 1)
-          setExerciseIdx(0)
-          setPhase('round-rest')
-          phaseDeadlineRef.current = Date.now() + c.roundRest * 1000
-          return c.roundRest
+        if (phase === 'work' && c.workTime >= 20 && remaining === Math.ceil(c.workTime / 2)) {
+          sounds.say(t('circuit.voiceHalfway'))
         }
-        // All done
-        Vibration.vibrate([0, 300, 100, 300, 100, 500])
-        setPhase('done')
-        return 0
       }
+      setTimeLeft(remaining)
+      return
+    }
 
-      if (phase === 'exercise-rest' || phase === 'round-rest') {
-        Vibration.vibrate(200)
-        setPhase('work')
-        phaseDeadlineRef.current = Date.now() + c.workTime * 1000
-        return c.workTime
+    const startWork = (idx: number, lastRound: boolean) => {
+      Vibration.vibrate(200)
+      sounds.go()
+      const name = c.exercises[idx] ?? ''
+      sounds.say(lastRound ? t('circuit.voiceLastRound', { name }) : name)
+      setPhase('work')
+      phaseDeadlineRef.current = Date.now() + c.workTime * 1000
+      setTimeLeft(c.workTime)
+    }
+
+    if (phase === 'get-ready') { startWork(0, false); return }
+
+    if (phase === 'work') {
+      if (exerciseIdx < c.exercises.length - 1) {
+        Vibration.vibrate(150)
+        sounds.rest()
+        if (c.restTime >= 3) sounds.say(t('circuit.voiceRest', { name: c.exercises[exerciseIdx + 1] }))
+        setExerciseIdx(ei => ei + 1)
+        setPhase('exercise-rest')
+        phaseDeadlineRef.current = Date.now() + c.restTime * 1000
+        setTimeLeft(c.restTime)
+        return
       }
+      if (round < c.rounds) {
+        Vibration.vibrate(150)
+        sounds.rest()
+        if (c.roundRest >= 3) sounds.say(t('circuit.voiceRoundRest', { round }))
+        setRound(r => r + 1)
+        setExerciseIdx(0)
+        setPhase('round-rest')
+        phaseDeadlineRef.current = Date.now() + c.roundRest * 1000
+        setTimeLeft(c.roundRest)
+        return
+      }
+      // All done
+      Vibration.vibrate([0, 300, 100, 300, 100, 500])
+      sounds.finish()
+      sounds.say(t('circuit.voiceDone'))
+      setPhase('done')
+      setTimeLeft(0)
+      return
+    }
 
-      return 0
-    })
-  }, view === 'timer' && !paused && phase !== 'done' ? 1000 : null)
+    if (phase === 'exercise-rest') { startWork(exerciseIdx, false); return }
+    if (phase === 'round-rest') { startWork(exerciseIdx, round === c.rounds); return }
+  }, view === 'timer' && !paused && phase !== 'done' ? 250 : null)
 
   // ── Circuit actions ──────────────────────────────────────────────────────
   function openCreate() {
@@ -293,12 +313,14 @@ export default function CircuitScreen() {
 
   function startCircuit(c: Circuit) {
     setActiveCircuit(c)
-    setPhase('get-ready'); setRound(1); setExerciseIdx(0); setTimeLeft(3); setPaused(false)
-    phaseDeadlineRef.current = Date.now() + 3000
+    setPhase('get-ready'); setRound(1); setExerciseIdx(0); setTimeLeft(GET_READY_SECONDS); setPaused(false)
+    phaseDeadlineRef.current = Date.now() + GET_READY_SECONDS * 1000
+    cueRef.current = ''
+    sounds.say(t('circuit.voiceGetReady', { name: c.exercises[0] ?? '' }))
     setView('timer')
   }
 
-  function stopTimer() { setView('list'); setActiveCircuit(null) }
+  function stopTimer() { sounds.stopVoice(); setView('list'); setActiveCircuit(null) }
 
   // ── Timer view ───────────────────────────────────────────────────────────
   if (view === 'timer' && activeCircuit) {
@@ -311,6 +333,17 @@ export default function CircuitScreen() {
 
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: '#0a0a0a' }]} edges={['top', 'bottom']}>
+        {/* Sound on/off (beeps + voice) */}
+        <TouchableOpacity
+          style={timerSt.soundBtn}
+          onPress={() => sounds.setMuted(!sounds.muted)}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('circuit.sound')}
+          accessibilityState={{ checked: !sounds.muted }}
+        >
+          {sounds.muted ? <VolumeX size={22} color="#666" /> : <Volume2 size={22} color="#aaa" />}
+        </TouchableOpacity>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           {/* Round pill */}
           <View style={timerSt.roundPill}>
@@ -350,6 +383,7 @@ export default function CircuitScreen() {
               <TouchableOpacity
                 style={[timerSt.btn, paused && { borderColor: '#4ade8055', backgroundColor: '#4ade8012' }]}
                 onPress={() => {
+                  if (!paused) sounds.stopVoice()
                   setPaused(p => {
                     if (p) phaseDeadlineRef.current = Date.now() + timeLeft * 1000
                     return !p
@@ -516,6 +550,7 @@ export default function CircuitScreen() {
 
 // ── Timer stylesheet (dark-only) ───────────────────────────────────────────
 const timerSt = StyleSheet.create({
+  soundBtn: { position: 'absolute', top: 12, right: 20, zIndex: 1, padding: 6 },
   roundPill: {
     backgroundColor: '#1a1a1a', borderRadius: 20, borderWidth: 1, borderColor: '#333',
     paddingHorizontal: 14, paddingVertical: 5, marginBottom: 20,

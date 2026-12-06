@@ -199,7 +199,12 @@
     "currentStreak": "Current streak",
     "lastWorkout": "Last workout",
     "days": "days",
-    "day": "day"
+    "day": "day",
+    "segW": "W",
+    "segM": "M",
+    "seg6M": "6M",
+    "segY": "Y",
+    "total": "Total"
   },
   "circuit": {
     "title": "Circuit / HIIT",
@@ -235,7 +240,14 @@
     "settingsLabel": "Settings",
     "seconds": "s",
     "addAtLeastOneExercise": "Add at least one exercise",
-    "circuitNamePlaceholder": "Circuit name"
+    "circuitNamePlaceholder": "Circuit name",
+    "voiceGetReady": "Get ready. First up: {{name}}",
+    "voiceRest": "Rest. Next up: {{name}}",
+    "voiceRoundRest": "Round {{round}} done. Take a breather",
+    "voiceLastRound": "Last round! {{name}}",
+    "voiceHalfway": "Halfway",
+    "voiceDone": "Workout complete. Great job!",
+    "sound": "Sound"
   },
   "profile": {
     "title": "Profile",

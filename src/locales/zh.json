@@ -199,7 +199,12 @@
     "currentStreak": "当前连续",
     "lastWorkout": "最近训练",
     "days": "天",
-    "day": "天"
+    "day": "天",
+    "segW": "周",
+    "segM": "月",
+    "seg6M": "6个月",
+    "segY": "年",
+    "total": "总计"
   },
   "circuit": {
     "title": "循环 / HIIT",
@@ -235,7 +240,14 @@
     "settingsLabel": "设置",
     "seconds": "秒",
     "addAtLeastOneExercise": "请至少添加一个动作",
-    "circuitNamePlaceholder": "训练名称"
+    "circuitNamePlaceholder": "训练名称",
+    "voiceGetReady": "准备，第一个动作：{{name}}",
+    "voiceRest": "休息，下一个：{{name}}",
+    "voiceRoundRest": "第 {{round}} 轮完成，休息一下",
+    "voiceLastRound": "最后一轮！{{name}}",
+    "voiceHalfway": "一半了",
+    "voiceDone": "训练完成，做得好！",
+    "sound": "声音"
   },
   "profile": {
     "title": "我的",

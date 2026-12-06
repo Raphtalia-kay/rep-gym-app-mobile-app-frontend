@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { getUnit, toDisplay, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
+import VolumeChart from '@/components/VolumeChart'
 import i18n, { localeCode } from '@/lib/i18n'
 
 type WorkoutSet = { id: string; exerciseName: string; setNumber: number; reps: number; weight: number }
@@ -112,57 +113,6 @@ function LineChart({ points, color, borderColor, labelColor, noDataLabel }: { po
   )
 }
 
-// ── Bar chart ────────────────────────────────────────────────────────────────
-function BarChart({ bars, color, borderColor, labelColor, noDataLabel }: { bars: { label: string; value: number }[]; color: string; borderColor: string; labelColor: string; noDataLabel: string }) {
-  if (bars.length === 0 || bars.every(b => b.value === 0)) return (
-    <View style={{ height: 140, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 12, color: borderColor }}>{noDataLabel}</Text>
-    </View>
-  )
-
-  const W = 310, H = 130, PX = 36, PY = 10
-  const maxV = Math.max(...bars.map(b => b.value), 1)
-  const barW = Math.max(4, (W - PX - 10) / bars.length - 2)
-
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <Svg width={W} height={H + 20}>
-        {[0, 0.5, 1].map((t, i) => {
-          const y = PY + (1 - t) * (H - PY)
-          const val = Math.round(t * maxV)
-          return (
-            <Line key={i} x1={PX - 4} y1={y} x2={W - 10} y2={y} stroke={borderColor} strokeWidth={1} strokeDasharray="3,3" />
-          )
-        })}
-        {[0, 0.5, 1].map((t, i) => {
-          const y = PY + (1 - t) * (H - PY)
-          const val = Math.round(t * maxV)
-          return (
-            <SvgText key={i} x={PX - 6} y={y + 4} textAnchor="end" fontSize={11} fontFamily={AXIS_FONT} fill={labelColor}>
-              {val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}
-            </SvgText>
-          )
-        })}
-        {bars.map((b, i) => {
-          const x = PX + i * ((W - PX - 10) / bars.length) + 1
-          const h = Math.max(2, (b.value / maxV) * (H - PY))
-          const y = H - h + PY
-          return <Rect key={i} x={x} y={y} width={barW} height={h} fill={color} rx={2} opacity={0.85} />
-        })}
-        {bars.length <= 15 && bars.map((b, i) => {
-          // many bars → label every other one (always the latest) so labels don't overlap
-          if (bars.length > 8 && (bars.length - 1 - i) % 2 !== 0) return null
-          const x = PX + i * ((W - PX - 10) / bars.length) + 1 + barW / 2
-          return (
-            <SvgText key={i} x={x} y={H + 16} textAnchor="middle" fontSize={9} fontFamily={AXIS_FONT} fill={labelColor}>{b.label}</SvgText>
-          )
-        })}
-      </Svg>
-    </View>
-  )
-}
-
-type VolumePeriod = 'day' | 'week' | 'month' | 'year'
 type ExerciseMetric = '1rm' | 'weight' | 'reps'
 
 export default function ProgressScreen() {
@@ -180,7 +130,6 @@ export default function ProgressScreen() {
   const [exercise, setExercise] = useState<string | null>(null)
   const [metric, setMetric] = useState<ExerciseMetric>('1rm')
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [volumePeriod, setVolumePeriod] = useState<VolumePeriod>('week')
 
   const load = useCallback(async () => {
     try {
@@ -261,60 +210,6 @@ export default function ProgressScreen() {
   // Current exercise PRs (for summary pills)
   const exPR = exercise ? personalRecords.find(r => r.name.trim().toLowerCase() === exercise.trim().toLowerCase()) : null
 
-  // Volume bars
-  const volumeBars = useMemo(() => {
-    const today = new Date()
-    if (volumePeriod === 'day') {
-      // Last 14 days
-      const result: { label: string; value: number }[] = []
-      for (let i = 13; i >= 0; i--) {
-        const d = new Date(today); d.setDate(today.getDate() - i)
-        const dateStr = d.toLocaleDateString('en-CA')
-        const vol = workouts.filter(w => w.date === dateStr)
-          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
-        result.push({ label: fmtShort(dateStr), value: Math.round(vol) })
-      }
-      return result
-    } else if (volumePeriod === 'week') {
-      // Last 8 weeks
-      const result: { label: string; value: number }[] = []
-      for (let i = 7; i >= 0; i--) {
-        const weekStart = new Date(today)
-        weekStart.setDate(today.getDate() - today.getDay() - i * 7)
-        const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 6)
-        const startStr = weekStart.toLocaleDateString('en-CA')
-        const endStr = weekEnd.toLocaleDateString('en-CA')
-        const vol = workouts.filter(w => w.date >= startStr && w.date <= endStr)
-          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
-        const label = `${weekStart.toLocaleDateString(localeCode(i18n.language), { month: 'short' })} ${weekStart.getDate()}-${weekEnd.getDate()}`
-        result.push({ label, value: Math.round(vol) })
-      }
-      return result
-    } else if (volumePeriod === 'month') {
-      // Last 6 months
-      const result: { label: string; value: number }[] = []
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(today.getFullYear(), today.getMonth() - i, 1)
-        const y = d.getFullYear(), m = d.getMonth()
-        const startStr = `${y}-${String(m + 1).padStart(2, '0')}-01`
-        const endStr = `${y}-${String(m + 1).padStart(2, '0')}-31`
-        const vol = workouts.filter(w => w.date >= startStr && w.date <= endStr)
-          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
-        result.push({ label: d.toLocaleDateString(localeCode(i18n.language), { month: 'short' }), value: Math.round(vol) })
-      }
-      return result
-    } else {
-      // Last 3 years
-      const result: { label: string; value: number }[] = []
-      for (let i = 2; i >= 0; i--) {
-        const y = today.getFullYear() - i
-        const vol = workouts.filter(w => w.date.startsWith(`${y}`))
-          .reduce((s, w) => s + (w.sets ?? []).reduce((ss, set) => ss + toDisplay(set.weight, unit) * set.reps, 0), 0)
-        result.push({ label: `${y}`, value: Math.round(vol) })
-      }
-      return result
-    }
-  }, [workouts, volumePeriod, unit])
 
   // Consistency stats
   const thisWeekSessions = useMemo(() => {
@@ -469,21 +364,7 @@ export default function ProgressScreen() {
               <View style={styles.cardIconBox}><BarChart2 size={14} color={accent} /></View>
               <Text style={styles.cardTitle}>{t('progress.volume')}</Text>
             </View>
-            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
-              {(['day', 'week', 'month', 'year'] as VolumePeriod[]).map(p => (
-                <TouchableOpacity
-                  key={p}
-                  style={[styles.periodPill, volumePeriod === p && { backgroundColor: accent + '20', borderColor: accent + '55' }]}
-                  onPress={() => setVolumePeriod(p)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.periodPillTxt, volumePeriod === p && { color: accent, fontWeight: '700' }]}>
-                    {p === 'day' ? t('progress.periodDay') : p === 'week' ? t('progress.periodWeek') : p === 'month' ? t('progress.periodMonth') : t('progress.periodYear')}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <BarChart labelColor={colors.textMuted} bars={volumeBars} color={accent} borderColor={colors.borderMuted} noDataLabel={t('progress.noData')} />
+            <VolumeChart workouts={workouts} unit={unit} color={accent} />
           </View>
 
           {/* ── Consistency stats 2×2 ── */}
@@ -605,12 +486,6 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.elevated,
     },
     metricPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
-    periodPill: {
-      paddingHorizontal: 12, paddingVertical: 6,
-      borderRadius: 20, borderWidth: 1, borderColor: c.borderMuted,
-      backgroundColor: c.elevated,
-    },
-    periodPillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
     prSummaryRow: {
       flexDirection: 'row', marginTop: 12,
       backgroundColor: c.elevated, borderRadius: 12,

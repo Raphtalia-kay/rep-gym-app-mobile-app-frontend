@@ -199,7 +199,12 @@
     "currentStreak": "สถิติต่อเนื่อง",
     "lastWorkout": "ออกกำลังกายล่าสุด",
     "days": "วัน",
-    "day": "วัน"
+    "day": "วัน",
+    "segW": "สัปดาห์",
+    "segM": "เดือน",
+    "seg6M": "6 เดือน",
+    "segY": "ปี",
+    "total": "รวม"
   },
   "circuit": {
     "title": "เซอร์กิต / HIIT",
@@ -235,7 +240,14 @@
     "settingsLabel": "การตั้งค่า",
     "seconds": "วิ",
     "addAtLeastOneExercise": "กรุณาเพิ่มอย่างน้อยหนึ่งท่า",
-    "circuitNamePlaceholder": "ชื่อเซอร์กิต"
+    "circuitNamePlaceholder": "ชื่อเซอร์กิต",
+    "voiceGetReady": "เตรียมตัว ท่าแรก {{name}}",
+    "voiceRest": "พัก ท่าต่อไป {{name}}",
+    "voiceRoundRest": "จบรอบที่ {{round}} พักหายใจก่อน",
+    "voiceLastRound": "รอบสุดท้าย! {{name}}",
+    "voiceHalfway": "ครึ่งทางแล้ว",
+    "voiceDone": "เสร็จแล้ว เยี่ยมมาก!",
+    "sound": "เสียง"
   },
   "profile": {
     "title": "โปรไฟล์",

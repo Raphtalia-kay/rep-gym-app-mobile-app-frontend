@@ -14,7 +14,8 @@
     "confirmed": "已删除",
     "canceled": "已取消",
     "actionFailed": "无法执行此操作。",
-    "confirmationChanged": "此确认已失效，请重新请求删除。"
+    "confirmationChanged": "此确认已失效，请重新请求删除。",
+    "rateLimited": "已达到聊天次数上限。请在 {{time}} 后重试。"
   },
   "common": {
     "back": "返回",

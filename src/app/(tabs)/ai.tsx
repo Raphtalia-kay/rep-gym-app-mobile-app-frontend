@@ -197,6 +197,7 @@ function CoachChat({ userId }: { userId: string }) {
   const [writeError, setWriteError] = useState(false)
   const [cursor, setCursor] = useState<string | null>(null)
   const [retry, setRetry] = useState<Turn | null>(null)
+  const [retryAfter, setRetryAfter] = useState<number | null>(null)
   const loadingPage = useRef(false)
   const writing = useRef(false)
   const sending = activeTurn !== null
@@ -227,6 +228,12 @@ function CoachChat({ userId }: { userId: string }) {
     return () => clearTimeout(timer)
   }, [load])
 
+  useEffect(() => {
+    if (retryAfter === null) return
+    const timer = setTimeout(() => setRetryAfter(null), Math.max(0, retryAfter - Date.now()))
+    return () => clearTimeout(timer)
+  }, [retryAfter])
+
   function updateTurn(turn: Turn) {
     setTurns(previous => previous.some(old => old.id === turn.id)
       ? previous.map(old => old.id === turn.id ? turn : old)
@@ -235,7 +242,7 @@ function CoachChat({ userId }: { userId: string }) {
 
   async function send(existing?: Turn) {
     const text = existing?.text ?? input.trim()
-    if (!text || writing.current || (!existing && retry)) return
+    if (!text || writing.current || (retryAfter !== null && retryAfter > Date.now()) || (!existing && retry)) return
     const turn = existing ?? { id: randomUUID(), text, reply: null, pending: null, decision: null }
     writing.current = true
     setActiveTurn(turn.id)
@@ -255,6 +262,11 @@ function CoachChat({ userId }: { userId: string }) {
       if (isAxiosError(error) && error.response?.status === 422) {
         updateTurn({ ...turn, reply: t('coach.actionFailed') })
       } else {
+        if (isAxiosError(error) && error.response?.status === 429) {
+          const seconds = error.response.data?.retryAfter
+          const delay = Number.isInteger(seconds) && seconds > 0 && seconds <= 86400 ? seconds : 60
+          setRetryAfter(Date.now() + delay * 1000)
+        }
         setRetry(turn)
       }
     } finally {
@@ -284,6 +296,7 @@ function CoachChat({ userId }: { userId: string }) {
   }
 
   const canSend = !!input.trim() && !sending && !retry
+  const retryTime = retryAfter === null ? null : new Date(retryAfter).toLocaleTimeString(i18n.language)
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -312,7 +325,12 @@ function CoachChat({ userId }: { userId: string }) {
                 <UserBubble content={item.text} colors={colors} />
                 {item.reply && <AIBubble turn={item} disabled={sending} updating={activeTurn === item.id} onDecision={confirm => void decide(item, confirm)} colors={colors} />}
                 {!item.reply && activeTurn === item.id && <TypingIndicator colors={colors} />}
-                {!item.reply && !sending && (
+                {!item.reply && !sending && retryTime !== null && retry?.id === item.id && (
+                  <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
+                    {t('coach.rateLimited', { time: retryTime })}
+                  </Text>
+                )}
+                {!item.reply && !sending && retryTime === null && (
                   <TouchableOpacity onPress={() => void send(item)}>
                     <Text style={{ color: colors.accent }}>{t('coach.retry')}</Text>
                   </TouchableOpacity>

@@ -14,7 +14,8 @@
     "confirmed": "Deleted",
     "canceled": "Canceled",
     "actionFailed": "Could not apply that action.",
-    "confirmationChanged": "This confirmation is no longer valid. Ask to delete the record again."
+    "confirmationChanged": "This confirmation is no longer valid. Ask to delete the record again.",
+    "rateLimited": "Chat limit reached. Try again after {{time}}."
   },
   "common": {
     "back": "Back",

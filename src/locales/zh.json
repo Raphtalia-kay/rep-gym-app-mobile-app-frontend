@@ -1,4 +1,18 @@
 {
+  "coach": {
+    "subtitle": "健身助手",
+    "empty": "询问健身问题或记录训练。",
+    "placeholder": "给 REP AI 发消息",
+    "send": "发送",
+    "retry": "重试发送",
+    "retryHistory": "重新加载聊天",
+    "confirmDelete": "确认删除",
+    "cancel": "取消",
+    "confirmed": "已删除",
+    "canceled": "已取消",
+    "actionFailed": "无法执行此操作。",
+    "confirmationChanged": "此确认已失效，请重新请求删除。"
+  },
   "common": {
     "back": "返回",
     "save": "保存",

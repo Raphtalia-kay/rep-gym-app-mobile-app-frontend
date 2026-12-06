@@ -74,7 +74,7 @@ function AuthGuard() {
   // Re-schedule when app comes back to foreground
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
-      if (appState.current.match(/inactive|background/) && next === 'active') {
+      if (appState.current?.match(/inactive|background/) && next === 'active') {
         fetchAndSchedule()
       }
       appState.current = next

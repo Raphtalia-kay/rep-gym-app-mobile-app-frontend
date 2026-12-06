@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import axios from 'axios'
-import { api, saveSession, clearSession, getSession } from '@/lib/api'
+import { api, GYM_API_URL, saveSession, clearSession, getSession } from '@/lib/api'
 import i18n from '@/lib/i18n'
 
-const BASE_URL = 'https://rep-gym-app.rep-gym-app.workers.dev'
+const BASE_URL = GYM_API_URL
 const H = { headers: { Origin: BASE_URL } }
 
 type User = {

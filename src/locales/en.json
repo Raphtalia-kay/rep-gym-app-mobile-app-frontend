@@ -1,4 +1,18 @@
 {
+  "coach": {
+    "subtitle": "Fitness assistant",
+    "empty": "Ask about fitness or log a workout.",
+    "placeholder": "Message REP AI",
+    "send": "Send",
+    "retry": "Retry message",
+    "retryHistory": "Retry loading chat",
+    "confirmDelete": "Confirm delete",
+    "cancel": "Cancel",
+    "confirmed": "Deleted",
+    "canceled": "Canceled",
+    "actionFailed": "Could not apply that action.",
+    "confirmationChanged": "This confirmation is no longer valid. Ask to delete the record again."
+  },
   "common": {
     "back": "Back",
     "save": "Save",

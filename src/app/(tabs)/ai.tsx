@@ -1,13 +1,18 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated, Easing, AccessibilityInfo,
+  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Animated, Easing, AccessibilityInfo,
 } from 'react-native'
-import type { ScrollViewInstance } from 'react-native'
 import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Sparkles, Send } from 'lucide-react-native'
-import { api } from '@/lib/api'
+import { isAxiosError } from 'axios'
+import { randomUUID } from 'expo-crypto'
+import { useTranslation } from 'react-i18next'
+import { agentApi } from '@/lib/api'
+import { syncCatalog } from '@/lib/exerciseCatalog'
+import { getUnit } from '@/lib/unit'
+import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import TabHeader from '@/components/TabHeader'
 
@@ -16,7 +21,7 @@ import TabHeader from '@/components/TabHeader'
  * (The old animated webp bobbed 2px every 3 frames and jumped 19px at the loop, so it looked shaky.)
  */
 function FloatingCat({ isDark, style }: { isDark: boolean; style: { width: number; height: number } }) {
-  const y = useRef(new Animated.Value(0)).current
+  const [y] = useState(() => new Animated.Value(0))
   useEffect(() => {
     let loop: Animated.CompositeAnimation | null = null
     AccessibilityInfo.isReduceMotionEnabled().then(reduce => {
@@ -44,35 +49,21 @@ function FloatingCat({ isDark, style }: { isDark: boolean; style: { width: numbe
   )
 }
 
-type Message = {
+type Turn = {
   id: string
-  role: 'user' | 'assistant'
-  content: string
-  parsed?: ParsedExercise[]
-  saved?: boolean
+  text: string
+  reply: string | null
+  pending: { id: string; label: string; expiresAt: number } | null
+  decision: 'confirmed' | 'canceled' | null
 }
 
-type ParsedExercise = {
-  exercise: string
-  sets: number
-  reps: string
-  weight: string
-}
+type History = { turns: Turn[]; nextCursor: string | null }
 
 function getToday() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
-}
-
-function parseMsgId() {
-  return Math.random().toString(36).slice(2)
-}
-
-function BotAvatar({ colors }: { colors: ThemeColors }) {
-  return (
-    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accentBg, alignItems: 'center', justifyContent: 'center' }}>
-      <Sparkles size={18} color={colors.accent} />
-    </View>
-  )
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
 }
 
 function AILabel({ colors }: { colors: ThemeColors }) {
@@ -82,70 +73,6 @@ function AILabel({ colors }: { colors: ThemeColors }) {
       <Text style={{ fontSize: 11, fontWeight: '600', color: colors.accent }}>REP AI</Text>
     </View>
   )
-}
-
-function ParsedTable({ exercises, saved, onSave, colors }: {
-  exercises: ParsedExercise[]
-  saved: boolean
-  onSave: () => void
-  colors: ThemeColors
-}) {
-  const styles = useMemo(() => makeTableStyles(colors), [colors])
-  return (
-    <View style={styles.wrap}>
-      <View style={styles.header}>
-        <Text style={[styles.hCell, { flex: 1 }]}>Exercise</Text>
-        <Text style={[styles.hCell, { width: 24, textAlign: 'center' }]}>Set</Text>
-        <Text style={[styles.hCell, { width: 54, textAlign: 'center' }]}>Reps</Text>
-        <Text style={[styles.hCell, { width: 36, textAlign: 'center' }]}>Weight</Text>
-      </View>
-      {exercises.map((ex, idx) => (
-        <View key={idx}>
-          {idx > 0 && <View style={styles.divider} />}
-          <View style={styles.row}>
-            <Text style={[styles.name, { flex: 1 }]}>{ex.exercise}</Text>
-            <Text style={[styles.secondary, { width: 24, textAlign: 'center' }]}>{ex.sets}</Text>
-            <Text style={[styles.reps, { width: 54, textAlign: 'center' }]}>{ex.reps}</Text>
-            <Text style={[styles.secondary, { width: 36, textAlign: 'center' }]}>{ex.weight || '—'}</Text>
-          </View>
-        </View>
-      ))}
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={[styles.saveBtn, saved && styles.savedBtn]}
-          onPress={onSave}
-          disabled={saved}
-          activeOpacity={0.85}
-        >
-          <Text style={[styles.saveTxt, saved && { color: colors.textMuted }]}>
-            {saved ? 'Saved' : 'Save workout'}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.editBtn} activeOpacity={0.85}>
-          <Text style={styles.editTxt}>Edit</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  )
-}
-
-function makeTableStyles(c: ThemeColors) {
-  return StyleSheet.create({
-    wrap: { marginTop: 10, backgroundColor: c.bg, borderRadius: 8, borderWidth: 1, borderColor: c.border, overflow: 'hidden' },
-    header: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.elevated, paddingHorizontal: 10, paddingVertical: 6 },
-    hCell: { fontSize: 9, fontWeight: '600', color: c.textMuted },
-    row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8 },
-    divider: { height: 1, backgroundColor: c.border, marginHorizontal: 10 },
-    name: { fontSize: 11, fontWeight: '500', color: c.textPrimary },
-    reps: { fontSize: 11, color: c.textPrimary },
-    secondary: { fontSize: 11, color: c.textSecondary },
-    actions: { flexDirection: 'row', gap: 8, padding: 10, paddingTop: 8 },
-    saveBtn: { flex: 1, backgroundColor: c.accent, borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
-    savedBtn: { backgroundColor: c.elevated, borderWidth: 1, borderColor: c.border },
-    saveTxt: { fontSize: 12, fontWeight: '600', color: c.accentText },
-    editBtn: { flex: 1, borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
-    editTxt: { fontSize: 12, fontWeight: '500', color: c.textSecondary },
-  })
 }
 
 function UserBubble({ content, colors }: { content: string; colors: ThemeColors }) {
@@ -158,169 +85,212 @@ function UserBubble({ content, colors }: { content: string; colors: ThemeColors 
   )
 }
 
-function AIBubble({ message, onSave, colors }: { message: Message; onSave: () => void; colors: ThemeColors }) {
+function AIBubble({ turn, onDecision, disabled, colors }: {
+  turn: Turn
+  onDecision: (confirm: boolean) => void
+  disabled: boolean
+  colors: ThemeColors
+}) {
+  const { t } = useTranslation()
+  const [expiredId, setExpiredId] = useState<string>()
+  const pending = turn.pending
+  useEffect(() => {
+    if (!pending) return
+    const timer = setTimeout(() => setExpiredId(pending.id), Math.max(0, pending.expiresAt - Date.now()))
+    return () => clearTimeout(timer)
+  }, [pending])
   return (
     <View style={{ alignItems: 'flex-start', marginBottom: 14 }}>
       <AILabel colors={colors} />
       <View style={{ backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '90%' }}>
-        <Text style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 20 }}>{message.content}</Text>
-        {message.parsed && message.parsed.length > 0 && (
-          <ParsedTable
-            exercises={message.parsed}
-            saved={!!message.saved}
-            onSave={onSave}
-            colors={colors}
-          />
+        <Text style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 20 }}>{turn.reply}</Text>
+        {pending && pending.id !== expiredId && (
+          <View>
+            <Text style={{ color: colors.textPrimary }}>{turn.pending?.label}</Text>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <TouchableOpacity disabled={disabled} onPress={() => onDecision(true)}>
+                <Text style={{ color: colors.accent, paddingVertical: 12 }}>{t('coach.confirmDelete')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity disabled={disabled} onPress={() => onDecision(false)}>
+                <Text style={{ color: colors.textSecondary, paddingVertical: 12 }}>{t('coach.cancel')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         )}
+        {turn.decision && <Text style={{ color: colors.textSecondary }}>{t(`coach.${turn.decision}`)}</Text>}
       </View>
     </View>
   )
 }
 
-const WELCOME: Message = {
-  id: 'welcome',
-  role: 'assistant',
-  content: "Hey! Paste your workout notes here and I'll log them for you. You can also ask me about nutrition or your progress.",
+export default function AIScreen() {
+  const { user } = useAuth()
+  return user ? <CoachChat key={user.id} userId={user.id} /> : null
 }
 
-export default function AIScreen() {
+function CoachChat({ userId }: { userId: string }) {
+  const { t, i18n } = useTranslation()
   const tabBarHeight = Platform.select({ web: 88, ios: 110, android: 96, default: 88 })!
   const { colors, isDark } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
-  const [messages, setMessages] = useState<Message[]>([WELCOME])
+  const [turns, setTurns] = useState<Turn[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
-  const scrollRef = useRef<ScrollViewInstance>(null)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [writeError, setWriteError] = useState(false)
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [retry, setRetry] = useState<Turn | null>(null)
+  const loadingPage = useRef(false)
+  const writing = useRef(false)
 
-  const scrollToBottom = useCallback(() => {
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100)
+  const load = useCallback(async (before?: string) => {
+    if (loadingPage.current) return
+    loadingPage.current = true
+    setLoading(true)
+    setFailed(false)
+    try {
+      const { data } = await agentApi.get<History>('/rep-chat/messages', { params: { before } })
+      setTurns(previous => {
+        const merged = new Map(previous.map(turn => [turn.id, turn]))
+        for (const turn of data.turns) merged.set(turn.id, turn)
+        return before ? [...data.turns.filter(turn => !previous.some(old => old.id === turn.id)), ...previous] : [...merged.values()]
+      })
+      setCursor(data.nextCursor)
+    } catch {
+      setFailed(true)
+    } finally {
+      loadingPage.current = false
+      setLoading(false)
+    }
   }, [])
 
-  useEffect(() => { scrollToBottom() }, [messages])
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0)
+    return () => clearTimeout(timer)
+  }, [load])
 
-  async function send() {
-    const text = input.trim()
-    if (!text || sending) return
-    setInput('')
+  function updateTurn(turn: Turn) {
+    setTurns(previous => previous.some(old => old.id === turn.id)
+      ? previous.map(old => old.id === turn.id ? turn : old)
+      : [...previous, turn])
+  }
 
-    const userMsg: Message = { id: parseMsgId(), role: 'user', content: text }
-    setMessages(prev => [...prev, userMsg])
+  async function send(existing?: Turn) {
+    const text = existing?.text ?? input.trim()
+    if (!text || writing.current || (!existing && retry)) return
+    const turn = existing ?? { id: randomUUID(), text, reply: null, pending: null, decision: null }
+    writing.current = true
     setSending(true)
-
+    setRetry(null)
+    setWriteError(false)
+    if (!existing) setInput('')
+    updateTurn(turn)
     try {
-      const history = messages
-        .filter(m => m.id !== 'welcome')
-        .map(m => ({ role: m.role, content: m.content }))
-
-      const res = await api.post('/api/ai/chat', {
-        message: text,
-        messages: history,
+      await syncCatalog(userId)
+      const { data } = await agentApi.post<Turn>('/rep-chat/messages', {
+        id: turn.id, text, today: getToday(),
+        language: i18n.language.split('-')[0],
+        unit: await getUnit(),
       })
-
-      const aiMsg: Message = {
-        id: parseMsgId(),
-        role: 'assistant',
-        content: res.data.reply ?? res.data.message ?? '',
-        parsed: res.data.exercises ?? undefined,
+      updateTurn(data)
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 422) {
+        updateTurn({ ...turn, reply: t('coach.actionFailed') })
+      } else {
+        setRetry(turn)
       }
-      setMessages(prev => [...prev, aiMsg])
-    } catch {
-      setMessages(prev => [...prev, {
-        id: parseMsgId(),
-        role: 'assistant',
-        content: "Sorry, I couldn't process that. Please try again.",
-      }])
+    } finally {
+      writing.current = false
+      setSending(false)
     }
-    setSending(false)
   }
 
-  async function saveWorkout(msgId: string, exercises: ParsedExercise[]) {
-    const today = getToday()
+  async function decide(turn: Turn, confirm: boolean) {
+    if (!turn.pending || writing.current) return
+    writing.current = true
+    setSending(true)
+    setWriteError(false)
     try {
-      for (const ex of exercises) {
-        const repsArr = ex.reps.split(/[,\s]+/).map(r => parseInt(r.trim())).filter(Boolean)
-        const reps = repsArr[0] ?? 10
-        const weight = parseFloat(ex.weight) || 0
-        await api.post('/api/workouts', {
-          date: today,
-          exerciseName: ex.exercise,
-          sets: ex.sets,
-          reps,
-          weight,
-        })
+      const { data } = await agentApi.post<Turn>(`/rep-chat/delete-confirmations/${turn.pending.id}`, { confirm })
+      updateTurn(data)
+    } catch (error) {
+      if (isAxiosError(error) && [404, 409, 410].includes(error.response?.status ?? 0)) {
+        updateTurn({ ...turn, pending: null, reply: t('coach.confirmationChanged') })
+      } else {
+        setWriteError(true)
       }
-      setMessages(prev =>
-        prev.map(m => m.id === msgId ? { ...m, saved: true } : m)
-      )
-    } catch {
-      Alert.alert('Error', 'Failed to save workout')
+    } finally {
+      writing.current = false
+      setSending(false)
     }
   }
+
+  const canSend = !!input.trim() && !sending && !retry
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <TabHeader
-        title="REP AI"
-        subtitle="Workout parser & fitness assistant"
-      />
-
+      <TabHeader title="REP AI" subtitle={t('coach.subtitle')} />
       <KeyboardAvoidingView
         style={{ flex: 1, marginBottom: tabBarHeight }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
       >
-        <ScrollView
-          ref={scrollRef}
-          style={styles.chatArea}
-          contentContainerStyle={styles.chatContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {messages.map(m =>
-            m.role === 'user'
-              ? <UserBubble key={m.id} content={m.content} colors={colors} />
-              : <AIBubble
-                  key={m.id}
-                  message={m}
-                  onSave={() => m.parsed && saveWorkout(m.id, m.parsed)}
-                  colors={colors}
-                />
-          )}
-          {messages.length === 1 && (
-            <View style={styles.emptyState}>
-              <FloatingCat isDark={isDark} style={styles.emptyCat} />
-              <Text style={styles.emptyText}>Ask me anything...</Text>
-            </View>
-          )}
-          {sending && (
-            <View style={{ alignItems: 'flex-start', marginBottom: 14 }}>
-              <AILabel colors={colors} />
-              <View style={styles.typingBubble}>
-                <ActivityIndicator size="small" color={colors.accent} />
-              </View>
-            </View>
-          )}
-        </ScrollView>
-
+        {!turns.length && !loading && !failed ? (
+          <View style={styles.emptyState}>
+            <FloatingCat isDark={isDark} style={styles.emptyCat} />
+            <Text style={styles.emptyText}>{t('coach.empty')}</Text>
+          </View>
+        ) : (
+          <FlatList
+            inverted
+            data={[...turns].reverse()}
+            keyExtractor={turn => turn.id}
+            maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 48 }}
+            contentContainerStyle={styles.chatContent}
+            keyboardShouldPersistTaps="handled"
+            onEndReached={() => { if (cursor && !failed) void load(cursor) }}
+            renderItem={({ item }) => (
+              <>
+                <UserBubble content={item.text} colors={colors} />
+                {item.reply && <AIBubble turn={item} disabled={sending} onDecision={confirm => void decide(item, confirm)} colors={colors} />}
+                {!item.reply && !sending && retry?.id !== item.id && (
+                  <TouchableOpacity onPress={() => void send(item)}>
+                    <Text style={{ color: colors.accent }}>{t('coach.retry')}</Text>
+                  </TouchableOpacity>
+                )}
+              </>
+            )}
+            ListFooterComponent={loading ? <ActivityIndicator color={colors.accent} /> : failed ? (
+              <TouchableOpacity onPress={() => void load(cursor ?? undefined)}>
+                <Text style={{ color: colors.accent }}>{t('coach.retryHistory')}</Text>
+              </TouchableOpacity>
+            ) : undefined}
+            ListHeaderComponent={sending ? <ActivityIndicator color={colors.accent} /> : retry ? (
+              <TouchableOpacity onPress={() => void send(retry)}>
+                <Text style={{ color: colors.accent }}>{t('coach.retry')}</Text>
+              </TouchableOpacity>
+            ) : writeError ? <Text style={{ color: colors.textSecondary }}>{t('coach.actionFailed')}</Text> : undefined}
+          />
+        )}
         <View style={styles.inputBar}>
           <View style={styles.inputWrap}>
             <TextInput
               style={styles.inputField}
               value={input}
               onChangeText={setInput}
-              placeholder="Paste workout notes or ask anything..."
+              placeholder={t('coach.placeholder')}
               placeholderTextColor={colors.textMuted}
               multiline
               maxLength={1000}
               returnKeyType="send"
-              onSubmitEditing={send}
+              onSubmitEditing={() => { if (canSend) void send() }}
             />
           </View>
           <TouchableOpacity
-            style={[styles.sendBtn, (!input.trim() || sending) && styles.sendBtnDisabled]}
-            onPress={send}
-            disabled={!input.trim() || sending}
-            activeOpacity={0.85}
+            style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
+            onPress={() => void send()}
+            disabled={!canSend}
+            accessibilityLabel={t('coach.send')}
           >
             <Send size={18} color={colors.accentText} />
           </TouchableOpacity>

@@ -19,7 +19,8 @@ import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
 import { useTranslation } from 'react-i18next'
 import { checkNumber, onlyDecimal, NAME_MAX, NOTE_MAX } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
-import { getCatalog, addToCatalog } from '@/lib/exerciseCatalog'
+import { useAuth } from '@/context/auth'
+import { getCatalogState, addToCatalog } from '@/lib/exerciseCatalog'
 
 const HIDDEN_EXERCISES_KEY = 'hidden_exercises'
 async function getHiddenExercises(): Promise<Set<string>> {
@@ -483,6 +484,7 @@ function ExercisePickerSheet({
   colors: ThemeColors
 }) {
   const insets = useSafeAreaInsets()
+  const { user } = useAuth()
   const { t } = useTranslation()
   const translateY = useRef(new Animated.Value(600)).current
   const [exercises, setExercises] = useState<string[]>([])
@@ -500,7 +502,8 @@ function ExercisePickerSheet({
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
         autoFocus(searchRef)
       })
-      Promise.all([api.get('/api/workouts'), getHiddenExercises(), getCatalog()]).then(([res, hidden, catalog]) => {
+      Promise.all([api.get('/api/workouts'), getHiddenExercises(), getCatalogState(user?.id)]).then(([res, hidden, catalog]) => {
+        for (const name of catalog.archived) hidden.add(name.toLowerCase())
         // Build map: lowercase → display name (catalog name preferred over history name)
         const keyMap = new Map<string, string>()
         // Add history exercises
@@ -513,7 +516,7 @@ function ExercisePickerSheet({
           }
         }
         // Overlay catalog (catalog casing wins, also adds catalog-only exercises)
-        for (const name of catalog) {
+        for (const name of catalog.names) {
           const key = name.toLowerCase()
           if (!hidden.has(key)) keyMap.set(key, name)
         }
@@ -524,7 +527,7 @@ function ExercisePickerSheet({
     } else {
       Animated.timing(translateY, { toValue: 600, duration: 220, useNativeDriver: true }).start()
     }
-  }, [visible])
+  }, [visible, user?.id])
 
   const filtered = useMemo(() => {
     if (!search.trim()) return exercises
@@ -540,7 +543,7 @@ function ExercisePickerSheet({
   function handleNewConfirm() {
     if (!newName.trim()) return
     const name = newName.trim()
-    addToCatalog(name).catch(() => {})
+    addToCatalog(name, user?.id).catch(() => {})
     handleSelect(name)
   }
 

@@ -8,12 +8,13 @@ import {
 import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, Dumbbell, Trash2, Plus, X } from 'lucide-react-native'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
+import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
-import { getCatalog, addToCatalog, removeFromCatalog } from '@/lib/exerciseCatalog'
+import { getCatalogState, addToCatalog, removeFromCatalog } from '@/lib/exerciseCatalog'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -194,6 +195,8 @@ function AddExerciseSheet({
 
 export default function MyExercisesScreen() {
   const router = useRouter()
+  const { user } = useAuth()
+  const userId = user?.id
   const { colors } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
@@ -202,7 +205,7 @@ export default function MyExercisesScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const toastOpacity = useRef(new Animated.Value(0)).current
+  const toastOpacity = useState(() => new Animated.Value(0))[0]
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const load = useCallback(async () => {
@@ -210,16 +213,15 @@ export default function MyExercisesScreen() {
       const [res, hidden, catalog] = await Promise.all([
         api.get('/api/workouts'),
         getHidden(),
-        getCatalog(),
+        getCatalogState(userId),
       ])
-      setExercises(buildExerciseList(res.data ?? [], catalog, hidden))
+      setExercises(buildExerciseList(res.data ?? [], catalog.names, [...hidden, ...catalog.archived]))
     } catch (e) { console.error(e) }
-  }, [])
+  }, [userId])
 
-  useEffect(() => {
-    setLoading(true)
-    load().finally(() => setLoading(false))
-  }, [load])
+  useFocusEffect(useCallback(() => {
+    void load().finally(() => setLoading(false))
+  }, [load]))
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -237,7 +239,7 @@ export default function MyExercisesScreen() {
   }
 
   async function handleSaveExercise(name: string) {
-    await addToCatalog(name)
+    await addToCatalog(name, userId)
     // If it was removed before, un-hide it so it doesn't vanish on the next reload
     const hidden = await getHidden()
     const unhidden = hidden.filter(h => h.trim().toLowerCase() !== name.toLowerCase())
@@ -255,8 +257,13 @@ export default function MyExercisesScreen() {
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.remove'), style: 'destructive', onPress: async () => {
+          try {
+            await removeFromCatalog(item.name, userId)
+          } catch {
+            Alert.alert(t('coach.actionFailed'))
+            return
+          }
           setExercises(prev => prev.filter(e => e.name !== item.name))
-          await removeFromCatalog(item.name)
           if (!item.catalogOnly) {
             const hidden = await getHidden()
             if (!hidden.includes(item.name)) await saveHidden([...hidden, item.name])

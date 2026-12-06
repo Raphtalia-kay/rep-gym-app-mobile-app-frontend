@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Footprints, ChevronLeft, ChevronRight, Smartphone, Settings2, PencilLine, Calendar } from 'lucide-react-native'
 import DatePickerModal from '@/components/DatePickerModal'
 import StepsTrend from '@/components/StepsTrend'
+import { ViewSwitch, TrendCard, type TrackerView } from '@/components/TrackerTrends'
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
@@ -45,6 +46,7 @@ export default function StepsScreen() {
   const today = getToday()
   const [selectedDate, setSelectedDate] = useState(today)
   const isToday = selectedDate === today
+  const [view, setView] = useState<TrackerView>('today') // Today = ring + logging, Trends = chart only
   const selectedDateRef = useRef(selectedDate)
   useEffect(() => { selectedDateRef.current = selectedDate }, [selectedDate])
   const [count, setCount] = useState(0)
@@ -195,6 +197,9 @@ const progress = Math.min(1, count / goal)
           )}
         </View>
 
+        <ViewSwitch value={view} onChange={setView} />
+
+        {view === 'today' ? (<>
         {/* Date navigation */}
         <View style={styles.dateNav}>
           <TouchableOpacity
@@ -278,12 +283,6 @@ const progress = Math.min(1, count / goal)
               </View>
             </View>
 
-            {/* Trend: W / M / 6M / Y, daily average + goal line (like Apple Health) */}
-            <View style={styles.manualCard}>
-              <Text style={[styles.manualTitle, { marginBottom: 12 }]}>{t('steps.trend')}</Text>
-              <StepsTrend todayCount={isToday ? count : 0} goal={goal} color={STEPS_COLOR} refreshKey={trendKey} />
-            </View>
-
             {Platform.OS !== 'web' && (!pedometerAvailable ? (
               <View style={styles.manualCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
@@ -322,6 +321,11 @@ const progress = Math.min(1, count / goal)
               </View>
             ))}
           </>
+        )}
+        </>) : (
+          <TrendCard>
+            <StepsTrend todayCount={isToday ? count : 0} goal={goal} color={STEPS_COLOR} refreshKey={trendKey} />
+          </TrendCard>
         )}
       </ScrollView>
 

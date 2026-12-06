@@ -99,7 +99,7 @@ function barPath(x: number, y: number, w: number, h: number, r: number) {
   return `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`
 }
 
-export default function TrendChart({ valueByDate, mode, unitLabel, color, goal, labels }: {
+export default function TrendChart({ valueByDate, mode, unitLabel, color, goal, labels, formatAxis = short, goalHitText }: {
   valueByDate: Map<string, number>
   mode: TrendMode
   unitLabel: string
@@ -108,6 +108,10 @@ export default function TrendChart({ valueByDate, mode, unitLabel, color, goal, 
   goal?: number
   /** summary labels: whole range, and a tapped bar */
   labels: { range: string; selected: string; selectedMulti?: string }
+  /** axis / goal label format, e.g. litres for water */
+  formatAxis?: (v: number) => string
+  /** "Goal hit 5 of 7 days" under the summary (needs goal) */
+  goalHitText?: (hit: number, days: number) => string
 }) {
   const { t } = useTranslation()
   const { colors, isDark } = useTheme()
@@ -133,6 +137,19 @@ export default function TrendChart({ valueByDate, mode, unitLabel, color, goal, 
   const plotW = Math.max(0, width - AXIS_W)
   const slot = buckets.length ? plotW / buckets.length : 0
   const barW = Math.max(2, slot * (buckets.length > 12 ? 0.62 : 0.55))
+  // How many days in the range reached the goal (days up to today)
+  const goalHit = useMemo(() => {
+    if (!goal || !goalHitText || !buckets.length) return null
+    const today = new Date(); today.setHours(0, 0, 0, 0)
+    const last = buckets[buckets.length - 1].end > today ? today : buckets[buckets.length - 1].end
+    let hit = 0, days = 0
+    for (let d = new Date(buckets[0].start); d <= last; d = addDays(d, 1)) {
+      days++
+      if ((valueByDate.get(ymd(d)) ?? 0) >= goal) hit++
+    }
+    return { hit, days }
+  }, [goal, goalHitText, buckets, valueByDate])
+
   const top = niceMax(Math.max(...buckets.map(b => b.value), goal ?? 0, 0))
   const yOf = (v: number) => CHART_H - (v / top) * (CHART_H - 8)
 
@@ -176,6 +193,11 @@ export default function TrendChart({ valueByDate, mode, unitLabel, color, goal, 
           <Text style={[st.unit, { color: colors.textSecondary }]}> {unitLabel}</Text>
         </Text>
         <Text style={[st.range, { color: colors.textSecondary }]}>{rangeText(period, sel, buckets)}</Text>
+        {!sel && goalHit && goalHitText && (
+          <Text style={[st.range, { color: goalHit.hit > 0 ? color : colors.textMuted, fontWeight: '600', marginTop: 4 }]}>
+            {goalHitText(goalHit.hit, goalHit.days)}
+          </Text>
+        )}
       </View>
 
       {/* Chart */}
@@ -191,7 +213,7 @@ export default function TrendChart({ valueByDate, mode, unitLabel, color, goal, 
               )
             })}
             {[0.5, 1].map(f => (goal && Math.abs(yOf(top * f) - yOf(goal)) < 14) ? null : (
-              <SvgText key={f} x={plotW + 6} y={yOf(top * f) + 4} fontSize={11} fontFamily={FONT} fill={colors.textMuted}>{short(top * f)}</SvgText>
+              <SvgText key={f} x={plotW + 6} y={yOf(top * f) + 4} fontSize={11} fontFamily={FONT} fill={colors.textMuted}>{formatAxis(top * f)}</SvgText>
             ))}
             <SvgText x={plotW + 6} y={yOf(0) + 4} fontSize={11} fontFamily={FONT} fill={colors.textMuted}>0</SvgText>
 
@@ -210,7 +232,7 @@ export default function TrendChart({ valueByDate, mode, unitLabel, color, goal, 
             {!!goal && goal > 0 && (
               <>
                 <Line x1={0} y1={yOf(goal)} x2={plotW} y2={yOf(goal)} stroke={colors.textMuted} strokeWidth={1} strokeDasharray="4,4" />
-                <SvgText x={plotW + 6} y={yOf(goal) + 4} fontSize={11} fontWeight="600" fontFamily={FONT} fill={colors.textSecondary}>{short(goal)}</SvgText>
+                <SvgText x={plotW + 6} y={yOf(goal) + 4} fontSize={11} fontWeight="600" fontFamily={FONT} fill={colors.textSecondary}>{formatAxis(goal)}</SvgText>
               </>
             )}
 

@@ -19,7 +19,11 @@
     "name": "Name",
     "yesterday": "Yesterday",
     "loadError": "Couldn't load data",
-    "retry": "Retry"
+    "retry": "Retry",
+    "trends": "Trends",
+    "dailyAverage": "Daily average",
+    "total": "Total",
+    "goalHit": "Goal hit {{hit}} of {{days}} days"
   },
   "getStarted": {
     "tagline": "Three things. Every day.",
@@ -358,7 +362,6 @@
     "logManually": "Log steps manually",
     "autoTracked": "Steps are tracked automatically from your device",
     "auto": "Auto",
-    "trend": "Trend",
     "dailyAverage": "Daily average",
     "stepsUnit": "steps"
   },

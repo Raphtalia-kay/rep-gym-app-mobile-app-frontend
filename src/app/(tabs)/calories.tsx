@@ -6,6 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, ChevronLeft, ChevronRight, Settings2, Calendar } from 'lucide-react-native'
 import DatePickerModal from '@/components/DatePickerModal'
+import { ViewSwitch, TrendCard, MetricTrend, type TrackerView } from '@/components/TrackerTrends'
+import { trackerColors } from '@/lib/trackerColors'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import CalorieCat from '@/components/CalorieCat'
 import AddMealSheet, { MealType, MEAL_TYPES, getDefaultMealType } from '@/components/AddMealSheet'
@@ -88,6 +90,8 @@ export default function CaloriesScreen() {
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
+  const [view, setView] = useState<TrackerView>('today') // Today = logging screen, Trends = chart only
+  const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<MealsData>({ date, entries: [], caloriesTotal: 0 })
   const [goal, setGoal] = useState(2000)
   const [loading, setLoading] = useState(true)
@@ -128,6 +132,7 @@ export default function CaloriesScreen() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     await load()
+    setTrendKey(k => k + 1)
     setRefreshing(false)
   }, [load])
 
@@ -194,7 +199,7 @@ export default function CaloriesScreen() {
           </TouchableOpacity>
           <Text style={styles.title}>{t('nutrition.calories')}</Text>
           <View style={{ flex: 1 }} />
-          <View style={styles.dateNav}>
+          {view === 'today' && <View style={styles.dateNav}>
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -210,9 +215,12 @@ export default function CaloriesScreen() {
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, 1))} hitSlop={8} disabled={isToday}>
               <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
             </TouchableOpacity>
-          </View>
+          </View>}
         </View>
 
+        <ViewSwitch value={view} onChange={setView} />
+
+        {view === 'today' ? (<>
         {/* Cat hero */}
         <View style={styles.catHero}>
           <CalorieCat size={180} fillProgress={progress} />
@@ -296,6 +304,11 @@ export default function CaloriesScreen() {
               </View>
             </View>
           ))
+        )}
+        </>) : (
+          <TrendCard>
+            <MetricTrend metric="calories" todayValue={isToday ? data.caloriesTotal : 0} goal={goal} color={trackerColors(isDark).calories} refreshKey={trendKey} />
+          </TrendCard>
         )}
       </ScrollView>
 

@@ -19,7 +19,11 @@
     "name": "姓名",
     "yesterday": "昨天",
     "loadError": "数据加载失败",
-    "retry": "重试"
+    "retry": "重试",
+    "trends": "趋势",
+    "dailyAverage": "日均",
+    "total": "总计",
+    "goalHit": "{{days}} 天中 {{hit}} 天达标"
   },
   "getStarted": {
     "tagline": "三件事，每天坚持。",
@@ -358,7 +362,6 @@
     "logManually": "手动记录步数",
     "autoTracked": "步数由设备自动追踪",
     "auto": "自动",
-    "trend": "趋势",
     "dailyAverage": "日均",
     "stepsUnit": "步"
   },

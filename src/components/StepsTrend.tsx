@@ -74,6 +74,7 @@ export default function StepsTrend({ todayCount, goal, color, refreshKey }: {
       color={color}
       goal={goal}
       labels={{ range: t('steps.dailyAverage'), selected: t('steps.steps'), selectedMulti: t('steps.dailyAverage') }}
+      goalHitText={(hit, days) => t('common.goalHit', { hit, days })}
     />
   )
 }

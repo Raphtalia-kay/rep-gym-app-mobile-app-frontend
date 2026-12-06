@@ -6,6 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2, Calendar } from 'lucide-react-native'
 import DatePickerModal from '@/components/DatePickerModal'
+import { ViewSwitch, TrendCard, MetricTrend, type TrackerView } from '@/components/TrackerTrends'
+import { trackerColors } from '@/lib/trackerColors'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -90,12 +92,14 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
 export default function ProteinScreen() {
   const { quick } = useLocalSearchParams<{ quick?: string }>()
   const router = useRouter()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
+  const [view, setView] = useState<TrackerView>('today') // Today = logging screen, Trends = chart only
+  const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<MealsData>({ date, entries: [], proteinTotal: 0 })
   const [goal, setGoal] = useState(120)
   const [loading, setLoading] = useState(true)
@@ -144,6 +148,7 @@ export default function ProteinScreen() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     await load()
+    setTrendKey(k => k + 1)
     setRefreshing(false)
   }, [load])
 
@@ -207,7 +212,7 @@ export default function ProteinScreen() {
           <Text style={styles.title}>{t('nutrition.protein')}</Text>
           <View style={{ flex: 1 }} />
           {/* Date navigator */}
-          <View style={styles.dateNav}>
+          {view === 'today' && <View style={styles.dateNav}>
             <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -227,9 +232,12 @@ export default function ProteinScreen() {
             >
               <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
             </TouchableOpacity>
-          </View>
+          </View>}
         </View>
 
+        <ViewSwitch value={view} onChange={setView} />
+
+        {view === 'today' ? (<>
         {/* Cat hero */}
         <View style={styles.catHero}>
           <ProteinCat size={180} fillProgress={progress} />
@@ -352,6 +360,11 @@ export default function ProteinScreen() {
               </View>
             ) : null}
           </View>
+        )}
+        </>) : (
+          <TrendCard>
+            <MetricTrend metric="protein" todayValue={isToday ? data.proteinTotal : 0} goal={goal} color={trackerColors(isDark).protein} refreshKey={trendKey} />
+          </TrendCard>
         )}
       </ScrollView>
 

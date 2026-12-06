@@ -1,5 +1,15 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## REP AI chat
+
+Read [the mobile chat handoff](docs/ai-chat-handoff.md) before changing the AI tab.
+Preserve the persistent conversation, chronological message order, inline loading feedback,
+and exact-record delete confirmation. Keep in-flight replies working when users switch tabs.
+For HTTP 429, show the retry time and reuse the original message ID when retrying. Keep chat
+strings aligned across English, Thai, and Chinese. Use an isolated test environment or a
+designated test account when exercising writes.
+Keep app navigation labels and exercise counts consistent between the mobile screens and REP AI.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

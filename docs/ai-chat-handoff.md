@@ -1,106 +1,46 @@
-# AI chat: developer handoff
+# REP AI mobile chat
 
-Everything needed to build the new AI chat (the AI tab).
+The AI tab lives in `src/app/(tabs)/ai.tsx`. It uses the existing app login, the Mastra agent,
+and a server-persisted conversation per user. The [original mockups](https://claude.ai/artifact/TN2CYxW2LC9TDJ1ScWaKZP)
+are a design reference. This handoff describes the implementation as shipped.
 
-- **Designs:** https://claude.ai/artifact/TN2CYxW2LC9TDJ1ScWaKZP. Boards 2–4 show the new screens.
-- **Backend:** Hono on Cloudflare Workers with D1 (`rep_gym_app`).
-- **App:** Expo Router (`rep_gym_app_mobile`).
+## Run with Expo
 
-Build in this order. Each step can be tested before the next one starts.
+- Install the locked dependencies with Bun and run `bun run start`. Use `bun run start --web`
+  for a Chrome smoke test.
+- Set `EXPO_PUBLIC_AGENT_URL=https://rep-gym-agent-service.rep-gym-app.workers.dev` in the ignored
+  `.env.local` for the live agent. Restart Expo after env changes. The gym API defaults to production.
+  For isolated local testing, set both URLs using `.env.example`.
+- Sign in with a designated test account. Keep credentials out of documentation, commits, and URLs.
 
-## 1. Backend: `POST /api/ai/chat`
+## Chat behavior
 
-- Create `rep_gym_app/src/routes/ai.ts`.
-  - Mount it in `src/index.ts` next to the other routes.
-  - Protect it with `requireAuth`.
-- Use the model `claude-haiku-5-5`, called with the Anthropic SDK or `fetch`.
-- Store the key with `npx wrangler secret put ANTHROPIC_API_KEY`. Never put the key in the app.
-- Before calling the model, load the user's context on the server and put it in the system prompt:
-  - today's totals and targets (same queries as `routes/summary.ts`)
-  - their splits
-  - their last ~5 workouts, with sets
-- Reply in the user's language (`language` from the request: `en`, `th` or `zh`).
-- Daily limit: 30 messages per user. Over the limit, return `429`.
-- Send only the last 20 messages to the model, to keep cost low.
+- `src/lib/api.ts` shares JWT acquisition and refresh between gym and agent clients. The AI tab
+  supplies its current local date, language, and weight unit. Relative dates use that local day.
+- The app reads and writes `/rep-chat/messages`. Older pages load as users scroll up. Failed
+  sends retain the same message ID when retried. Chat and memory live in the agent's Postgres.
+- When the agent returns HTTP 429, the latest unsent message shows its retry time and keeps the
+  same ID for a retry after the limit clears.
+- Preserve the single `View` wrapper around each chat turn. The inverted list reverses direct
+  siblings inside a cell. Keep the user bubble first, followed by typing feedback or the reply.
+- Keep loading feedback inside the active turn. Reply waits use pulsing dots, stationary with
+  Reduce Motion. History and delete actions show text status. Keep English, Thai, and Chinese
+  keys aligned.
+- The request continues when the user switches tabs. The reply appears on return to the AI tab.
+- A general exercise count in chat matches the tracked count in **My exercises**. App directions
+  use the localized names of screens and controls.
+- Delete controls belong to the matching reply and require the exact server-issued confirmation.
+  After approval or cancellation, the same bubble shows the decision, including after a reload.
+  Keep account deletion in Settings. Other app screens get fitness records from the gym API.
 
-Request:
+## Regression check
 
-```json
-{
-  "messages": [{ "role": "user", "content": "Give me a push workout" }],
-  "date": "2026-12-06",
-  "language": "en"
-}
-```
-
-Response. `text` is always there; `workout` and `card` are included only when relevant:
-
-```json
-{
-  "text": "Here's a push day based on your last session…",
-  "workout": {
-    "splitId": "abc123",
-    "exercises": [{ "name": "Bench Press", "sets": 3, "reps": 8, "weight": 60 }]
-  },
-  "card": { "type": "protein", "value": 64, "goal": 100 }
-}
-```
-
-- `card.type` is one of `protein`, `water`, `calories` or `steps`.
-- To get `workout` and `card` back reliably, have the model call a tool (e.g. `suggest_workout`, `show_progress`) instead of writing JSON in its text.
-- `weight` is always in kg. The app converts it to the user's unit.
-
-## 2. Fix "Save to today" (bug in the current app)
-
-`src/app/(tabs)/ai.tsx` sends exercises to `/api/workouts`, but that endpoint only accepts `{ date, splitId }`. That's why saving fails. Create the workout first, then add each set:
-
-```ts
-const { data: w } = await api.post('/api/workouts', { date, splitId })
-for (const ex of exercises)
-  for (let s = 1; s <= ex.sets; s++)
-    await api.post(`/api/workouts/${w.id}/sets`, {
-      exerciseName: ex.name, setNumber: s, reps: ex.reps, weight: ex.weight,
-    })
-```
-
-## 3. App: rebuild `src/app/(tabs)/ai.tsx`
-
-**Pieces to build**
-
-- **Header:** cat avatar, "REP Coach", status line "Knows your goals and today", New chat button.
-- **Empty state:** greeting and 4 suggestion chips (board 2).
-- **Bubbles:** amber for the user, dark for the coach. Coach replies support simple bullets.
-- **WorkoutCard:** editable sets, reps and weight; split picker; "Save to today" button (board 3).
-- **DataCard:** progress bar plus an "Open Protein ›" link to the tracker screen (board 4).
-- **Typing dots**, **Tap to retry** on failed messages, and long-press to copy.
-- **Input:** pill-shaped box; send button disabled when empty; the line "AI can make mistakes. Not medical advice." below it.
-
-**Rules from the rest of the app**
-
-- **Colours:** from `useTheme()`, never hardcoded, so both light and dark mode work. Card colours come from `trackerColors`.
-- **Cat:** use `DumbbellCharacter`. Girl cat in dark mode, boy cat in light mode.
-- **Icons:** `lucide-react-native` only, no emoji.
-- **Text:** all strings go through `t()`, with keys added to en, th and zh.
-- **Weights:** shown with `toDisplay()` from `lib/unit`.
-- **Chat history:** keep the last 50 messages in AsyncStorage. New chat clears them.
-
-## 4. Design tokens (dark mode)
-
-| Token | Value | Use |
-|---|---|---|
-| Accent | `#C8893E` | User bubble, send button |
-| Background | `#0A0A0A` | Screen |
-| Surface | `#111111` | Coach bubble, cards |
-| Status | `#4ADE80` | "Knows your goals" line |
-
-- **Corner radius:** bubbles 18 (4 on the tail corner), cards 14, input 23.
-- **Text:** 14 px, line height 21.
-- **Touch targets:** at least 44 px.
-
-## 5. Done when
-
-- [ ] A question about protein or water is answered with the user's real numbers.
-- [ ] "Give me a push workout" shows a workout card, and Save creates the workout and its sets (visible in the Workout tab).
-- [ ] Works in light and dark mode, and in Thai and Chinese.
-- [ ] Airplane mode shows "Tap to retry" instead of crashing.
-- [ ] Backend tests pass (`bun test tests/api.test.ts`), plus new tests for `/api/ai/chat`: 401 without login, 429 over the limit.
+Run lint, TypeScript, and the Jest suite. With Expo Web, create a uniquely named test workout
+in chat, check its values in Workout, verify it stays during the delete preview, then confirm
+and verify it disappears. Reload the AI tab and check the saved history and message order.
+Check a tab switch during an in-flight reply. A mocked HTTP 429 should show the retry time,
+then allow retry with the original message ID. Compare REP AI's exercise count with
+**My exercises** and check a navigation question against the actual controls. The
+[production agent release eval](https://github.com/ahkar33/rep-gym-agent-service/actions/runs/47672587028)
+passed for `3898449`. Expo Web verified the tracked count and directions for logging body weight.
+The user plans to run the physical iPhone smoke test manually later.

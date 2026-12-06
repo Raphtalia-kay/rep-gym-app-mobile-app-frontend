@@ -7,7 +7,7 @@ import { useTheme } from '@/context/theme'
 import { toDisplay, type WeightUnit } from '@/lib/unit'
 
 /**
- * Training volume (weight × reps) chart, laid out like Apple Health:
+ * "Total Lifted" chart: training volume (weight × reps, all sets), laid out like Apple Health:
  *   segmented W / M / 6M / Y control → big summary number → clean bar chart.
  * Tap or drag across the bars to see one day / week / month.
  */
@@ -153,7 +153,7 @@ export default function VolumeChart({ workouts, unit, color }: { workouts: Worko
 
       {/* Summary: total for the range, or the tapped bar */}
       <View style={st.summary}>
-        <Text style={[st.kicker, { color: colors.textSecondary }]}>{sel ? t('progress.volume').toUpperCase() : t('progress.total').toUpperCase()}</Text>
+        <Text style={[st.kicker, { color: colors.textSecondary }]}>{sel ? t('progress.lifted').toUpperCase() : t('progress.total').toUpperCase()}</Text>
         <Text style={[st.big, { color: colors.textPrimary }]}>
           {Math.round(shown).toLocaleString()}
           <Text style={[st.unit, { color: colors.textSecondary }]}> {unit}</Text>

@@ -178,11 +178,11 @@
   },
   "progress": {
     "title": "Analytics",
-    "subtitle": "Progression, volume, consistency, and personal records",
+    "subtitle": "Progression, total lifted, consistency, and personal records",
     "exercise": "Exercise",
     "metric": "Metric",
     "progression": "Progression",
-    "volume": "Volume",
+    "volume": "Total Lifted",
     "personalRecords": "Personal Records",
     "selectExercise": "Select exercise",
     "notEnoughData": "Not enough data",
@@ -204,7 +204,8 @@
     "segM": "M",
     "seg6M": "6M",
     "segY": "Y",
-    "total": "Total"
+    "total": "Total",
+    "lifted": "Lifted"
   },
   "circuit": {
     "title": "Circuit / HIIT",

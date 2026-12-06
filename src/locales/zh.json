@@ -178,11 +178,11 @@
   },
   "progress": {
     "title": "分析",
-    "subtitle": "进步趋势、训练量、坚持度与个人记录",
+    "subtitle": "进步趋势、总举重量、坚持度与个人记录",
     "exercise": "动作",
     "metric": "指标",
     "progression": "进步趋势",
-    "volume": "训练量",
+    "volume": "总举重量",
     "personalRecords": "个人记录",
     "selectExercise": "选择动作",
     "notEnoughData": "数据不足",
@@ -204,7 +204,8 @@
     "segM": "月",
     "seg6M": "6个月",
     "segY": "年",
-    "total": "总计"
+    "total": "总计",
+    "lifted": "举重量"
   },
   "circuit": {
     "title": "循环 / HIIT",

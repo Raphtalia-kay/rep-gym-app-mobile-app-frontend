@@ -145,7 +145,8 @@ function AIBubble({ turn, onDecision, disabled, updating, colors }: {
 }) {
   const { t } = useTranslation()
   const [expiredId, setExpiredId] = useState<string>()
-  const pending = turn.pending
+  const pending = turn.decision ? null : turn.pending
+  const content = turn.decision ? t(`coach.${turn.decision}`) : turn.reply
   useEffect(() => {
     if (!pending) return
     const timer = setTimeout(() => setExpiredId(pending.id), Math.max(0, pending.expiresAt - Date.now()))
@@ -155,10 +156,10 @@ function AIBubble({ turn, onDecision, disabled, updating, colors }: {
     <View style={{ alignItems: 'flex-start', marginBottom: 14 }}>
       <AILabel colors={colors} />
       <View style={{ backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '90%' }}>
-        <Text style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 20 }}>{turn.reply}</Text>
+        <Text style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 20 }}>{content}</Text>
         {pending && pending.id !== expiredId && (
           <View>
-            <Text style={{ color: colors.textPrimary }}>{turn.pending?.label}</Text>
+            <Text style={{ color: colors.textPrimary }}>{pending.label}</Text>
             {updating ? (
               <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, paddingVertical: 12 }}>
                 {t('coach.updating')}
@@ -173,7 +174,6 @@ function AIBubble({ turn, onDecision, disabled, updating, colors }: {
             </View>}
           </View>
         )}
-        {turn.decision && <Text style={{ color: colors.textSecondary }}>{t(`coach.${turn.decision}`)}</Text>}
       </View>
     </View>
   )

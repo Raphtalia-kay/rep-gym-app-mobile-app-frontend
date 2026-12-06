@@ -357,7 +357,10 @@
     "remaining": "剩余",
     "logManually": "手动记录步数",
     "autoTracked": "步数由设备自动追踪",
-    "auto": "自动"
+    "auto": "自动",
+    "trend": "趋势",
+    "dailyAverage": "日均",
+    "stepsUnit": "步"
   },
   "editProfile": {
     "title": "编辑资料",

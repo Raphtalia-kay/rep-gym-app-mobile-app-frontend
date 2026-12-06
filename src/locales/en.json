@@ -357,7 +357,10 @@
     "remaining": "Remaining",
     "logManually": "Log steps manually",
     "autoTracked": "Steps are tracked automatically from your device",
-    "auto": "Auto"
+    "auto": "Auto",
+    "trend": "Trend",
+    "dailyAverage": "Daily average",
+    "stepsUnit": "steps"
   },
   "editProfile": {
     "title": "Edit profile",

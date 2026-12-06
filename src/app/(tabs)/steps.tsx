@@ -6,6 +6,7 @@ import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Footprints, ChevronLeft, ChevronRight, Smartphone, Settings2, PencilLine, Calendar } from 'lucide-react-native'
 import DatePickerModal from '@/components/DatePickerModal'
+import StepsTrend from '@/components/StepsTrend'
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
@@ -55,6 +56,7 @@ export default function StepsScreen() {
   const [manualError, setManualError] = useState('')
   const [manualSaving, setManualSaving] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
+  const [trendKey, setTrendKey] = useState(0) // bump to refetch the trend chart
   const subscriptionRef = useRef<any>(null)
   const lastSyncRef = useRef(0)
 
@@ -132,6 +134,7 @@ export default function StepsScreen() {
       }
     }
     await load()
+    setTrendKey(k => k + 1)
     setRefreshing(false)
   }, [load])
 
@@ -144,6 +147,7 @@ export default function StepsScreen() {
       await api.put(`/api/steps/${selectedDate}`, { count: n })
       setCount(n)
       setManualInput('')
+      setTrendKey(k => k + 1)
     } catch (e) { console.error(e) } finally {
       setManualSaving(false)
     }
@@ -272,6 +276,12 @@ const progress = Math.min(1, count / goal)
                 <Text style={styles.statVal}>{Math.max(0, goal - count).toLocaleString()}</Text>
                 <Text style={styles.statLbl}>{t('steps.remaining')}</Text>
               </View>
+            </View>
+
+            {/* Trend: W / M / 6M / Y, daily average + goal line (like Apple Health) */}
+            <View style={styles.manualCard}>
+              <Text style={[styles.manualTitle, { marginBottom: 12 }]}>{t('steps.trend')}</Text>
+              <StepsTrend todayCount={isToday ? count : 0} goal={goal} color={STEPS_COLOR} refreshKey={trendKey} />
             </View>
 
             {Platform.OS !== 'web' && (!pedometerAvailable ? (

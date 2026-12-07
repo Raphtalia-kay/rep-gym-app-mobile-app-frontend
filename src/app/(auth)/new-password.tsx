@@ -8,6 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
+import { usePasswordToggle } from '@/lib/usePasswordToggle'
 import { useTranslation } from 'react-i18next'
 import { PASSWORD_MAX, checkPassword } from '@/lib/validation'
 
@@ -21,8 +22,8 @@ export default function NewPasswordScreen() {
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
+  const passwordEye = usePasswordToggle()
+  const confirmEye = usePasswordToggle()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -91,7 +92,7 @@ export default function NewPasswordScreen() {
               style={styles.inputFlex}
               placeholder="••••••••"
               placeholderTextColor={colors.textMuted}
-              secureTextEntry={!showPassword}
+              secureTextEntry={!passwordEye.visible}
               value={password}
               onChangeText={v => { setError(''); setPassword(v) }}
               maxLength={PASSWORD_MAX}
@@ -99,8 +100,8 @@ export default function NewPasswordScreen() {
               returnKeyType="next"
               onSubmitEditing={() => confirmRef.current?.focus()}
             />
-            <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowPassword(v => !v)}>
-              {showPassword ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+            <TouchableOpacity style={{ paddingHorizontal: 14 }} {...passwordEye.buttonProps}>
+              {passwordEye.visible ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
             </TouchableOpacity>
           </View>
 
@@ -111,15 +112,15 @@ export default function NewPasswordScreen() {
               style={styles.inputFlex}
               placeholder="••••••••"
               placeholderTextColor={colors.textMuted}
-              secureTextEntry={!showConfirm}
+              secureTextEntry={!confirmEye.visible}
               value={confirmPassword}
               onChangeText={v => { setError(''); setConfirmPassword(v) }}
               maxLength={PASSWORD_MAX}
               returnKeyType="done"
               onSubmitEditing={handleReset}
             />
-            <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowConfirm(v => !v)}>
-              {showConfirm ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
+            <TouchableOpacity style={{ paddingHorizontal: 14 }} {...confirmEye.buttonProps}>
+              {confirmEye.visible ? <EyeOff size={18} color={colors.textMuted} /> : <Eye size={18} color={colors.textMuted} />}
             </TouchableOpacity>
           </View>
 

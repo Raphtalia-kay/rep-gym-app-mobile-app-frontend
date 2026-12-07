@@ -110,6 +110,8 @@
     "resendCode": "ส่งรหัสซ้ำ",
     "resendIn": "ส่งซ้ำใน {{count}}s",
     "didntReceiveIt": "ไม่ได้รับ? ",
+    "wrongEmail": "อีเมลไม่ถูกต้อง? ",
+    "backToSignIn": "กลับไปหน้าเข้าสู่ระบบ",
     "continueBtn": "ดำเนินการต่อ",
     "sentCodeTo": "เราส่งรหัส 6 หลักไปที่",
     "invalidCode": "รหัสไม่ถูกต้อง กรุณาลองใหม่",

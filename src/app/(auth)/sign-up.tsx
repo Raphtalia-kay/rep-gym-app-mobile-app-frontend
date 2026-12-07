@@ -9,6 +9,7 @@ import { Eye, EyeOff } from 'lucide-react-native'
 import * as WebBrowser from 'expo-web-browser'
 import * as Crypto from 'expo-crypto'
 import { useAuth } from '@/context/auth'
+import { usePasswordToggle } from '@/lib/usePasswordToggle'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { checkPersonName, checkEmail, checkPassword, NAME_MAX, EMAIL_MAX, PASSWORD_MAX } from '@/lib/validation'
@@ -45,7 +46,7 @@ export default function SignUpScreen() {
   const [passwordError, setPasswordError] = useState('')
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  const passwordEye = usePasswordToggle()
 
   async function handleGoogleSignIn() {
     setGoogleLoading(true)
@@ -164,14 +165,14 @@ export default function SignUpScreen() {
                 style={styles.inputFlex}
                 placeholder="••••••••"
                 placeholderTextColor={colors.textMuted}
-                secureTextEntry={!showPassword}
+                secureTextEntry={!passwordEye.visible}
                 value={password}
                 onChangeText={v => { setPassword(v); setPasswordError('') }}
                 onBlur={() => password && setPasswordError(checkPassword(t, password) ?? '')}
                 maxLength={PASSWORD_MAX}
               />
-              <TouchableOpacity style={{ paddingHorizontal: 14 }} onPress={() => setShowPassword(v => !v)}>
-                {showPassword
+              <TouchableOpacity style={{ paddingHorizontal: 14 }} {...passwordEye.buttonProps}>
+                {passwordEye.visible
                   ? <EyeOff size={18} color={colors.textMuted} />
                   : <Eye size={18} color={colors.textMuted} />
                 }

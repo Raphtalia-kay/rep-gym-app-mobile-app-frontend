@@ -39,7 +39,7 @@ function OTPBoxes({ value, colors }: { value: string; colors: ThemeColors }) {
 
 export default function VerifyEmailScreen() {
   const { email } = useLocalSearchParams<{ email: string }>()
-  const { verifyEmail, resendOTP } = useAuth()
+  const { verifyEmail, resendOTP, signOut } = useAuth()
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const { t } = useTranslation()
@@ -50,6 +50,7 @@ export default function VerifyEmailScreen() {
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [cooldown, setCooldown] = useState(0)
+  const [leaving, setLeaving] = useState(false)
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
 
   useEffect(() => {
@@ -88,6 +89,18 @@ export default function VerifyEmailScreen() {
       setError(t('auth.failedToResend'))
     } finally {
       setResending(false)
+    }
+  }
+
+  // The user is signed in but unverified, and the root layout keeps sending
+  // them back here. Signing out is the only way to change the email.
+  async function handleBackToSignIn() {
+    setLeaving(true)
+    try {
+      await signOut()
+      router.replace('/(auth)/sign-in')
+    } finally {
+      setLeaving(false)
     }
   }
 
@@ -153,6 +166,16 @@ export default function VerifyEmailScreen() {
                 }
               </TouchableOpacity>
             )}
+          </View>
+
+          <View style={styles.resendRow}>
+            <Text style={styles.resendLabel}>{t('auth.wrongEmail')}</Text>
+            <TouchableOpacity onPress={handleBackToSignIn} disabled={leaving} accessibilityRole="button">
+              {leaving
+                ? <ActivityIndicator size="small" color={colors.accent} />
+                : <Text style={styles.resendLink}>{t('auth.backToSignIn')}</Text>
+              }
+            </TouchableOpacity>
           </View>
         </View>
       </ScrollView>

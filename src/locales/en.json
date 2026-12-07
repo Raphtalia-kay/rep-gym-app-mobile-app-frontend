@@ -110,6 +110,8 @@
     "resendCode": "Resend code",
     "resendIn": "Resend in {{count}}s",
     "didntReceiveIt": "Didn't receive it? ",
+    "wrongEmail": "Wrong email? ",
+    "backToSignIn": "Back to sign in",
     "continueBtn": "Continue",
     "sentCodeTo": "We sent a 6-digit code to",
     "invalidCode": "Invalid code, please try again",

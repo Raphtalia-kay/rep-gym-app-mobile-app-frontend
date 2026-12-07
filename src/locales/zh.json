@@ -110,6 +110,8 @@
     "resendCode": "重新发送代码",
     "resendIn": "{{count}}秒后重发",
     "didntReceiveIt": "未收到？ ",
+    "wrongEmail": "邮箱填错了？",
+    "backToSignIn": "返回登录",
     "continueBtn": "继续",
     "sentCodeTo": "我们已向以下地址发送6位代码",
     "invalidCode": "无效代码，请重试",

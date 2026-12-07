@@ -58,6 +58,7 @@ type Turn = {
   reply: string | null
   pending: { id: string; label: string; expiresAt: number } | null
   decision: 'confirmed' | 'canceled' | null
+  decisionReply?: string
 }
 
 type History = { turns: Turn[]; nextCursor: string | null }
@@ -149,7 +150,7 @@ function AIBubble({ turn, onDecision, disabled, updating, colors }: {
   const { t } = useTranslation()
   const [expiredId, setExpiredId] = useState<string>()
   const pending = turn.decision ? null : turn.pending
-  const content = turn.decision ? t(`coach.${turn.decision}`) : turn.reply
+  const content = turn.decision ? turn.decisionReply ?? t(`coach.${turn.decision}`) : turn.reply
   useEffect(() => {
     if (!pending) return
     const timer = setTimeout(() => setExpiredId(pending.id), Math.max(0, pending.expiresAt - Date.now()))

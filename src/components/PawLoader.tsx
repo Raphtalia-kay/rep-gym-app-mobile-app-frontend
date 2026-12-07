@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { PawPrint } from 'lucide-react-native'
+import Svg, { Circle } from 'react-native-svg'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
@@ -16,6 +17,11 @@ export default function PawLoader({ color = '#C8893E', size = 24, label, labelCo
   const [reduceMotion, setReduceMotion] = useState(true)
   const [phase] = useState(() => new Animated.Value(0))
   const boxSize = size === 'small' ? 20 : size === 'large' ? 36 : size
+  const center = boxSize / 2
+  const strokeWidth = boxSize >= 28 ? 2.5 : 2
+  const radius = center - strokeWidth / 2
+  const circumference = 2 * Math.PI * radius
+  const arc = circumference * 0.27
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -40,28 +46,34 @@ export default function PawLoader({ color = '#C8893E', size = 24, label, labelCo
 
   useEffect(() => {
     if (reduceMotion) return
-    const pulse = Animated.loop(Animated.timing(phase, {
+    const spin = Animated.loop(Animated.timing(phase, {
       toValue: 1,
-      duration: 1200,
+      duration: 900,
       easing: Easing.linear,
       useNativeDriver: true,
       isInteraction: false,
     }))
-    pulse.start()
-    return () => { pulse.stop(); phase.setValue(0) }
+    spin.start()
+    return () => { spin.stop(); phase.setValue(0) }
   }, [phase, reduceMotion])
 
-  const keyframes = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]
-  const motionStyle = reduceMotion ? undefined : {
-    transform: [{ scale: phase.interpolate({ inputRange: keyframes, outputRange: [0.92, 0.938, 0.98, 1.022, 1.04, 1.022, 0.98, 0.938, 0.92] }) }],
-    opacity: phase.interpolate({ inputRange: keyframes, outputRange: [0.82, 0.846, 0.91, 0.974, 1, 0.974, 0.91, 0.846, 0.82] }),
-  }
+  const rotate = phase.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })
 
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label ?? t('common.loading', { defaultValue: 'Loading…' })} style={[styles.row, style]}>
-      <Animated.View style={[styles.icon, { width: boxSize, height: boxSize }, motionStyle]}>
-        <PawPrint size={boxSize * 0.75} color={color} />
-      </Animated.View>
+      <View style={[styles.icon, { width: boxSize, height: boxSize }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, !reduceMotion && { transform: [{ rotate }] }]}>
+          <Svg width={boxSize} height={boxSize}>
+            <Circle cx={center} cy={center} r={radius} fill="none" stroke={color} strokeWidth={strokeWidth} opacity={0.23} />
+            <Circle
+              cx={center} cy={center} r={radius} fill="none"
+              stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"
+              strokeDasharray={[arc, circumference - arc]}
+            />
+          </Svg>
+        </Animated.View>
+        <PawPrint size={boxSize * 0.5} color={color} />
+      </View>
       {label && <Text style={[styles.label, { color: labelColor }]}>{label}</Text>}
     </View>
   )

@@ -1,11 +1,11 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef, type ComponentRef } from 'react'
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Dumbbell, Check, Beef, Footprints, Plus, Flame, Droplets, TrendingUp } from 'lucide-react-native'
 
-import { useRouter, useFocusEffect } from 'expo-router'
+import { useRouter, useFocusEffect, useIsFocused } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import { trackerColors } from '@/lib/trackerColors'
@@ -13,6 +13,9 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } 
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import TabHeader from '@/components/TabHeader'
 import PawLoader from '@/components/PawLoader'
+import HomeWalkthrough from '@/components/HomeWalkthrough'
+import { useHomeWalkthrough } from '@/hooks/use-home-walkthrough'
+import { useAuth } from '@/context/auth'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
 
@@ -46,6 +49,21 @@ export default function HomeScreen() {
   const tc = trackerColors(isDark)
   const { t } = useTranslation()
   const today = getToday()
+  const { user } = useAuth()
+  const walkthrough = useHomeWalkthrough(user?.emailVerified === false ? undefined : user?.id)
+  const isFocused = useIsFocused()
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const scrollOffset = useRef(0)
+  const workoutTarget = useRef<ComponentRef<typeof TouchableOpacity>>(null)
+  const mealTarget = useRef<ComponentRef<typeof TouchableOpacity>>(null)
+  const stepsTarget = useRef<ComponentRef<typeof TouchableOpacity>>(null)
+  const walkthroughTargets = { workout: workoutTarget, meal: mealTarget, steps: stepsTarget }
+  const repositionGuideTarget = useCallback((delta: number) => {
+    const nextOffset = Math.max(0, scrollOffset.current + delta)
+    if (!scrollRef.current || Math.abs(nextOffset - scrollOffset.current) < 1) return false
+    scrollRef.current.scrollTo({ y: nextOffset, animated: false })
+    return true
+  }, [])
 
   const [steps, setSteps] = useState({ count: 0 })
   const [protein, setProtein] = useState({ total: 0 })
@@ -148,12 +166,16 @@ export default function HomeScreen() {
         </View>
       )}
       <ScrollView
+        ref={scrollRef}
+        onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y }}
+        scrollEventThrottle={16}
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.quickActions}>
           <TouchableOpacity
+            ref={workoutTarget}
             style={[styles.quickAction, styles.quickActionPrimary]}
             accessibilityRole="button"
             activeOpacity={0.8}
@@ -163,6 +185,7 @@ export default function HomeScreen() {
             <Text style={[styles.quickActionLabel, styles.quickActionPrimaryLabel]}>{t('home.logWorkout')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            ref={mealTarget}
             style={styles.quickAction}
             accessibilityRole="button"
             activeOpacity={0.8}
@@ -205,6 +228,7 @@ export default function HomeScreen() {
 
           {/* Steps row */}
           <TouchableOpacity
+            ref={stepsTarget}
             style={styles.rowWithBar}
             onPress={() => router.navigate('/(tabs)/steps')}
             activeOpacity={0.7}
@@ -319,6 +343,16 @@ export default function HomeScreen() {
         )}
 
       </ScrollView>
+      {isFocused && walkthrough.step && walkthrough.index !== null && (
+        <HomeWalkthrough
+          index={walkthrough.index}
+          target={walkthroughTargets[walkthrough.step]}
+          layoutKey={`${summaryReady}:${loadError}:${i18n.language}`}
+          onReposition={repositionGuideTarget}
+          onMove={walkthrough.moveTo}
+          onFinish={walkthrough.finish}
+        />
+      )}
     </SafeAreaView>
   )
 }

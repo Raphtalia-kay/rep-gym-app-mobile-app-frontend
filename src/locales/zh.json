@@ -139,6 +139,12 @@
     "profile": "我的",
     "ai": "AI"
   },
+  "homeWalkthrough": {
+    "progress": "第 {{current}} 步，共 {{total}} 步",
+    "workout": "选择一个动作，输入重量和次数，然后保存这一组。",
+    "meal": "记录一次餐食，首页的蛋白质和热量都会更新。",
+    "steps": "查看每日步数。手动模式下，点按“输入步数”来记录。"
+  },
   "home": {
     "greeting": "你好",
     "logWorkout": "记录训练",

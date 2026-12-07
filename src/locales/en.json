@@ -139,6 +139,12 @@
     "profile": "Profile",
     "ai": "AI"
   },
+  "homeWalkthrough": {
+    "progress": "Step {{current}} of {{total}}",
+    "workout": "Choose an exercise, enter your weight and reps, then save your set.",
+    "meal": "One meal entry updates both protein and calories on Home.",
+    "steps": "See your daily step count. In manual mode, tap Enter steps to record it."
+  },
   "home": {
     "greeting": "Hello",
     "logWorkout": "Log workout",

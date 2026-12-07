@@ -8,7 +8,7 @@ import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2, Calendar } f
 import DatePickerModal from '@/components/DatePickerModal'
 import { ViewSwitch, TrendCard, MetricTrend, type TrackerView } from '@/components/TrackerTrends'
 import { trackerColors } from '@/lib/trackerColors'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
@@ -90,7 +90,7 @@ function DeleteConfirmModal({ visible, onCancel, onConfirm, colors }: {
 
 
 export default function ProteinScreen() {
-  const { quick } = useLocalSearchParams<{ quick?: string }>()
+  const { quick, action } = useLocalSearchParams<{ quick?: string; action?: string }>()
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
@@ -144,6 +144,15 @@ export default function ProteinScreen() {
       setSheetVisible(true)
     }
   }, [quick])
+
+  useFocusEffect(useCallback(() => {
+    if (action !== 'add-meal') return
+    router.setParams({ action: undefined })
+    setDate(today)
+    setView('today')
+    setSheetInitial(undefined)
+    setSheetVisible(true)
+  }, [action, today, router]))
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)

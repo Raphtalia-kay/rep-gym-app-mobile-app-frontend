@@ -130,6 +130,7 @@
   },
   "home": {
     "greeting": "Hello",
+    "logWorkout": "Log workout",
     "greetingMorning": "Good morning",
     "greetingAfternoon": "Good afternoon",
     "greetingEvening": "Good evening",

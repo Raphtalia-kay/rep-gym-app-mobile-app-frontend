@@ -148,6 +148,26 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            style={[styles.quickAction, styles.quickActionPrimary]}
+            accessibilityRole="button"
+            activeOpacity={0.8}
+            onPress={() => router.navigate({ pathname: '/(tabs)/workout', params: { date: today, action: 'log-set' } })}
+          >
+            <Plus size={17} color={colors.btnPrimaryText} />
+            <Text style={[styles.quickActionLabel, styles.quickActionPrimaryLabel]}>{t('home.logWorkout')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickAction}
+            accessibilityRole="button"
+            activeOpacity={0.8}
+            onPress={() => router.navigate({ pathname: '/(tabs)/protein', params: { action: 'add-meal' } })}
+          >
+            <Plus size={17} color={colors.textPrimary} />
+            <Text style={styles.quickActionLabel}>{t('nutrition.addMeal')}</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* ── ACTIVITY ── */}
         <Text style={styles.sectionLabel}>{t('home.activity')}</Text>
@@ -299,6 +319,14 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 120, gap: 6 },
+    quickActions: { flexDirection: 'row', gap: 10 },
+    quickAction: {
+      flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+      paddingHorizontal: 10, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: c.textMuted,
+    },
+    quickActionPrimary: { backgroundColor: c.btnPrimary, borderColor: c.btnPrimary },
+    quickActionLabel: { flexShrink: 1, fontSize: 14, fontWeight: '700', textAlign: 'center', color: c.textPrimary },
+    quickActionPrimaryLabel: { color: c.btnPrimaryText },
     errorBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 20, backgroundColor: c.surface, borderBottomWidth: 1, borderColor: c.border },
     errorBannerTxt: { fontSize: 13, color: c.textSecondary },
     errorBannerRetry: { fontSize: 13, fontWeight: '600', color: c.accent },

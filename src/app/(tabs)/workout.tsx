@@ -681,7 +681,7 @@ export default function WorkoutScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
   const today = getToday()
-  const { date: paramDate } = useLocalSearchParams<{ date?: string }>()
+  const { date: paramDate, action } = useLocalSearchParams<{ date?: string; action?: string }>()
   const [workingDate, setWorkingDate] = useState(() => (paramDate && paramDate !== today) ? paramDate : today)
   const [showCalendar, setShowCalendar] = useState(false)
 
@@ -849,6 +849,13 @@ export default function WorkoutScreen() {
     }
     init()
   }, [paramDate, today, loadData]))
+
+  useFocusEffect(useCallback(() => {
+    if (action !== 'log-set' || workingDate !== today || loading || loadError) return
+    router.setParams({ action: undefined })
+    setPrefill(undefined)
+    setPickerVisible(true)
+  }, [action, workingDate, today, loading, loadError, router, setPrefill, setPickerVisible]))
 
   async function handleLogSet(data: { exerciseName: string; setNumber: number; reps: number; partialReps: number; weight: number; notes: string; splitId: string | null }) {
     // Each split has its own session — find or create for data.splitId

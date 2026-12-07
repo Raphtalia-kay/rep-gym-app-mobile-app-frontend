@@ -130,6 +130,7 @@
   },
   "home": {
     "greeting": "你好",
+    "logWorkout": "记录训练",
     "greetingMorning": "早上好",
     "greetingAfternoon": "下午好",
     "greetingEvening": "晚上好",

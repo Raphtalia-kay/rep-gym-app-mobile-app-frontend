@@ -130,6 +130,7 @@
   },
   "home": {
     "greeting": "สวัสดี",
+    "logWorkout": "บันทึกการออกกำลังกาย",
     "greetingMorning": "อรุณสวัสดิ์",
     "greetingAfternoon": "สวัสดีตอนบ่าย",
     "greetingEvening": "สวัสดีตอนเย็น",

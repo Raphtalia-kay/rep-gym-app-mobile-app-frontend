@@ -13,6 +13,9 @@ export type GymCatPose =
   | 'splash'
   | 'getStarted'
   | 'hello'
+  | 'push'
+  | 'pull'
+  | 'leg'
 
 // Dark mode — black boy cat
 const BOY: Record<GymCatPose, number> = {
@@ -27,6 +30,9 @@ const BOY: Record<GymCatPose, number> = {
   splash:    require('@/assets/images/cats/rep-cat-splash.webp'),
   getStarted: require('@/assets/images/cats/rep-cat-get-started.webp'),
   hello:     require('@/assets/images/cats/rep-cat-welcome.webp'), // no boy hello animation yet
+  push:      require('@/assets/images/cats/rep-cat-push.webp'),
+  pull:      require('@/assets/images/cats/rep-cat-pull.webp'),
+  leg:       require('@/assets/images/cats/rep-cat-leg.webp'),
 }
 
 // Light mode — white girl cat
@@ -42,6 +48,9 @@ const GIRL: Record<GymCatPose, number> = {
   splash:    require('@/assets/images/cats/rep-cat-splash-girl.webp'),
   getStarted: require('@/assets/images/cats/rep-cat-get-started-girl.webp'),
   hello:     require('@/assets/images/cats/rep-cat-girl-hello.webp'),
+  push:      require('@/assets/images/cats/rep-cat-push-girl.webp'),
+  pull:      require('@/assets/images/cats/rep-cat-pull-girl.webp'),
+  leg:       require('@/assets/images/cats/rep-cat-leg-girl.webp'),
 }
 
 type Props = {

@@ -12,7 +12,16 @@ import DatePickerModal from '@/components/DatePickerModal'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
-import GymCat from '@/components/DumbbellCharacter'
+import GymCat, { type GymCatPose } from '@/components/DumbbellCharacter'
+
+// Split names are free text, so match on the word: "Push day" → push cat, "Legs" → leg cat.
+function splitCatPose(name?: string): GymCatPose {
+  const n = name?.toLowerCase() ?? ''
+  if (/\bpush/.test(n)) return 'push'
+  if (/\bpull/.test(n)) return 'pull'
+  if (/\bleg/.test(n)) return 'leg'
+  return 'workout'
+}
 import TabHeader from '@/components/TabHeader'
 import { templateSelection, WORKOUT_TEMPLATES } from '@/data/templates'
 import { getUnit, toDisplay, toKg, WeightUnit } from '@/lib/unit'
@@ -1016,7 +1025,7 @@ export default function WorkoutScreen() {
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
             {exerciseGroups.length === 0 ? (
               <View style={styles.emptyState}>
-                <GymCat size={160} pose="workout" isDark={isDark} />
+                <GymCat size={160} pose={splitCatPose(splits.find(s => s.id === selectedSplitId)?.name)} isDark={isDark} />
                 <Text style={styles.emptyTitle}>
                   {selectedSplitId && selectedSplitId !== 'all'
                     ? `Start your ${splits.find(s => s.id === selectedSplitId)?.name ?? ''} session`

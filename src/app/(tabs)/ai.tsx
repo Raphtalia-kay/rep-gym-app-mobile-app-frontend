@@ -6,7 +6,7 @@ import {
 import { Image } from 'expo-image'
 import { useNavigation } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Sparkles, Send, Mic } from 'lucide-react-native'
+import { Send, Mic } from 'lucide-react-native'
 import { isAxiosError } from 'axios'
 import { randomUUID } from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
@@ -15,9 +15,75 @@ import { syncCatalog } from '@/lib/exerciseCatalog'
 import { getUnit } from '@/lib/unit'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
+import { trackerColors } from '@/lib/trackerColors'
 import TabHeader from '@/components/TabHeader'
 import { DictationControls } from '@/components/DictationControls'
 import { useDictation } from '@/hooks/use-dictation'
+
+const catStill = {
+  dark: require('@/assets/images/cats/rep-cat-ai-girl-still.webp'),
+  light: require('@/assets/images/cats/rep-cat-ai-still.webp'),
+}
+
+function getGreetingKey() {
+  const h = new Date().getHours()
+  if (h < 12) return 'home.greetingMorning'
+  if (h < 18) return 'home.greetingAfternoon'
+  return 'home.greetingEvening'
+}
+
+/** Small round cat next to each coach reply. */
+function CoachAvatar({ colors, isDark }: { colors: ThemeColors; isDark: boolean }) {
+  return (
+    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accentBg, overflow: 'hidden' }}>
+      <Image source={isDark ? catStill.dark : catStill.light} style={{ width: 28, height: 28 }} contentFit="cover" accessible={false} />
+    </View>
+  )
+}
+
+/** Splits a line on **bold** markers. */
+function InlineText({ text, style, boldColor }: { text: string; style: object; boldColor: string }) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean)
+  return (
+    <Text selectable style={style}>
+      {parts.map((part, i) => part.startsWith('**') && part.endsWith('**') && part.length > 4
+        ? <Text key={i} style={{ fontWeight: '700', color: boldColor }}>{part.slice(2, -2)}</Text>
+        : part)}
+    </Text>
+  )
+}
+
+/**
+ * Minimal Markdown for coach replies: **bold**, "- " / "* " / "• " bullets,
+ * "1. " numbered lists and "#" headings. Everything else stays plain text.
+ */
+function FormattedReply({ text, colors }: { text: string; colors: ThemeColors }) {
+  const base = { fontSize: 14, lineHeight: 21, color: colors.textPrimary }
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  return (
+    <View style={{ gap: 4 }}>
+      {lines.map((raw, i) => {
+        const line = raw.trimEnd()
+        if (!line.trim()) return <View key={i} style={{ height: 4 }} />
+        const heading = line.match(/^#{1,6}\s+(.*)$/)
+        if (heading) return <InlineText key={i} text={`**${heading[1].replace(/\*\*/g, '')}**`} style={base} boldColor={colors.textPrimary} />
+        const bullet = line.match(/^\s*[-*•]\s+(.*)$/)
+        const numbered = line.match(/^\s*(\d+)[.)]\s+(.*)$/)
+        if (bullet || numbered) {
+          return (
+            <View key={i} style={{ flexDirection: 'row', gap: 6, paddingLeft: 2 }}>
+              <Text style={[base, { color: colors.accent, minWidth: numbered ? 18 : 10 }]}>{numbered ? `${numbered[1]}.` : '•'}</Text>
+              <View style={{ flex: 1 }}>
+                <InlineText text={bullet ? bullet[1] : numbered![2]} style={base} boldColor={colors.textPrimary} />
+              </View>
+            </View>
+          )
+        }
+        return <InlineText key={i} text={line} style={base} boldColor={colors.textPrimary} />
+      })}
+    </View>
+  )
+}
 
 /**
  * AI cat on the empty chat: one still frame + a slow, smooth float done in code.
@@ -41,9 +107,7 @@ function FloatingCat({ isDark, style }: { isDark: boolean; style: { width: numbe
   return (
     <Animated.View style={{ transform: [{ translateY: y }] }}>
       <Image
-        source={isDark
-          ? require('@/assets/images/cats/rep-cat-ai-girl-still.webp')
-          : require('@/assets/images/cats/rep-cat-ai-still.webp')}
+        source={isDark ? catStill.dark : catStill.light}
         style={style}
         contentFit="contain"
         accessibilityLabel="REP AI coach cat"
@@ -69,16 +133,7 @@ function getToday() {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-function AILabel({ colors }: { colors: ThemeColors }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 }}>
-      <Sparkles size={12} color={colors.accent} />
-      <Text style={{ fontSize: 11, fontWeight: '600', color: colors.accent }}>REP AI</Text>
-    </View>
-  )
-}
-
-function TypingIndicator({ colors }: { colors: ThemeColors }) {
+function TypingIndicator({ colors, isDark }: { colors: ThemeColors; isDark: boolean }) {
   const { t } = useTranslation()
   const [phase] = useState(() => new Animated.Value(0))
 
@@ -107,11 +162,12 @@ function TypingIndicator({ colors }: { colors: ThemeColors }) {
 
   return (
     <View style={typingStyles.container}>
-      <AILabel colors={colors} />
-      <View accessible accessibilityRole="progressbar" accessibilityLabel={t('coach.thinking')} style={typingStyles.dots}>
+      <CoachAvatar colors={colors} isDark={isDark} />
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={t('coach.thinking')}
+        style={[typingStyles.dots, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {[0.12, 0.32, 0.52].map(start => (
           <Animated.View key={start} style={[typingStyles.dot, {
-            backgroundColor: colors.textSecondary,
+            backgroundColor: colors.accent,
             opacity: phase.interpolate({
               inputRange: [0, start, start + 0.14, start + 0.32, 1],
               outputRange: [0.45, 0.45, 1, 0.45, 0.45],
@@ -124,27 +180,36 @@ function TypingIndicator({ colors }: { colors: ThemeColors }) {
 }
 
 const typingStyles = StyleSheet.create({
-  container: { alignItems: 'flex-start', marginBottom: 14 },
-  dots: { flexDirection: 'row', gap: 5, alignItems: 'center', height: 30 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  container: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  dots: {
+    flexDirection: 'row', gap: 5, alignItems: 'center',
+    borderWidth: 1, borderRadius: 18, borderTopLeftRadius: 4, paddingHorizontal: 16, paddingVertical: 13,
+  },
+  dot: { width: 7, height: 7, borderRadius: 4 },
 })
 
 function UserBubble({ content, colors }: { content: string; colors: ThemeColors }) {
+  const { t } = useTranslation()
   return (
     <View style={{ alignItems: 'flex-end', marginBottom: 14 }}>
-      <View style={{ backgroundColor: colors.elevated, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '80%' }}>
-        <Text style={{ fontSize: 13, color: colors.textPrimary, lineHeight: 18 }}>{content}</Text>
+      <View style={{
+        backgroundColor: colors.accent, borderRadius: 18, borderBottomRightRadius: 4,
+        paddingHorizontal: 14, paddingVertical: 10, maxWidth: '80%',
+      }}>
+        <Text selectable accessibilityHint={t('coach.copyHint')}
+          style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.accentText }}>{content}</Text>
       </View>
     </View>
   )
 }
 
-function AIBubble({ turn, onDecision, disabled, updating, colors }: {
+function AIBubble({ turn, onDecision, disabled, updating, colors, isDark }: {
   turn: Turn
   onDecision: (confirm: boolean) => void
   disabled: boolean
   updating: boolean
   colors: ThemeColors
+  isDark: boolean
 }) {
   const { t } = useTranslation()
   const [expiredId, setExpiredId] = useState<string>()
@@ -156,23 +221,29 @@ function AIBubble({ turn, onDecision, disabled, updating, colors }: {
     return () => clearTimeout(timer)
   }, [pending])
   return (
-    <View style={{ alignItems: 'flex-start', marginBottom: 14 }}>
-      <AILabel colors={colors} />
-      <View style={{ backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '90%' }}>
-        <Text style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 20 }}>{content}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 14 }}>
+      <CoachAvatar colors={colors} isDark={isDark} />
+      <View accessibilityHint={t('coach.copyHint')} style={{
+        flexShrink: 1, maxWidth: '86%', backgroundColor: colors.surface,
+        borderRadius: 18, borderTopLeftRadius: 4, borderWidth: 1, borderColor: colors.border,
+        paddingHorizontal: 14, paddingVertical: 12,
+      }}>
+        {content ? <FormattedReply text={content} colors={colors} /> : null}
         {pending && pending.id !== expiredId && (
-          <View>
-            <Text style={{ color: colors.textPrimary }}>{pending.label}</Text>
+          <View style={{ marginTop: 10, gap: 10 }}>
+            <Text selectable style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: colors.textPrimary }}>{pending.label}</Text>
             {updating ? (
               <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, paddingVertical: 12 }}>
                 {t('coach.updating')}
               </Text>
-            ) : <View style={{ flexDirection: 'row', gap: 16 }}>
-              <TouchableOpacity disabled={disabled} onPress={() => onDecision(true)}>
-                <Text style={{ color: colors.accent, paddingVertical: 12 }}>{t('coach.confirmDelete')}</Text>
+            ) : <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <TouchableOpacity disabled={disabled} onPress={() => onDecision(true)} accessibilityRole="button"
+                style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.error, opacity: disabled ? 0.5 : 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: isDark ? '#0A0A0A' : '#FFFFFF' /* ≥4.5:1 on each error red */ }}>{t('coach.confirmDelete')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity disabled={disabled} onPress={() => onDecision(false)}>
-                <Text style={{ color: colors.textSecondary, paddingVertical: 12 }}>{t('coach.cancel')}</Text>
+              <TouchableOpacity disabled={disabled} onPress={() => onDecision(false)} accessibilityRole="button"
+                style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', borderWidth: 1, borderColor: colors.borderMuted, opacity: disabled ? 0.5 : 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }}>{t('coach.cancel')}</Text>
               </TouchableOpacity>
             </View>}
           </View>
@@ -189,8 +260,17 @@ export default function AIScreen() {
 
 function CoachChat({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
   const tabBarHeight = Platform.select({ web: 88, ios: 110, android: 96, default: 88 })!
   const { colors, isDark } = useTheme()
+  const tc = trackerColors(isDark)
+  const chips = [
+    { key: 'Log', color: colors.accent },
+    { key: 'Protein', color: tc.protein },
+    { key: 'Plan', color: tc.steps },
+    { key: 'Week', color: tc.water },
+  ]
+  const firstName = user?.name?.trim().split(/\s+/)[0]
   const styles = isDark ? darkStyles : lightStyles
   const [turns, setTurns] = useState<Turn[]>([])
   const [input, setInput] = useState('')
@@ -256,15 +336,15 @@ function CoachChat({ userId }: { userId: string }) {
       : [...previous, turn])
   }
 
-  async function send(existing?: Turn) {
-    const text = existing?.text ?? input.trim()
+  async function send(existing?: Turn, preset?: string) {
+    const text = existing?.text ?? (preset ?? input).trim()
     if (!text || dictation.isCapturing() || writing.current || (retryAfter !== null && retryAfter > Date.now()) || (!existing && retry)) return
     const turn = existing ?? { id: randomUUID(), text, reply: null, pending: null, decision: null }
     writing.current = true
     setActiveTurn(turn.id)
     setRetry(null)
     setWriteError(false)
-    if (!existing) setInput('')
+    if (!existing && preset === undefined) setInput('')
     updateTurn(turn)
     try {
       await syncCatalog(userId)
@@ -322,9 +402,29 @@ function CoachChat({ userId }: { userId: string }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {!turns.length && !loading && !failed ? (
-          <View style={styles.emptyState}>
-            <FloatingCat isDark={isDark} style={styles.emptyCat} />
-            <Text style={styles.emptyText}>{t('coach.empty')}</Text>
+          <View style={styles.emptyWrap}>
+            <View style={styles.emptyState}>
+              <FloatingCat isDark={isDark} style={styles.emptyCat} />
+              <Text style={styles.emptyTitle} accessibilityRole="header">
+                {firstName ? `${t(getGreetingKey())}, ${firstName}!` : `${t(getGreetingKey())}!`}
+              </Text>
+              <Text style={styles.emptyText}>{t('coach.emptyBody')}</Text>
+            </View>
+            <View style={styles.chipGrid}>
+              {chips.map(chip => (
+                <TouchableOpacity
+                  key={chip.key}
+                  style={styles.chip}
+                  activeOpacity={0.7}
+                  disabled={sending || capturing || !!retry}
+                  accessibilityRole="button"
+                  onPress={() => void send(undefined, t(`coach.chip${chip.key}Prompt`))}
+                >
+                  <Text style={[styles.chipTitle, { color: chip.color }]}>{t(`coach.chip${chip.key}Title`)}</Text>
+                  <Text style={styles.chipPrompt}>“{t(`coach.chip${chip.key}Prompt`)}”</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
         ) : (
           <FlatList
@@ -339,16 +439,16 @@ function CoachChat({ userId }: { userId: string }) {
             renderItem={({ item }) => (
               <View>
                 <UserBubble content={item.text} colors={colors} />
-                {item.reply && <AIBubble turn={item} disabled={sending || capturing} updating={activeTurn === item.id} onDecision={confirm => void decide(item, confirm)} colors={colors} />}
-                {!item.reply && activeTurn === item.id && <TypingIndicator colors={colors} />}
+                {item.reply && <AIBubble turn={item} disabled={sending || capturing} updating={activeTurn === item.id} onDecision={confirm => void decide(item, confirm)} colors={colors} isDark={isDark} />}
+                {!item.reply && activeTurn === item.id && <TypingIndicator colors={colors} isDark={isDark} />}
                 {!item.reply && !sending && retryTime !== null && retry?.id === item.id && (
-                  <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
+                  <Text accessibilityLiveRegion="polite" style={styles.statusRight}>
                     {t('coach.rateLimited', { time: retryTime })}
                   </Text>
                 )}
                 {!item.reply && !sending && !capturing && retryTime === null && (
-                  <TouchableOpacity onPress={() => void send(item)}>
-                    <Text style={{ color: colors.accent }}>{t('coach.retry')}</Text>
+                  <TouchableOpacity onPress={() => void send(item)} accessibilityRole="button" style={styles.retryBtn}>
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: colors.accent }}>{t('coach.retry')}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -403,6 +503,7 @@ function CoachChat({ userId }: { userId: string }) {
             <Send size={18} color={colors.accentText} />
           </TouchableOpacity>
         </View>
+        <Text style={styles.disclaimer}>{t('coach.disclaimer')}</Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
@@ -430,10 +531,16 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 16, paddingVertical: 10,
     },
     inputWrap: {
-      flex: 1, backgroundColor: c.elevated,
+      flex: 1, backgroundColor: c.elevated, justifyContent: 'center',
       borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10,
     },
-    inputField: { fontSize: 12, color: c.textPrimary, maxHeight: 80 },
+    // Multiline inputs add their own top padding (iOS) and start text at the top (Android/web).
+    // Zero padding + centre alignment keeps the text vertically centred. No lineHeight here:
+    // on iOS a multiline TextInput puts the extra line height above the text and pushes it down.
+    inputField: {
+      fontSize: 12, color: c.textPrimary, maxHeight: 80,
+      paddingTop: 0, paddingBottom: 0, paddingVertical: 0, textAlignVertical: 'center',
+    },
     micBtn: {
       width: 48, height: 48, borderRadius: 24, backgroundColor: c.elevated,
       alignItems: 'center', justifyContent: 'center',
@@ -445,9 +552,25 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center', justifyContent: 'center',
     },
     sendBtnDisabled: { opacity: 0.4 },
-    emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
-    emptyCat: { width: 120, height: 120 },
-    emptyText: { fontSize: 12, color: c.textMuted, marginTop: 10 },
+    disclaimer: {
+      fontSize: 11, color: c.textMuted, textAlign: 'center',
+      backgroundColor: c.surface, paddingBottom: 8, paddingHorizontal: 16,
+    },
+    emptyWrap: { flex: 1, paddingHorizontal: 16, paddingBottom: 12 },
+    emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 },
+    emptyCat: { width: 140, height: 140 },
+    emptyTitle: { fontSize: 24, fontWeight: '800', color: c.textPrimary, textAlign: 'center', marginTop: 4 },
+    emptyText: { fontSize: 14, lineHeight: 20, color: c.textSecondary, textAlign: 'center', maxWidth: 300 },
+    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    chip: {
+      flexBasis: '47%', flexGrow: 1, minHeight: 76, gap: 4,
+      backgroundColor: c.surface, borderWidth: 1, borderColor: c.border,
+      borderRadius: 14, padding: 12,
+    },
+    chipTitle: { fontSize: 13, fontWeight: '700' },
+    chipPrompt: { fontSize: 12, lineHeight: 16, color: c.textSecondary },
+    statusRight: { fontSize: 12, color: c.textSecondary, textAlign: 'right', marginTop: -6, marginBottom: 14 },
+    retryBtn: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, marginTop: -10, marginBottom: 4 },
   })
 }
 

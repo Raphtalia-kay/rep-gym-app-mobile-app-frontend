@@ -35,7 +35,18 @@
     "canceled": "Canceled",
     "actionFailed": "Could not apply that action.",
     "confirmationChanged": "This confirmation is no longer valid. Ask to delete the record again.",
-    "rateLimited": "Chat limit reached. Try again after {{time}}."
+    "rateLimited": "Chat limit reached. Try again after {{time}}.",
+    "emptyBody": "Tell me what you lifted and I'll log it, or ask about your training and food.",
+    "disclaimer": "AI can make mistakes. Not medical advice.",
+    "copyHint": "Long-press a message to copy it",
+    "chipLogTitle": "Log a workout",
+    "chipLogPrompt": "Log bench press 3 sets of 8 at 60 kg today",
+    "chipProteinTitle": "Protein today",
+    "chipProteinPrompt": "How much protein have I had today?",
+    "chipPlanTitle": "Plan a session",
+    "chipPlanPrompt": "Give me a 45-minute push day",
+    "chipWeekTitle": "My week",
+    "chipWeekPrompt": "How did my training go this week?"
   },
   "common": {
     "back": "Back",

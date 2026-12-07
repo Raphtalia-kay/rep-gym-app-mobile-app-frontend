@@ -35,7 +35,18 @@
     "canceled": "已取消",
     "actionFailed": "无法执行此操作。",
     "confirmationChanged": "此确认已失效，请重新请求删除。",
-    "rateLimited": "已达到聊天次数上限。请在 {{time}} 后重试。"
+    "rateLimited": "已达到聊天次数上限。请在 {{time}} 后重试。",
+    "emptyBody": "告诉我你练了什么，我来帮你记录，或者问我训练和饮食的问题。",
+    "disclaimer": "AI 可能会出错，不构成医疗建议。",
+    "copyHint": "长按消息即可复制",
+    "chipLogTitle": "记录训练",
+    "chipLogPrompt": "记录今天卧推 3 组，每组 8 次，60 公斤",
+    "chipProteinTitle": "今日蛋白质",
+    "chipProteinPrompt": "我今天摄入了多少蛋白质？",
+    "chipPlanTitle": "规划训练",
+    "chipPlanPrompt": "给我安排一个 45 分钟的推日训练",
+    "chipWeekTitle": "我的一周",
+    "chipWeekPrompt": "我这周的训练怎么样？"
   },
   "common": {
     "back": "返回",

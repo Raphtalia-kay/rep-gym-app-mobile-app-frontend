@@ -521,6 +521,7 @@
     "failedToDelete": "删除记录失败"
   },
   "workoutDetail": {
+    "session": "训练 {{number}}",
     "noWorkout": "未找到训练",
     "totalSets": "总组数"
   },

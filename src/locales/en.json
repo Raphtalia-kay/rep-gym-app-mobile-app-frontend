@@ -521,6 +521,7 @@
     "failedToDelete": "Failed to delete entry"
   },
   "workoutDetail": {
+    "session": "Workout {{number}}",
     "noWorkout": "No workout found",
     "totalSets": "Total sets"
   },

@@ -521,6 +521,7 @@
     "failedToDelete": "ลบรายการไม่สำเร็จ"
   },
   "workoutDetail": {
+    "session": "การออกกำลังกาย {{number}}",
     "noWorkout": "ไม่พบการออกกำลังกาย",
     "totalSets": "เซ็ตทั้งหมด"
   },

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
@@ -38,7 +39,7 @@ function OTPBoxes({ value, colors }: { value: string; colors: ThemeColors }) {
 
 export default function ResetPasswordScreen() {
   const { email } = useLocalSearchParams<{ email: string }>()
-  const { resendOTP } = useAuth()
+  const { forgotPassword } = useAuth()
   const router = useRouter()
   const { colors, isDark } = useTheme()
   const { t } = useTranslation()
@@ -60,7 +61,7 @@ export default function ResetPasswordScreen() {
     setResending(true)
     setError('')
     try {
-      await resendOTP(email)
+      await forgotPassword(email)
       setCooldown(60)
       setOtp('')
     } catch {
@@ -87,7 +88,7 @@ export default function ResetPasswordScreen() {
             contentFit="contain"
           />
           <Text style={styles.title}>{t('auth.checkEmail')}</Text>
-          <Text style={styles.subtitle}>{t('auth.sentCodeTo')}</Text>
+          <Text style={styles.subtitle}>{t('auth.resetCodeIfRegistered')}</Text>
           <Text style={styles.email}>{email}</Text>
         </View>
 
@@ -113,7 +114,7 @@ export default function ResetPasswordScreen() {
             ) : (
               <TouchableOpacity onPress={handleResend} disabled={resending}>
                 {resending
-                  ? <ActivityIndicator size="small" color={colors.accent} />
+                  ? <PawLoader size="small" color={colors.accent} />
                   : <Text style={styles.resendLink}>{t('auth.resendCode')}</Text>
                 }
               </TouchableOpacity>

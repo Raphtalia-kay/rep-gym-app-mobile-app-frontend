@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Modal, Alert,
+  RefreshControl, Modal, Alert,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Plus, Flame, Trash2, ChevronLeft, ChevronRight, Settings2, Calendar } from 'lucide-react-native'
 import DatePickerModal from '@/components/DatePickerModal'
@@ -261,7 +262,7 @@ export default function CaloriesScreen() {
 
         {/* Grouped entries */}
         {loading ? (
-          <ActivityIndicator color={CAL_COLOR} style={{ marginTop: 32 }} />
+          <PawLoader color={colors.accent} style={{ marginTop: 32 }} />
         ) : grouped.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTxt}>{t('nutrition.noMealsToday')}</Text>

@@ -5,11 +5,11 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { Image } from 'expo-image'
 import { Link, useRouter } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
@@ -87,7 +87,7 @@ export default function ForgotPasswordScreen() {
 
           <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
             {loading ? (
-              <ActivityIndicator color={colors.bg} />
+              <PawLoader color={colors.bg} />
             ) : (
               <Text style={styles.buttonText}>{t('auth.sendResetCode')}</Text>
             )}

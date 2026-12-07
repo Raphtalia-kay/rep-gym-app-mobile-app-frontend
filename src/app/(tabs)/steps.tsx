@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, AppState, TextInput,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Platform, AppState, TextInput,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { Image } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Footprints, ChevronLeft, ChevronRight, Smartphone, Settings2, PencilLine, Calendar } from 'lucide-react-native'
@@ -53,7 +54,12 @@ export default function StepsScreen() {
   const [goal, setGoal] = useState(10000)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [pedometerAvailable, setPedometerAvailable] = useState(false)
+  const [trackingMode, setTrackingMode] = useState<'checking' | 'automatic' | 'manual'>(
+    Platform.OS === 'ios' ? 'checking' : 'manual',
+  )
+  const automaticTracking = useRef(false)
+  const deviceCount = useRef(0)
+  const [manualEntryOpen, setManualEntryOpen] = useState(false)
   const [manualInput, setManualInput] = useState('')
   const [manualError, setManualError] = useState('')
   const [manualSaving, setManualSaving] = useState(false)
@@ -72,6 +78,7 @@ export default function StepsScreen() {
       start.setHours(0, 0, 0, 0)
       const result = await Pedometer.getStepCountAsync(start, new Date())
       if (!active) return
+      deviceCount.current = result.steps
       // Only update count when user is viewing today — don't clobber past-day data
       if (selectedDateRef.current === getToday()) setCount(result.steps)
       const now = Date.now()
@@ -82,24 +89,46 @@ export default function StepsScreen() {
     }
 
     async function setup() {
-      const { granted } = await Pedometer.requestPermissionsAsync()
-      if (!granted || !active) return
-      const available = await Pedometer.isAvailableAsync()
-      if (!available || !active) return
-      setPedometerAvailable(true)
-      await readAndSync(true)
-      // On each live update, re-read full day total; throttled to once per 30s
-      subscriptionRef.current = Pedometer.watchStepCount(() => { readAndSync() })
+      try {
+        const { granted } = await Pedometer.requestPermissionsAsync()
+        if (!active) return
+        if (granted && await Pedometer.isAvailableAsync() && active) {
+          automaticTracking.current = true
+          await readAndSync(true)
+          if (!active) return
+          // On each live update, re-read full day total; throttled to once per 30s
+          subscriptionRef.current = Pedometer.watchStepCount(() => { void refreshDeviceCount() })
+          setTrackingMode('automatic')
+          return
+        }
+      } catch {
+        automaticTracking.current = false
+      }
+      if (active) setTrackingMode('manual')
+    }
+
+    async function refreshDeviceCount(force = false) {
+      if (!automaticTracking.current) return
+      try {
+        await readAndSync(force)
+      } catch {
+        if (!active) return
+        automaticTracking.current = false
+        subscriptionRef.current?.remove()
+        subscriptionRef.current = null
+        setTrackingMode('manual')
+      }
     }
 
     // Flush immediately when app goes to background
     const appStateSub = AppState.addEventListener('change', state => {
-      if (state === 'background' || state === 'inactive') readAndSync(true)
+      if (state === 'background' || state === 'inactive') void refreshDeviceCount(true)
     })
 
     setup()
     return () => {
       active = false
+      automaticTracking.current = false
       subscriptionRef.current?.remove()
       appStateSub.remove()
     }
@@ -112,54 +141,78 @@ export default function StepsScreen() {
         api.get('/api/profile'),
       ])
       // For past dates always use backend; for today only use backend if no pedometer
-      if (!pedometerAvailable || selectedDate !== getToday()) setCount(stepsRes.data.count ?? 0)
+      if (selectedDate === selectedDateRef.current && (!automaticTracking.current || selectedDate !== getToday())) {
+        setCount(stepsRes.data.count ?? 0)
+      }
       if (profileRes.data.targets?.stepsGoal) setGoal(profileRes.data.targets.stepsGoal)
     } catch (e) { console.error(e) }
-  }, [selectedDate, pedometerAvailable])
+  }, [selectedDate])
 
   useEffect(() => {
     setLoading(true)
     load().finally(() => setLoading(false))
-  }, [load])
+  }, [load, trackingMode])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    // Re-read pedometer on pull-to-refresh (iOS only — getStepCountAsync not supported on Android)
-    if (Platform.OS === 'ios') {
-      const available = await Pedometer.isAvailableAsync()
-      if (available) {
+    try {
+      if (isToday && automaticTracking.current) {
         const start = new Date()
         start.setHours(0, 0, 0, 0)
         const result = await Pedometer.getStepCountAsync(start, new Date())
-        setCount(result.steps)
-        api.put(`/api/steps/${getToday()}`, { count: result.steps }).catch(() => {})
+        deviceCount.current = result.steps
+        if (selectedDateRef.current === selectedDate) setCount(result.steps)
+        api.put(`/api/steps/${selectedDate}`, { count: result.steps }).catch(() => {})
       }
+    } catch {
+      automaticTracking.current = false
+      subscriptionRef.current?.remove()
+      subscriptionRef.current = null
+      setTrackingMode('manual')
+    } finally {
+      await load()
+      setTrendKey(k => k + 1)
+      setRefreshing(false)
     }
-    await load()
-    setTrendKey(k => k + 1)
-    setRefreshing(false)
-  }, [load])
+  }, [isToday, load, selectedDate])
+
+  const canLogManually = Platform.OS !== 'web' && trackingMode === 'manual'
+
+  function changeDate(date: string) {
+    if (date === selectedDate) return
+    selectedDateRef.current = date
+    setSelectedDate(date)
+    setCount(date === today && automaticTracking.current ? deviceCount.current : 0)
+    setManualEntryOpen(false)
+    setManualInput('')
+    setManualError('')
+  }
 
   async function handleManualSave() {
+    if (manualSaving || !canLogManually) return
     const err = checkNumber(t, 'steps', manualInput, { required: true, integer: true })
     if (err) { setManualError(err); return }
     const n = parseInt(manualInput)
     setManualSaving(true)
     try {
       await api.put(`/api/steps/${selectedDate}`, { count: n })
-      setCount(n)
-      setManualInput('')
+      if (selectedDateRef.current === selectedDate) {
+        setCount(n)
+        setManualEntryOpen(false)
+        setManualInput('')
+      }
       setTrendKey(k => k + 1)
-    } catch (e) { console.error(e) } finally {
+    } catch {
+      if (selectedDateRef.current === selectedDate) setManualError(t('steps.failedToSave'))
+    } finally {
       setManualSaving(false)
     }
   }
 
-const STEPS_COLOR = trackerColors(isDark).steps // same green as the Steps row on Home
+  const STEPS_COLOR = trackerColors(isDark).steps // same green as the Steps row on Home
 
-const progress = Math.min(1, count / goal)
+  const progress = Math.min(1, count / goal)
   const pct = Math.round(progress * 100)
-  const ringColor = pct >= 100 ? colors.accent : STEPS_COLOR
 
   const stepsCat = isDark
     ? require('@/assets/images/cats/rep-cat-steps-girl.webp')
@@ -178,6 +231,7 @@ const progress = Math.min(1, count / goal)
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={STEPS_COLOR} />}
       >
         <View style={styles.header}>
@@ -189,12 +243,6 @@ const progress = Math.min(1, count / goal)
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>{t('nutrition.steps')}</Text>
-          {pedometerAvailable && isToday && (
-            <View style={styles.autoBadge}>
-              <Smartphone size={11} color={STEPS_COLOR} />
-              <Text style={[styles.autoBadgeTxt, { color: STEPS_COLOR }]}>{t('steps.auto')}</Text>
-            </View>
-          )}
         </View>
 
         <ViewSwitch value={view} onChange={setView} />
@@ -203,7 +251,7 @@ const progress = Math.min(1, count / goal)
         {/* Date navigation */}
         <View style={styles.dateNav}>
           <TouchableOpacity
-            onPress={() => { setCount(0); setSelectedDate(addDays(selectedDate, -1)) }}
+            onPress={() => changeDate(addDays(selectedDate, -1))}
             hitSlop={12}
           >
             <ChevronLeft size={20} color={colors.textSecondary} />
@@ -218,7 +266,7 @@ const progress = Math.min(1, count / goal)
             <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate, today) ?? t('common.today')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => { if (!isToday) { setCount(0); setSelectedDate(addDays(selectedDate, 1)) } }}
+            onPress={() => changeDate(addDays(selectedDate, 1))}
             hitSlop={12}
             disabled={isToday}
           >
@@ -227,9 +275,71 @@ const progress = Math.min(1, count / goal)
         </View>
 
         {loading ? (
-          <ActivityIndicator color={STEPS_COLOR} style={{ marginTop: 48 }} />
+          <PawLoader color={colors.accent} style={{ marginTop: 48 }} />
         ) : (
           <>
+            {canLogManually ? (
+              <View style={styles.trackingCard}>
+                <View style={styles.trackingHeader}>
+                  <PencilLine size={16} color={STEPS_COLOR} />
+                  <Text style={styles.trackingTitle}>{t('steps.logManually')}</Text>
+                </View>
+                <Text style={styles.trackingDetail}>{t('steps.manualHint')}</Text>
+                {manualEntryOpen ? (
+                  <View style={styles.manualRow}>
+                    <TextInput
+                      style={[styles.manualInput, manualError && styles.manualInputError]}
+                      value={manualInput}
+                      onChangeText={v => { setManualInput(onlyInt(v)); setManualError('') }}
+                      accessibilityLabel={t('steps.enterSteps')}
+                      placeholder={t('steps.stepCountExample')}
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      returnKeyType="done"
+                      editable={!manualSaving}
+                      onSubmitEditing={handleManualSave}
+                    />
+                    <TouchableOpacity
+                      style={[styles.manualBtn, { backgroundColor: STEPS_COLOR }]}
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: manualSaving, busy: manualSaving }}
+                      onPress={handleManualSave}
+                      activeOpacity={0.85}
+                      disabled={manualSaving}
+                    >
+                      {manualSaving
+                        ? <PawLoader size="small" color={colors.btnPrimaryText} label={t('common.saving')} />
+                        : <Text style={styles.manualBtnText}>{t('common.save')}</Text>}
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.manualBtn, { backgroundColor: STEPS_COLOR }]}
+                    accessibilityRole="button"
+                    onPress={() => setManualEntryOpen(true)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.manualBtnText}>{t('steps.enterSteps')}</Text>
+                  </TouchableOpacity>
+                )}
+                {!!manualError && <Text accessibilityLiveRegion="polite" style={styles.manualError}>{manualError}</Text>}
+              </View>
+            ) : (
+              <View style={styles.trackingCard}>
+                <View style={styles.trackingHeader}>
+                  <Smartphone size={16} color={STEPS_COLOR} />
+                  <Text style={styles.trackingTitle}>
+                    {t(trackingMode === 'automatic' && isToday ? 'steps.auto' : 'steps.savedSteps')}
+                  </Text>
+                </View>
+                <Text style={styles.trackingDetail}>
+                  {t(trackingMode === 'checking' && isToday
+                    ? 'steps.checkingTracking'
+                    : trackingMode === 'automatic' && isToday ? 'steps.autoTracked' : 'steps.savedStepsHint')}
+                </Text>
+              </View>
+            )}
             <View style={styles.card}>
               {/* Cat hero */}
               <View style={styles.catHero}>
@@ -283,43 +393,7 @@ const progress = Math.min(1, count / goal)
               </View>
             </View>
 
-            {Platform.OS !== 'web' && (!pedometerAvailable ? (
-              <View style={styles.manualCard}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                  <PencilLine size={16} color={colors.textMuted} />
-                  <Text style={styles.manualTitle}>{t('steps.logManually')}</Text>
-                </View>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <TextInput
-                    style={[styles.manualInput, { backgroundColor: colors.elevated, borderColor: manualError ? colors.error : colors.border, color: colors.textPrimary }]}
-                    value={manualInput}
-                    onChangeText={v => { setManualInput(onlyInt(v)); setManualError('') }}
-                    placeholder="e.g. 7500"
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    returnKeyType="done"
-                    onSubmitEditing={handleManualSave}
-                  />
-                  <TouchableOpacity
-                    style={[styles.manualBtn, { backgroundColor: STEPS_COLOR }]}
-                    onPress={handleManualSave}
-                    activeOpacity={0.85}
-                    disabled={manualSaving}
-                  >
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: isDark ? '#0A0A0A' : '#FFFFFF' }}>
-                      {manualSaving ? '…' : t('common.save')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-                {!!manualError && <Text style={{ fontSize: 12, color: colors.error, marginTop: 8 }}>{manualError}</Text>}
-              </View>
-            ) : (
-              <View style={styles.autoNote}>
-                <Smartphone size={14} color={colors.textMuted} />
-                <Text style={styles.autoNoteTxt}>{t('steps.autoTracked')}</Text>
-              </View>
-            ))}
+
           </>
         )}
         </>) : (
@@ -334,7 +408,7 @@ const progress = Math.min(1, count / goal)
         visible={showCalendar}
         value={selectedDate}
         max={today}
-        onPick={d => { if (d !== selectedDate) { setCount(0); setSelectedDate(d) } }}
+        onPick={changeDate}
         onClose={() => setShowCalendar(false)}
         showToday
       />
@@ -356,18 +430,13 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 16, paddingVertical: 10,
     },
     dateLabel: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
-    autoBadge: {
-      flexDirection: 'row', alignItems: 'center', gap: 4,
-      backgroundColor: c.elevated, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,
-      borderWidth: 1, borderColor: c.border,
+    trackingCard: {
+      backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.border,
+      padding: 16, gap: 8,
     },
-    autoBadgeTxt: { fontSize: 11, fontWeight: '500' },
-    autoNote: {
-      flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: c.surface, borderRadius: 12, padding: 16,
-      borderWidth: 1, borderColor: c.border,
-    },
-    autoNoteTxt: { fontSize: 13, color: c.textMuted, flex: 1 },
+    trackingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    trackingTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: c.textPrimary },
+    trackingDetail: { fontSize: 13, color: c.textSecondary, marginBottom: 2 },
     card: {
       backgroundColor: c.surface, borderRadius: 24,
       borderWidth: 1, borderColor: c.border,
@@ -395,18 +464,19 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.border, borderRadius: 4, overflow: 'hidden',
     },
     barFill: { height: 8, borderRadius: 4 },
-    manualCard: {
-      backgroundColor: c.surface, borderRadius: 16,
-      borderWidth: 1, borderColor: c.border, padding: 16,
-    },
-    manualTitle: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    manualRow: { flexDirection: 'row', gap: 10 },
     manualInput: {
       flex: 1, borderRadius: 10, borderWidth: 1,
       paddingHorizontal: 14, paddingVertical: 12, fontSize: 15,
+      backgroundColor: c.elevated, borderColor: c.border, color: c.textPrimary,
     },
+    manualInputError: { borderColor: c.error },
+    manualError: { fontSize: 13, color: c.error },
     manualBtn: {
-      borderRadius: 10, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center',
+      minHeight: 44, borderRadius: 10, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center',
     },
+    manualBtnText: { fontSize: 14, fontWeight: '700', color: c.btnPrimaryText },
+
   })
 }
 

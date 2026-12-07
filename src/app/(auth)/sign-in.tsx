@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { Link } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
 import * as WebBrowser from 'expo-web-browser'
@@ -176,7 +177,7 @@ export default function SignInScreen() {
           <Link href="/(auth)/forgot-password" style={styles.forgot}>{t('auth.forgotPassword')}</Link>
 
           <TouchableOpacity style={styles.button} onPress={handleSignIn} disabled={loading}>
-            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>{t('auth.logIn')}</Text>}
+            {loading ? <PawLoader color="#000" /> : <Text style={styles.buttonText}>{t('auth.logIn')}</Text>}
           </TouchableOpacity>
 
           <View style={styles.dividerRow}>
@@ -193,7 +194,7 @@ export default function SignInScreen() {
               activeOpacity={0.8}
             >
               {googleLoading
-                ? <ActivityIndicator color={colors.textPrimary} />
+                ? <PawLoader color={colors.textPrimary} />
                 : <Text style={styles.socialText}>{t('auth.continueWithGoogle')}</Text>
               }
             </TouchableOpacity>

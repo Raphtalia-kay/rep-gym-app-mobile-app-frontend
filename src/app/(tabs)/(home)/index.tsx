@@ -12,6 +12,7 @@ import { trackerColors } from '@/lib/trackerColors'
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import TabHeader from '@/components/TabHeader'
+import PawLoader from '@/components/PawLoader'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
 
@@ -55,6 +56,8 @@ export default function HomeScreen() {
   const [consistency, setConsistency] = useState<{ sessionsThisWeek: number; avgPerWeek: number; daysSinceLast: number | null } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState(false)
+  const [summaryDate, setSummaryDate] = useState<string | null>(null)
+  const summaryReady = summaryDate === today
   const greeting = t(getGreetingKey())
   const [dateLabel] = useState(formatDate())
 
@@ -73,6 +76,7 @@ export default function HomeScreen() {
       setWorkouts(d.workouts)
       if (d.targets) setTargets(d.targets)
       setConsistency(statsRes.data)
+      setSummaryDate(today)
     } catch { setLoadError(true) }
   }, [today])
 
@@ -169,6 +173,10 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
+        {!summaryReady && !loadError && (
+          <PawLoader color={colors.accent} label={t('common.loading')} labelColor={colors.textSecondary} style={styles.summaryLoader} />
+        )}
+
         {/* ── ACTIVITY ── */}
         <Text style={styles.sectionLabel}>{t('home.activity')}</Text>
         <View style={styles.card}>
@@ -183,11 +191,11 @@ export default function HomeScreen() {
               <View>
                 <Text style={styles.rowTitle}>{t('home.workout')}</Text>
                 <Text style={styles.rowSub}>
-                  {workoutDone ? `${exerciseCount} ${t('home.exercises')} · ${totalSets} ${t('home.sets')}` : t('home.tapToLogWorkout')}
+                  {summaryReady ? (workoutDone ? `${exerciseCount} ${t('home.exercises')} · ${totalSets} ${t('home.sets')}` : t('home.tapToLogWorkout')) : '—'}
                 </Text>
               </View>
             </View>
-            {workoutDone
+            {summaryReady && workoutDone
               ? <View style={styles.checkBadge}><Check size={12} color="#000" strokeWidth={3} /></View>
               : <Plus size={18} color={colors.textMuted} />
             }
@@ -206,12 +214,12 @@ export default function HomeScreen() {
                 <Footprints size={20} color={tc.steps} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.steps')}</Text>
-                  <Text style={styles.rowSub}>{steps.count.toLocaleString()} of {targets.stepsGoal.toLocaleString()}</Text>
+                  <Text style={styles.rowSub}>{summaryReady ? `${steps.count.toLocaleString()} of ${targets.stepsGoal.toLocaleString()}` : '—'}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: tc.steps }]}>{Math.round(stepsProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.steps }]}>{summaryReady ? `${Math.round(stepsProgress * 100)}%` : '—'}</Text>
             </View>
-            <ProgressBar progress={stepsProgress} color={tc.steps} trackColor={colors.border} />
+            <ProgressBar progress={summaryReady ? stepsProgress : 0} color={tc.steps} trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
@@ -229,12 +237,12 @@ export default function HomeScreen() {
                 <Beef size={20} color={tc.protein} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.protein')}</Text>
-                  <Text style={styles.rowSub}>{protein.total}g of {targets.proteinGoal}g</Text>
+                  <Text style={styles.rowSub}>{summaryReady ? `${protein.total}g of ${targets.proteinGoal}g` : '—'}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: tc.protein }]}>{Math.round(proteinProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.protein }]}>{summaryReady ? `${Math.round(proteinProgress * 100)}%` : '—'}</Text>
             </View>
-            <ProgressBar progress={proteinProgress} color={tc.protein} trackColor={colors.border} />
+            <ProgressBar progress={summaryReady ? proteinProgress : 0} color={tc.protein} trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -250,12 +258,12 @@ export default function HomeScreen() {
                 <Flame size={20} color={tc.calories} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.calories')}</Text>
-                  <Text style={styles.rowSub}>{calories.total.toLocaleString()} of {targets.caloriesGoal.toLocaleString()} kcal</Text>
+                  <Text style={styles.rowSub}>{summaryReady ? `${calories.total.toLocaleString()} of ${targets.caloriesGoal.toLocaleString()} kcal` : '—'}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: tc.calories }]}>{Math.round(caloriesProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.calories }]}>{summaryReady ? `${Math.round(caloriesProgress * 100)}%` : '—'}</Text>
             </View>
-            <ProgressBar progress={caloriesProgress} color={tc.calories} trackColor={colors.border} />
+            <ProgressBar progress={summaryReady ? caloriesProgress : 0} color={tc.calories} trackColor={colors.border} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -271,17 +279,17 @@ export default function HomeScreen() {
                 <Droplets size={20} color={tc.water} />
                 <View>
                   <Text style={styles.rowTitle}>{t('home.water')}</Text>
-                  <Text style={styles.rowSub}>{water.total.toLocaleString()} of {targets.waterGoal.toLocaleString()} ml</Text>
+                  <Text style={styles.rowSub}>{summaryReady ? `${water.total.toLocaleString()} of ${targets.waterGoal.toLocaleString()} ml` : '—'}</Text>
                 </View>
               </View>
-              <Text style={[styles.pct, { color: tc.water }]}>{Math.round(waterProgress * 100)}%</Text>
+              <Text style={[styles.pct, { color: tc.water }]}>{summaryReady ? `${Math.round(waterProgress * 100)}%` : '—'}</Text>
             </View>
-            <ProgressBar progress={waterProgress} color={tc.water} trackColor={colors.border} />
+            <ProgressBar progress={summaryReady ? waterProgress : 0} color={tc.water} trackColor={colors.border} />
           </TouchableOpacity>
         </View>
 
         {/* ── CONSISTENCY ── */}
-        {consistency && (
+        {summaryReady && consistency && (
           <>
             <Text style={styles.sectionLabel}>{t('home.consistency')}</Text>
             <View style={styles.card}>
@@ -320,6 +328,7 @@ function makeStyles(c: ThemeColors) {
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 120, gap: 6 },
     quickActions: { flexDirection: 'row', gap: 10 },
+    summaryLoader: { alignSelf: 'flex-start', marginTop: 6 },
     quickAction: {
       flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
       paddingHorizontal: 10, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: c.textMuted,

@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
+  KeyboardAvoidingView, Platform, Alert,
   Modal, Animated, TouchableWithoutFeedback, RefreshControl,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Droplets, Trash2, X, ChevronLeft, ChevronRight, Plus, Settings2, Calendar } from 'lucide-react-native'
@@ -342,7 +343,7 @@ export default function WaterScreen() {
 
         {/* Entry list */}
         {loading ? (
-          <ActivityIndicator color={WATER_COLOR} style={{ marginTop: 32 }} />
+          <PawLoader color={colors.accent} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTxt}>{t('nutrition.noWaterToday')}</Text>

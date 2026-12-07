@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl,
+  RefreshControl,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, Pencil, Dumbbell } from 'lucide-react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
@@ -101,7 +102,7 @@ export default function WorkoutDetailScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.accent} style={{ marginTop: 48 }} />
+        <PawLoader color={colors.accent} style={{ marginTop: 48 }} />
       ) : !workout ? (
         <View style={styles.empty}>
           <Dumbbell size={40} color={colors.border} />

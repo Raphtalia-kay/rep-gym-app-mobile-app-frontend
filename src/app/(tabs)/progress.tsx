@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Modal, Pressable, Platform,
+  RefreshControl, Modal, Pressable, Platform,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronDown, TrendingUp, BarChart2, Flame, Trophy, Zap, Calendar, Clock, Check } from 'lucide-react-native'
 import Svg, { Path, Circle, Rect, Line, Text as SvgText, Defs, LinearGradient, Stop } from 'react-native-svg'
@@ -271,7 +272,7 @@ export default function ProgressScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={accent} style={{ marginTop: 48 }} />
+        <PawLoader color={colors.accent} style={{ marginTop: 48 }} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}

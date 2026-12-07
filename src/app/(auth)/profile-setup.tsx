@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
-  ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,
+  ScrollView, KeyboardAvoidingView, Platform,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -259,7 +260,7 @@ export default function ProfileSetupScreen() {
           <View style={{ height: 24 }} />
 
           <TouchableOpacity style={styles.btn} onPress={handleContinue} disabled={loading} activeOpacity={0.9}>
-            {loading ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.btnTxt}>{t('profileSetup.continueBtn')}</Text>}
+            {loading ? <PawLoader color={colors.bg} /> : <Text style={styles.btnTxt}>{t('profileSetup.continueBtn')}</Text>}
           </TouchableOpacity>
 
           <View style={{ height: 16 }} />

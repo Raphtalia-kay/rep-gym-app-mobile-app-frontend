@@ -1,12 +1,13 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, TextInput, Platform, Modal,
-  TouchableWithoutFeedback, Alert,
+  RefreshControl, TextInput, Modal,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import DatePickerModal from '@/components/DatePickerModal'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, Search, X, Trash2, Calendar } from 'lucide-react-native'
+import { isAxiosError } from 'axios'
 import { useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
@@ -78,7 +79,7 @@ export default function HistoryScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
 
-  const [groups, setGroups] = useState<DayGroup[]>([])
+  const [workouts, setWorkouts] = useState<Workout[]>([])
   const [splits, setSplits] = useState<Split[]>([])
   const [unit, setUnit] = useState<WeightUnit>('kg')
   const [selectedSplitId, setSelectedSplitId] = useState<string | null>(null)
@@ -90,6 +91,11 @@ export default function HistoryScreen() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<DayGroup | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
+  const deleteInFlight = useRef(false)
+  const removedWorkoutIds = useRef(new Set<string>())
 
   const load = useCallback(async () => {
     setLoadError(false)
@@ -98,7 +104,7 @@ export default function HistoryScreen() {
         api.get('/api/workouts'),
         api.get('/api/splits'),
       ])
-      setGroups(groupByDate(workoutsRes.data))
+      setWorkouts(workoutsRes.data.filter((workout: Workout) => !removedWorkoutIds.current.has(workout.id)))
       setSplits(splitsRes.data)
     } catch { setLoadError(true) }
   }, [])
@@ -115,6 +121,7 @@ export default function HistoryScreen() {
     setRefreshing(false)
   }, [load])
 
+  const groups = useMemo(() => groupByDate(workouts), [workouts])
   const filteredGroups = useMemo(() => {
     let result = groups
     if (selectedSplitId) result = result.filter(g => g.splitId === selectedSplitId)
@@ -130,29 +137,35 @@ export default function HistoryScreen() {
   useEffect(() => { setPage(1) }, [selectedSplitId, searchQuery, fromDate, toDate])
 
   const totalPages = Math.max(1, Math.ceil(filteredGroups.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
   const pagedGroups = useMemo(
-    () => filteredGroups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [filteredGroups, page],
+    () => filteredGroups.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filteredGroups, currentPage],
   )
 
-  async function handleDelete(group: DayGroup) {
-    Alert.alert(
-      t('history.deleteTitle'),
-      `${group.label} — ${t('history.deleteMessage')}`,
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.delete'), style: 'destructive', onPress: async () => {
-            try {
-              await Promise.all(group.ids.map(id => api.delete(`/api/workouts/${id}`)))
-              setGroups(prev => prev.filter(g => g.date !== group.date))
-            } catch {
-              Alert.alert(t('common.error'), t('workout.failedToDeleteSession'))
-            }
-          },
-        },
-      ],
-    )
+  function closeDelete() {
+    if (!deleteInFlight.current) setDeleteTarget(null)
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleteInFlight.current) return
+    deleteInFlight.current = true
+    setDeleting(true)
+    setDeleteError(false)
+    const results = await Promise.allSettled(deleteTarget.ids.map(id => api.delete(`/api/workouts/${id}`)))
+    const failedIds = deleteTarget.ids.filter((id, index) => {
+      const result = results[index]
+      if (result.status === 'rejected' && !(isAxiosError(result.reason) && result.reason.response?.status === 404)) {
+        return true
+      }
+      removedWorkoutIds.current.add(id)
+      return false
+    })
+    setWorkouts(previous => previous.filter(workout => !removedWorkoutIds.current.has(workout.id)))
+    setDeleteError(failedIds.length > 0)
+    setDeleteTarget(failedIds.length ? { ...deleteTarget, ids: failedIds } : null)
+    deleteInFlight.current = false
+    setDeleting(false)
   }
 
   function formatDateBtn(dateStr: string | null, placeholder: string) {
@@ -260,7 +273,7 @@ export default function HistoryScreen() {
 
       {/* Content */}
       {loading ? (
-        <ActivityIndicator color={colors.accent} style={{ marginTop: 48 }} />
+        <PawLoader color={colors.accent} style={{ marginTop: 48 }} />
       ) : loadError ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTxt}>{t('common.loadError')}</Text>
@@ -285,27 +298,33 @@ export default function HistoryScreen() {
               const splitName = g.splitId ? splits.find(s => s.id === g.splitId)?.name : null
               const vol = Math.round(g.totalVolume)
               return (
-                <TouchableOpacity
-                  key={g.date}
-                  style={styles.row}
-                  activeOpacity={0.75}
-                  onPress={() => router.push(`/(tabs)/(home)/workout-detail?date=${g.date}`)}
-                >
-                  <View style={[styles.splitBadge, !splitName && styles.splitBadgeEmpty]}>
-                    <Text style={[styles.splitBadgeTxt, !splitName && { color: colors.textMuted }]}>
-                      {splitName ?? '—'}
+                <View key={g.date} style={styles.row}>
+                  <TouchableOpacity
+                    style={styles.rowDetails}
+                    activeOpacity={0.75}
+                    onPress={() => router.push(`/(tabs)/(home)/workout-detail?date=${g.date}`)}
+                  >
+                    <View style={[styles.splitBadge, !splitName && styles.splitBadgeEmpty]}>
+                      <Text style={[styles.splitBadgeTxt, !splitName && { color: colors.textMuted }]}>
+                        {splitName ?? '—'}
+                      </Text>
+                    </View>
+                    <Text style={styles.dateLabel}>{g.label}</Text>
+                    <View style={{ flex: 1 }} />
+                    <Text style={styles.metaTxt}>
+                      {g.totalSets} {t('history.sets')}
+                      {vol > 0 ? ` · ${toDisplay(vol, unit)} ${unit}` : ''}
                     </Text>
-                  </View>
-                  <Text style={styles.dateLabel}>{g.label}</Text>
-                  <View style={{ flex: 1 }} />
-                  <Text style={styles.metaTxt}>
-                    {g.totalSets} {t('history.sets')}
-                    {vol > 0 ? ` · ${toDisplay(vol, unit)} ${unit}` : ''}
-                  </Text>
-                  <TouchableOpacity onPress={() => handleDelete(g)} hitSlop={10} style={{ marginLeft: 12 }}>
-                    <Trash2 size={15} color={colors.textMuted} />
                   </TouchableOpacity>
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.deleteBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('common.delete')} · ${g.label}`}
+                    onPress={() => { setDeleteError(false); setDeleteTarget(g) }}
+                  >
+                    <Trash2 size={17} color={colors.textSecondary} />
+                  </TouchableOpacity>
+                </View>
               )
             })}
           </ScrollView>
@@ -313,31 +332,56 @@ export default function HistoryScreen() {
           {/* Pagination */}
           <View style={styles.pagination}>
             <Text style={styles.pageInfo}>
-              {filteredGroups.length} {filteredGroups.length !== 1 ? t('history.sessions') : t('history.session')} · {t('history.page')} {page} {t('history.of')} {totalPages}
+              {filteredGroups.length} {filteredGroups.length !== 1 ? t('history.sessions') : t('history.session')} · {t('history.page')} {currentPage} {t('history.of')} {totalPages}
             </Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity
-                style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
-                onPress={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page <= 1}
+                style={[styles.pageBtn, currentPage <= 1 && styles.pageBtnDisabled]}
+                onPress={() => setPage(currentPage - 1)}
+                disabled={currentPage <= 1}
                 activeOpacity={0.7}
               >
-                <ChevronLeft size={14} color={page <= 1 ? colors.borderMuted : colors.textSecondary} />
-                <Text style={[styles.pageBtnTxt, page <= 1 && { color: colors.borderMuted }]}>{t('history.previous')}</Text>
+                <ChevronLeft size={14} color={currentPage <= 1 ? colors.borderMuted : colors.textSecondary} />
+                <Text style={[styles.pageBtnTxt, currentPage <= 1 && { color: colors.borderMuted }]}>{t('history.previous')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
-                onPress={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
+                style={[styles.pageBtn, currentPage >= totalPages && styles.pageBtnDisabled]}
+                onPress={() => setPage(currentPage + 1)}
+                disabled={currentPage >= totalPages}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.pageBtnTxt, page >= totalPages && { color: colors.borderMuted }]}>{t('history.next')}</Text>
-                <ChevronRight size={14} color={page >= totalPages ? colors.borderMuted : colors.textSecondary} />
+                <Text style={[styles.pageBtnTxt, currentPage >= totalPages && { color: colors.borderMuted }]}>{t('history.next')}</Text>
+                <ChevronRight size={14} color={currentPage >= totalPages ? colors.borderMuted : colors.textSecondary} />
               </TouchableOpacity>
             </View>
           </View>
         </>
       )}
+      <Modal visible={deleteTarget !== null} transparent animationType="fade" onRequestClose={closeDelete}>
+        <View style={styles.dialogBackdrop}>
+          <View style={styles.dialog} accessibilityViewIsModal>
+            <Text style={styles.dialogTitle}>{t('history.deleteTitle')}</Text>
+            <Text style={styles.dialogDate}>{deleteTarget?.label}</Text>
+            <Text style={styles.dialogMessage}>{t('history.deleteMessage')}</Text>
+            {deleteError && (
+              <Text style={styles.dialogError} accessibilityLiveRegion="polite">{t('workout.failedToDeleteSession')}</Text>
+            )}
+            <TouchableOpacity
+              style={styles.confirmBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.delete')}
+              accessibilityState={{ disabled: deleting, busy: deleting }}
+              disabled={deleting}
+              onPress={confirmDelete}
+            >
+              {deleting ? <PawLoader color="#fff" label={t('common.deleting')} /> : <Text style={styles.confirmBtnText}>{t('common.delete')}</Text>}
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cancelBtn} accessibilityRole="button" disabled={deleting} onPress={closeDelete}>
+              <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   )
 }
@@ -379,11 +423,12 @@ function makeStyles(c: ThemeColors) {
     datePillTxt: { fontSize: 12, fontWeight: '500', color: c.textMuted },
     scroll: { paddingHorizontal: 20, paddingBottom: 16, gap: 8 },
     row: {
-      flexDirection: 'row', alignItems: 'center', gap: 10,
+      flexDirection: 'row', alignItems: 'center', paddingRight: 6,
       backgroundColor: c.surface, borderRadius: 14,
       borderWidth: 1, borderColor: c.border,
-      paddingVertical: 14, paddingHorizontal: 14,
     },
+    rowDetails: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, paddingLeft: 14 },
+    deleteBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     splitBadge: {
       backgroundColor: c.accent + '18', borderRadius: 8,
       paddingHorizontal: 8, paddingVertical: 4,
@@ -414,5 +459,15 @@ function makeStyles(c: ThemeColors) {
     emptyHint: { fontSize: 13, color: c.borderMuted, textAlign: 'center' },
     retryBtn: { marginTop: 4, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8, backgroundColor: c.accent },
     retryTxt: { fontSize: 14, fontWeight: '600', color: c.accentText },
+    dialogBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+    dialog: { width: '100%', maxWidth: 400, padding: 24, gap: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 20 },
+    dialogTitle: { fontSize: 18, fontWeight: '700', color: c.textPrimary, textAlign: 'center' },
+    dialogDate: { fontSize: 15, fontWeight: '600', color: c.textPrimary, textAlign: 'center' },
+    dialogMessage: { fontSize: 14, color: c.textSecondary, textAlign: 'center', marginBottom: 8 },
+    dialogError: { fontSize: 14, color: c.error, textAlign: 'center' },
+    confirmBtn: { minHeight: 44, borderRadius: 12, backgroundColor: '#B91C1C', alignItems: 'center', justifyContent: 'center' },
+    confirmBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+    cancelBtn: { minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.elevated, alignItems: 'center', justifyContent: 'center' },
+    cancelBtnText: { fontSize: 15, fontWeight: '600', color: c.textPrimary },
   })
 }

@@ -1,16 +1,19 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  ScrollView, ActivityIndicator, Alert, Platform,
+  ScrollView, Alert, Platform,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, Trash2, GripVertical, UserX, Scale, KeyRound } from 'lucide-react-native'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useAuth } from '@/context/auth'
 import { getUnit, saveUnit, WeightUnit } from '@/lib/unit'
+import { getCatalogState, removeFromCatalog } from '@/lib/exerciseCatalog'
+import RemoveExerciseDialog from '@/components/RemoveExerciseDialog'
 import { useTranslation } from 'react-i18next'
 import i18n, { saveLanguage, Language } from '@/lib/i18n'
 
@@ -25,34 +28,27 @@ async function getHidden(): Promise<string[]> {
   } catch { return [] }
 }
 
-async function saveHidden(list: string[]): Promise<void> {
-  try {
-    const val = JSON.stringify(list)
-    Platform.OS === 'web'
-      ? localStorage.setItem(HIDDEN_KEY, val)
-      : await SecureStore.setItemAsync(HIDDEN_KEY, val)
-  } catch (e) { console.error(e) }
-}
-
-
 export default function SettingsScreen() {
   const router = useRouter()
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const { t } = useTranslation()
   const [exercises, setExercises] = useState<string[]>([])
+  const [removeTarget, setRemoveTarget] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
   const [unit, setUnit] = useState<WeightUnit>('kg')
   const [lang, setLang] = useState<Language>(i18n.language as Language)
-  const { signOut } = useAuth()
+  const { signOut, user } = useAuth()
+  const userId = user?.id
 
   const load = useCallback(async () => {
     try {
-      const [workoutsRes, hidden, savedUnit] = await Promise.all([
+      const [workoutsRes, hidden, savedUnit, catalog] = await Promise.all([
         api.get('/api/workouts'),
         getHidden(),
         getUnit(),
+        getCatalogState(userId),
       ])
       setUnit(savedUnit)
       const names = new Set<string>()
@@ -61,14 +57,14 @@ export default function SettingsScreen() {
           if (s.exerciseName) names.add(s.exerciseName)
         }
       }
-      setExercises([...names].filter(n => !hidden.includes(n)))
+      const removed = new Set([...hidden, ...catalog.archived].map(name => name.trim().toLowerCase()))
+      setExercises([...names].filter(name => !removed.has(name.trim().toLowerCase())))
     } catch (e) { console.error(e) }
-  }, [])
+  }, [userId])
 
-  useEffect(() => {
-    setLoading(true)
-    load().finally(() => setLoading(false))
-  }, [load])
+  useFocusEffect(useCallback(() => {
+    void load().finally(() => setLoading(false))
+  }, [load]))
 
   function confirmDeleteAccount() {
     Alert.alert(
@@ -92,17 +88,10 @@ export default function SettingsScreen() {
     )
   }
 
-  function removeExercise(name: string) {
-    Alert.alert(t('settings.removeExercise'), `"${name}" — ${t('settings.removeExerciseMessage')}`, [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.remove'), style: 'destructive', onPress: async () => {
-          setExercises(prev => prev.filter(e => e !== name))
-          const hidden = await getHidden()
-          if (!hidden.includes(name)) await saveHidden([...hidden, name])
-        },
-      },
-    ])
+  async function removeExercise(name: string) {
+    await removeFromCatalog(name, userId)
+    const key = name.trim().toLowerCase()
+    setExercises(previous => previous.filter(exercise => exercise.trim().toLowerCase() !== key))
   }
 
   return (
@@ -119,7 +108,7 @@ export default function SettingsScreen() {
         </View>
 
         {loading ? (
-          <ActivityIndicator color={colors.textSecondary} style={{ paddingVertical: 24 }} />
+          <PawLoader color={colors.accent} style={{ paddingVertical: 24 }} />
         ) : (
           <>
             <View style={styles.section}>
@@ -187,8 +176,13 @@ export default function SettingsScreen() {
                       <View style={styles.exRow}>
                         <GripVertical size={16} color={colors.border} />
                         <Text style={styles.exName}>{ex}</Text>
-                        <TouchableOpacity onPress={() => removeExercise(ex)} hitSlop={8}>
-                          <Trash2 size={16} color={colors.textMuted} />
+                        <TouchableOpacity
+                          style={styles.exerciseRemoveBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t('common.remove')} · ${ex}`}
+                          onPress={() => setRemoveTarget(ex)}
+                        >
+                          <Trash2 size={17} color={colors.textSecondary} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -208,13 +202,14 @@ export default function SettingsScreen() {
                 <TouchableOpacity style={styles.row} onPress={confirmDeleteAccount} disabled={deleting} activeOpacity={0.7}>
                   <UserX size={16} color="#EF4444" />
                   <Text style={[styles.rowLabel, { color: '#EF4444', flex: 1 }]}>{t('settings.deleteAccount')}</Text>
-                  {deleting && <ActivityIndicator size="small" color="#EF4444" />}
+                  {deleting && <PawLoader size="small" color="#EF4444" />}
                 </TouchableOpacity>
               </View>
             </View>
           </>
         )}
       </ScrollView>
+      {removeTarget && <RemoveExerciseDialog name={removeTarget} onClose={() => setRemoveTarget(null)} onRemove={removeExercise} />}
     </SafeAreaView>
   )
 }
@@ -237,7 +232,8 @@ function makeStyles(c: ThemeColors) {
     rowLabel: { fontSize: 14, fontWeight: '500', color: c.textPrimary },
     rowValue: { fontSize: 12, color: c.textSecondary, marginTop: 1 },
     divider: { height: 1, backgroundColor: c.elevated },
-    exRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+    exRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    exerciseRemoveBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     exName: { flex: 1, fontSize: 14, color: c.textPrimary },
     emptyRow: { paddingVertical: 16, alignItems: 'center' },
     emptyTxt: { fontSize: 13, color: c.textMuted },

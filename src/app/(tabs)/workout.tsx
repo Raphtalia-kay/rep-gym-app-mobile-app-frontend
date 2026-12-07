@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
+  KeyboardAvoidingView, Platform, Alert,
   Modal, Animated, TouchableWithoutFeedback,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
@@ -309,7 +310,7 @@ function LogSetSheet({
             activeOpacity={0.85}
           >
             {logging
-              ? <ActivityIndicator color={colors.accentText} size="small" />
+              ? <PawLoader color={colors.accentText} size="small" label={t('common.saving')} />
               : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('workout.logSet')}</Text>
             }
           </TouchableOpacity>
@@ -477,7 +478,7 @@ function EditSetSheet({
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color={colors.accentText} size="small" />
+              ? <PawLoader color={colors.accentText} size="small" label={t('common.saving')} />
               : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
@@ -1023,7 +1024,7 @@ export default function WorkoutScreen() {
 
 
       {loading ? (
-        <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
+        <View style={styles.center}><PawLoader color={colors.accent} /></View>
       ) : loadError ? (
         <View style={styles.center}>
           <GymCat size={140} pose="default" isDark={isDark} />

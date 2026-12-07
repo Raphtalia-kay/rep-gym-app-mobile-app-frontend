@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, Eye, EyeOff, Lock, KeyRound, CircleCheck } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -131,7 +132,7 @@ export default function ChangePasswordScreen() {
           <View style={{ height: 32 }} />
           <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving} activeOpacity={0.9}>
             {saving
-              ? <ActivityIndicator color={colors.btnPrimaryText} />
+              ? <PawLoader color={colors.btnPrimaryText} label={t('common.saving')} />
               : <Text style={styles.saveTxt}>{t('changePassword.save')}</Text>}
           </TouchableOpacity>
         </ScrollView>

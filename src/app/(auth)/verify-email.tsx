@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Mail } from 'lucide-react-native'
@@ -149,7 +150,7 @@ export default function VerifyEmailScreen() {
             disabled={loading || otp.length !== 6}
           >
             {loading
-              ? <ActivityIndicator color="#000" />
+              ? <PawLoader color="#000" />
               : <Text style={styles.buttonText}>{t('auth.verifyEmail')}</Text>
             }
           </TouchableOpacity>
@@ -161,7 +162,7 @@ export default function VerifyEmailScreen() {
             ) : (
               <TouchableOpacity onPress={handleResend} disabled={resending}>
                 {resending
-                  ? <ActivityIndicator size="small" color={colors.accent} />
+                  ? <PawLoader size="small" color={colors.accent} />
                   : <Text style={styles.resendLink}>{t('auth.resendCode')}</Text>
                 }
               </TouchableOpacity>
@@ -172,7 +173,7 @@ export default function VerifyEmailScreen() {
             <Text style={styles.resendLabel}>{t('auth.wrongEmail')}</Text>
             <TouchableOpacity onPress={handleBackToSignIn} disabled={leaving} accessibilityRole="button">
               {leaving
-                ? <ActivityIndicator size="small" color={colors.accent} />
+                ? <PawLoader size="small" color={colors.accent} />
                 : <Text style={styles.resendLink}>{t('auth.backToSignIn')}</Text>
               }
             </TouchableOpacity>

@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { Image } from 'expo-image'
 import { Link, useRouter } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
@@ -182,7 +183,7 @@ export default function SignUpScreen() {
           </View>
 
           <TouchableOpacity style={styles.button} onPress={handleSignUp} disabled={loading}>
-            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>{t('auth.createAccount')}</Text>}
+            {loading ? <PawLoader color="#000" /> : <Text style={styles.buttonText}>{t('auth.createAccount')}</Text>}
           </TouchableOpacity>
 
           <View style={styles.dividerRow}>
@@ -199,7 +200,7 @@ export default function SignUpScreen() {
               activeOpacity={0.8}
             >
               {googleLoading
-                ? <ActivityIndicator color={colors.textPrimary} />
+                ? <PawLoader color={colors.textPrimary} />
                 : <Text style={styles.socialText}>{t('auth.continueWithGoogle')}</Text>
               }
             </TouchableOpacity>

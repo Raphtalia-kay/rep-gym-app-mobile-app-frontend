@@ -1,8 +1,9 @@
 import { useState, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Eye, EyeOff } from 'lucide-react-native'
@@ -131,7 +132,7 @@ export default function NewPasswordScreen() {
             onPress={handleReset}
             disabled={loading || !password || !confirmPassword}
           >
-            {loading ? <ActivityIndicator color="#000" /> : <Text style={styles.buttonText}>{t('auth.resetPassword')}</Text>}
+            {loading ? <PawLoader color="#000" /> : <Text style={styles.buttonText}>{t('auth.resetPassword')}</Text>}
           </TouchableOpacity>
         </View>
       </ScrollView>

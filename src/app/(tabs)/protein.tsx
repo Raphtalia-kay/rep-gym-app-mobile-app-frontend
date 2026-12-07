@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Modal, Alert,
+  RefreshControl, Modal, Alert,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Plus, Trash2, Check, ChevronLeft, ChevronRight, Settings2, Calendar } from 'lucide-react-native'
 import DatePickerModal from '@/components/DatePickerModal'
@@ -288,7 +289,7 @@ export default function ProteinScreen() {
         )}
 
         {loading ? (
-          <ActivityIndicator color={colors.warning} style={{ marginTop: 32 }} />
+          <PawLoader color={colors.accent} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTxt}>{isToday ? t('nutrition.noMealsToday') : t('nutrition.noMealsOnThisDay')}</Text>

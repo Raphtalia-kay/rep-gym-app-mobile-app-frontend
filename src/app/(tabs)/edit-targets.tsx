@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert,
+  KeyboardAvoidingView, Platform, ScrollView, Alert,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft } from 'lucide-react-native'
 import GymCat from '@/components/DumbbellCharacter'
@@ -83,7 +84,7 @@ export default function EditTargetsScreen() {
           <View style={{ height: 28 }} />
 
           {loading ? (
-            <ActivityIndicator color={colors.textSecondary} />
+            <PawLoader color={colors.accent} />
           ) : (
             <View style={styles.form}>
               {/* Protein */}
@@ -175,7 +176,7 @@ export default function EditTargetsScreen() {
           <View style={{ height: 32 }} />
           <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving} activeOpacity={0.9}>
             {saving
-              ? <ActivityIndicator color={colors.accentText} />
+              ? <PawLoader color={colors.accentText} label={t('common.saving')} />
               : <Text style={styles.saveTxt}>{t('common.save')}</Text>
             }
           </TouchableOpacity>

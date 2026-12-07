@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect, useRef, useMemo, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, RefreshControl, Modal,
+  Alert, RefreshControl, Modal,
   TextInput, Animated, TouchableWithoutFeedback, KeyboardAvoidingView, Platform,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { autoFocus } from '@/lib/focus'
 import DatePickerModal from '@/components/DatePickerModal'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -249,7 +250,7 @@ function LogWeightSheet({
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color={colors.accentText} size="small" />
+              ? <PawLoader color={colors.accentText} size="small" label={t('common.saving')} />
               : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('weight.logWeight')}</Text>
             }
           </TouchableOpacity>
@@ -378,7 +379,7 @@ export default function WeightScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={accent} style={{ marginTop: 48 }} />
+        <PawLoader color={colors.accent} style={{ marginTop: 48 }} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}

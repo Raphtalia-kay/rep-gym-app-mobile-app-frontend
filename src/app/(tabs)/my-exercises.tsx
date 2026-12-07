@@ -1,10 +1,11 @@
 import { useState, useCallback, useEffect, useMemo, useRef, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, RefreshControl, Platform,
+  RefreshControl, Platform,
   Modal, TextInput, Animated, TouchableWithoutFeedback,
   KeyboardAvoidingView,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { autoFocus } from '@/lib/focus'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, Dumbbell, Trash2, Plus, X } from 'lucide-react-native'
@@ -15,6 +16,7 @@ import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { getCatalogState, addToCatalog, removeFromCatalog } from '@/lib/exerciseCatalog'
+import RemoveExerciseDialog from '@/components/RemoveExerciseDialog'
 
 const HIDDEN_KEY = 'hidden_exercises'
 
@@ -183,7 +185,7 @@ function AddExerciseSheet({
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator color={colors.accentText} size="small" />
+              ? <PawLoader color={colors.accentText} size="small" label={t('common.saving')} />
               : <Text style={{ fontSize: 15, fontWeight: '700', color: colors.accentText }}>{t('common.save')}</Text>
             }
           </TouchableOpacity>
@@ -201,6 +203,7 @@ export default function MyExercisesScreen() {
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [exercises, setExercises] = useState<ExerciseItem[]>([])
+  const [removeTarget, setRemoveTarget] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
@@ -252,25 +255,9 @@ export default function MyExercisesScreen() {
     showToast(t('myExercises.added', { name }))
   }
 
-  function removeExercise(item: ExerciseItem) {
-    Alert.alert(t('myExercises.removeTitle'), `"${item.name}" — ${t('myExercises.removeMessage')}`, [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.remove'), style: 'destructive', onPress: async () => {
-          try {
-            await removeFromCatalog(item.name, userId)
-          } catch {
-            Alert.alert(t('coach.actionFailed'))
-            return
-          }
-          setExercises(prev => prev.filter(e => e.name !== item.name))
-          if (!item.catalogOnly) {
-            const hidden = await getHidden()
-            if (!hidden.includes(item.name)) await saveHidden([...hidden, item.name])
-          }
-        },
-      },
-    ])
+  async function removeExercise(name: string) {
+    await removeFromCatalog(name, userId)
+    setExercises(previous => previous.filter(item => item.name !== name))
   }
 
   const loggedCount = exercises.filter(e => !e.catalogOnly).length
@@ -291,7 +278,7 @@ export default function MyExercisesScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.accent} style={{ marginTop: 48 }} />
+        <PawLoader color={colors.accent} style={{ marginTop: 48 }} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -325,8 +312,13 @@ export default function MyExercisesScreen() {
                   <Text style={styles.setCount}>
                     {item.totalSets ?? 0} {(item.totalSets ?? 0) !== 1 ? 'sets' : 'set'}
                   </Text>
-                  <TouchableOpacity onPress={() => removeExercise(item)} hitSlop={8}>
-                    <Trash2 size={15} color={colors.textMuted} />
+                  <TouchableOpacity
+                    style={styles.exerciseRemoveBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('common.remove')} · ${item.name}`}
+                    onPress={() => setRemoveTarget(item.name)}
+                  >
+                    <Trash2 size={17} color={colors.textSecondary} />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -342,6 +334,8 @@ export default function MyExercisesScreen() {
         existingNames={exercises.map(e => e.name)}
         colors={colors}
       />
+
+      {removeTarget && <RemoveExerciseDialog name={removeTarget} onClose={() => setRemoveTarget(null)} onRemove={removeExercise} />}
 
       {!!toast && (
         <Animated.View style={[styles.toast, { opacity: toastOpacity }]}>
@@ -378,8 +372,9 @@ function makeStyles(c: ThemeColors) {
       flexDirection: 'row', alignItems: 'center', gap: 12,
       backgroundColor: c.surface, borderRadius: 16,
       borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 16, paddingVertical: 16,
+      paddingLeft: 16, paddingRight: 6, paddingVertical: 2,
     },
+    exerciseRemoveBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     exName: { flex: 1, fontSize: 14, fontWeight: '600', color: c.textPrimary },
     setCount: { fontSize: 13, color: c.textMuted, fontWeight: '500' },
     toast: {

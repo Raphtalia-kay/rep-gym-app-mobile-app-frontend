@@ -2,8 +2,9 @@ import { useState, useCallback, useEffect } from 'react'
 import { useFocusEffect } from 'expo-router'
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Alert, ActivityIndicator, RefreshControl, Modal, Pressable, Platform,
+  Alert, RefreshControl, Modal, Pressable, Platform,
 } from 'react-native'
+import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   Flame, ChevronRight, Sun, LogOut,
@@ -250,7 +251,7 @@ export default function ProfileScreen() {
         </Modal>
 
         {loading ? (
-          <ActivityIndicator color={colors.textSecondary} style={{ paddingVertical: 24 }} />
+          <PawLoader color={colors.accent} style={{ paddingVertical: 24 }} />
         ) : (
           <>
             <View style={styles.streakCard}>

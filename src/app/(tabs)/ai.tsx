@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect, type ComponentRef } from 'react'
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
+  View, Text, StyleSheet, FlatList, ScrollView, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, Animated, Easing, AccessibilityInfo, AppState,
 } from 'react-native'
 import { Image } from 'expo-image'
@@ -18,6 +18,8 @@ import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import TabHeader from '@/components/TabHeader'
 import { DictationControls } from '@/components/DictationControls'
 import { useDictation } from '@/hooks/use-dictation'
+
+const STARTER_PROMPTS = ['proteinToday', 'lastWorkout', 'logSet'] as const
 
 /**
  * AI cat on the empty chat: one still frame + a slow, smooth float done in code.
@@ -322,10 +324,36 @@ function CoachChat({ userId }: { userId: string }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {!turns.length && !loading && !failed ? (
-          <View style={styles.emptyState}>
+          <ScrollView
+            style={styles.emptyScroll}
+            contentContainerStyle={styles.emptyState}
+            keyboardShouldPersistTaps="handled"
+          >
             <FloatingCat isDark={isDark} style={styles.emptyCat} />
             <Text style={styles.emptyText}>{t('coach.empty')}</Text>
-          </View>
+            {!input.trim() && !capturing && !dictation.notice && (
+              <View style={styles.starterPrompts}>
+                {STARTER_PROMPTS.map(key => {
+                  const prompt = t(`coach.prompts.${key}`)
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      accessibilityRole="button"
+                      activeOpacity={0.75}
+                      style={styles.starterButton}
+                      onPress={() => {
+                        if (dictation.isCapturing()) return
+                        setInput(prompt)
+                        inputField.current?.focus()
+                      }}
+                    >
+                      <Text style={styles.starterText}>{prompt}</Text>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+            )}
+          </ScrollView>
         ) : (
           <FlatList
             inverted
@@ -433,7 +461,7 @@ function makeStyles(c: ThemeColors) {
       flex: 1, backgroundColor: c.elevated,
       borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10,
     },
-    inputField: { fontSize: 12, color: c.textPrimary, maxHeight: 80 },
+    inputField: { fontSize: 15, lineHeight: 21, color: c.textPrimary, maxHeight: 80 },
     micBtn: {
       width: 48, height: 48, borderRadius: 24, backgroundColor: c.elevated,
       alignItems: 'center', justifyContent: 'center',
@@ -445,9 +473,16 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center', justifyContent: 'center',
     },
     sendBtnDisabled: { opacity: 0.4 },
-    emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60 },
+    emptyScroll: { flex: 1 },
+    emptyState: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 24 },
     emptyCat: { width: 120, height: 120 },
-    emptyText: { fontSize: 12, color: c.textMuted, marginTop: 10 },
+    emptyText: { fontSize: 14, color: c.textSecondary, textAlign: 'center', marginTop: 10 },
+    starterPrompts: { width: '100%', maxWidth: 320, gap: 8, marginTop: 20 },
+    starterButton: {
+      minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 10,
+      backgroundColor: c.surface, borderWidth: 1, borderColor: c.borderMuted, borderRadius: 12,
+    },
+    starterText: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
   })
 }
 

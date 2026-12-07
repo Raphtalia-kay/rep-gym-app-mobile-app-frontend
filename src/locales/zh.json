@@ -25,6 +25,11 @@
     "updating": "正在更新…",
     "subtitle": "健身助手",
     "empty": "询问健身问题或记录训练。",
+    "prompts": {
+      "proteinToday": "我今天记录了多少蛋白质？",
+      "lastWorkout": "查看我上次的训练记录",
+      "logSet": "帮我记录一组训练"
+    },
     "placeholder": "给 REP AI 发消息",
     "send": "发送",
     "retry": "重试发送",

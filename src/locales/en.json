@@ -25,6 +25,11 @@
     "updating": "Updating…",
     "subtitle": "Fitness assistant",
     "empty": "Ask about fitness or log a workout.",
+    "prompts": {
+      "proteinToday": "How much protein have I logged today?",
+      "lastWorkout": "Show me my last workout",
+      "logSet": "Help me log a set"
+    },
     "placeholder": "Message REP AI",
     "send": "Send",
     "retry": "Retry message",

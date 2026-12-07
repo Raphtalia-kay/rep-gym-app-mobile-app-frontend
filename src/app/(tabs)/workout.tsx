@@ -120,7 +120,7 @@ function LogSetSheet({
       setWeight(prefill?.weight ? String(toDisplay(prefill.weight, unit)) : '')
       setReps(prefill?.reps ? String(prefill.reps) : '')
       setPartialReps(prefill?.partialReps ? String(prefill.partialReps) : '')
-      setLogSplitId(initialSplitId)
+      setLogSplitId(initialSplitId === 'all' ? null : initialSplitId)
       setNotes(''); setError('')
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start(() => {
         if (!prefill?.exerciseName) autoFocus(exRef)
@@ -188,7 +188,8 @@ function LogSetSheet({
 
           {splits.length > 0 && (
             <>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '500', marginBottom: 8 }}>{t('workout.splitLabel')}</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, fontWeight: '600', marginBottom: 4 }}>{t('workout.optionalSplit')}</Text>
+              <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 8 }}>{t('workout.splitHint')}</Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -196,11 +197,13 @@ function LogSetSheet({
                 style={{ marginBottom: 16 }}
                 keyboardShouldPersistTaps="handled"
               >
-                {splits.map(s => (
+                {[{ id: null, name: t('workout.noSplit') }, ...splits].map(s => (
                   <TouchableOpacity
-                    key={s.id}
+                    key={s.id ?? 'no-split'}
                     style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: logSplitId === s.id ? colors.accent + '55' : colors.borderMuted, backgroundColor: logSplitId === s.id ? colors.accent + '18' : colors.elevated }}
                     onPress={() => setLogSplitId(s.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: logSplitId === s.id }}
                     activeOpacity={0.7}
                   >
                     <Text style={{ fontSize: 13, fontWeight: logSplitId === s.id ? '700' : '500', color: logSplitId === s.id ? colors.accent : colors.textMuted }}>{s.name}</Text>
@@ -764,7 +767,7 @@ export default function WorkoutScreen() {
 
   function exerciseVolume(sets: WorkoutSet[]) {
     const vol = Math.round(sets.reduce((sum, s) => sum + s.reps * toDisplay(s.weight, unit), 0))
-    return vol > 0 ? `${vol} ${unit}` : null
+    return vol > 0 ? `${vol.toLocaleString(localeCode(i18n.language))} ${unit}` : null
   }
 
   const loadData = useCallback(async (dateOverride?: string): Promise<Session[]> => {
@@ -984,7 +987,7 @@ export default function WorkoutScreen() {
 
 
       {/* Split selector */}
-      <View style={styles.splitRow}>
+      {(splits.length > 0 || sessions.length > 1) && <View style={styles.splitRow}>
         <Text style={styles.splitLabel}>{t('workout.splitLabel')}</Text>
         <ScrollView
           horizontal
@@ -1001,11 +1004,13 @@ export default function WorkoutScreen() {
               <Text style={[styles.splitPillTxt, selectedSplitId === 'all' && styles.splitPillTxtActive]}>All</Text>
             </TouchableOpacity>
           )}
-          {splits.map(split => (
+          {[{ id: null, name: t('workout.noSplit') }, ...splits].map(split => (
             <TouchableOpacity
-              key={split.id}
+              key={split.id ?? 'no-split'}
               style={[styles.splitPill, selectedSplitId === split.id && styles.splitPillActive]}
               onPress={() => handleSplitSelect(split.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedSplitId === split.id }}
               activeOpacity={0.7}
             >
               <Text style={[styles.splitPillTxt, selectedSplitId === split.id && styles.splitPillTxtActive]}>
@@ -1014,7 +1019,7 @@ export default function WorkoutScreen() {
             </TouchableOpacity>
           ))}
         </ScrollView>
-      </View>
+      </View>}
 
 
       {loading ? (
@@ -1049,24 +1054,27 @@ export default function WorkoutScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              exerciseGroups.map(group => (
-                <View key={group.name} style={styles.exGroup}>
-                  <View style={styles.exGroupHeader}>
-                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={styles.exGroupName}>{group.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
-                      {selectedSplitId === 'all' && group.splitId && (() => {
-                        const name = splits.find(s => s.id === group.splitId)?.name
-                        return name ? (
-                          <View style={styles.exSplitBadge}>
-                            <Text style={styles.exSplitBadgeTxt}>{name}</Text>
-                          </View>
-                        ) : null
-                      })()}
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      {exerciseVolume(group.sets) && (
-                        <Text style={styles.exVolume}>{exerciseVolume(group.sets)}</Text>
-                      )}
+              exerciseGroups.map(group => {
+                const volume = exerciseVolume(group.sets)
+                const splitName = selectedSplitId === 'all' && group.splitId
+                  ? splits.find(s => s.id === group.splitId)?.name
+                  : undefined
+                return (
+                  <View key={group.name} style={styles.exGroup}>
+                    <View style={styles.exGroupHeader}>
+                      <View style={styles.exGroupInfo}>
+                        <View style={styles.exGroupTitle}>
+                          <Text style={styles.exGroupName}>{group.name.replace(/\b\w/g, c => c.toUpperCase())}</Text>
+                          {splitName && (
+                            <View style={styles.exSplitBadge}>
+                              <Text style={styles.exSplitBadgeTxt}>{splitName}</Text>
+                            </View>
+                          )}
+                        </View>
+                        {volume && (
+                          <Text style={styles.exVolume}>{t('workout.totalVolume')} · {volume}</Text>
+                        )}
+                      </View>
                       <TouchableOpacity
                         style={styles.exAddBtn}
                         onPress={() => {
@@ -1081,44 +1089,44 @@ export default function WorkoutScreen() {
                         <Text style={styles.exAddBtnTxt}>{t('workout.set')}</Text>
                       </TouchableOpacity>
                     </View>
-                  </View>
-                  {group.sets.map(set => (
-                    <View key={set.id}>
-                      <View style={styles.rowDivider} />
-                      <TouchableOpacity style={styles.setRow} onPress={() => setEditSetTarget(set)} activeOpacity={0.6}>
-                        <Text style={styles.setLabel}>{t('workout.set')} {set.setNumber}</Text>
-                        <View style={styles.setMacros}>
-                          {set.weight > 0 ? (
-                            <Text style={styles.setWeightHero}>
-                              {toDisplay(set.weight, unit)}<Text style={styles.setUnit}> {unit}</Text>
+                    {group.sets.map(set => (
+                      <View key={set.id}>
+                        <View style={styles.rowDivider} />
+                        <TouchableOpacity style={styles.setRow} onPress={() => setEditSetTarget(set)} activeOpacity={0.6}>
+                          <Text style={styles.setLabel}>{t('workout.set')} {set.setNumber}</Text>
+                          <View style={styles.setMacros}>
+                            {set.weight > 0 ? (
+                              <Text style={styles.setWeightHero}>
+                                {toDisplay(set.weight, unit)}<Text style={styles.setUnit}> {unit}</Text>
+                              </Text>
+                            ) : (
+                              <Text style={styles.setWeightHero}>
+                                BW
+                              </Text>
+                            )}
+                            <Text style={styles.setDot}>×</Text>
+                            <Text style={styles.setReps}>
+                              {set.partialReps > 0 ? `${set.reps}+${set.partialReps}` : set.reps}
+                              <Text style={styles.setUnit}> {t('workout.repsLabel')}</Text>
                             </Text>
-                          ) : (
-                            <Text style={styles.setWeightHero}>
-                              BW
-                            </Text>
-                          )}
-                          <Text style={styles.setDot}>×</Text>
-                          <Text style={styles.setReps}>
-                            {set.partialReps > 0 ? `${set.reps}+${set.partialReps}` : set.reps}
-                            <Text style={styles.setUnit}> {t('workout.repsLabel')}</Text>
-                          </Text>
-                          {!!set.notes && (
-                            <Text style={styles.setNotes} numberOfLines={1}>· {set.notes}</Text>
-                          )}
-                        </View>
-                        <TouchableOpacity
-                          onPress={() => handleDeleteSet(set.id)}
-                          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                          style={styles.deleteRowBtn}
-                          activeOpacity={0.5}
-                        >
-                          <Trash2 size={14} color={colors.borderMuted} />
+                            {!!set.notes && (
+                              <Text style={styles.setNotes} numberOfLines={1}>· {set.notes}</Text>
+                            )}
+                          </View>
+                          <TouchableOpacity
+                            onPress={() => handleDeleteSet(set.id)}
+                            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                            style={styles.deleteRowBtn}
+                            activeOpacity={0.5}
+                          >
+                            <Trash2 size={14} color={colors.borderMuted} />
+                          </TouchableOpacity>
                         </TouchableOpacity>
-                      </TouchableOpacity>
-                    </View>
-                  ))}
-                </View>
-              ))
+                      </View>
+                    ))}
+                  </View>
+                )
+              })
             )}
           </ScrollView>
 
@@ -1307,7 +1315,6 @@ function makeStyles(c: ThemeColors) {
     },
 
     splitRow: {
-      flexDirection: 'row', alignItems: 'center',
       paddingHorizontal: 20, gap: 10, marginBottom: 14,
     },
     splitLabel: { fontSize: 12, color: c.textMuted, fontWeight: '600', letterSpacing: 0.5 },
@@ -1327,7 +1334,7 @@ function makeStyles(c: ThemeColors) {
       paddingTop: 20, paddingBottom: 40, gap: 10,
     },
     emptyTitle: { fontSize: 22, fontWeight: '700', color: c.textPrimary, marginTop: 8 },
-    emptySubtitle: { fontSize: 14, color: c.textSecondary, marginBottom: 8 },
+    emptySubtitle: { fontSize: 14, color: c.textSecondary, textAlign: 'center', marginBottom: 8 },
     emptyAddBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 8,
       backgroundColor: c.accent, borderRadius: 14,
@@ -1344,8 +1351,10 @@ function makeStyles(c: ThemeColors) {
     },
     exGroupHeader: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 16, paddingVertical: 13,
+      gap: 12, paddingHorizontal: 16, paddingVertical: 13,
     },
+    exGroupInfo: { flex: 1, gap: 4 },
+    exGroupTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
     exGroupName: { fontSize: 15, fontWeight: '700', color: c.textPrimary },
     exSplitBadge: {
       backgroundColor: c.accent + '18', borderRadius: 6,

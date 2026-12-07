@@ -1,11 +1,12 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Animated, Easing, AccessibilityInfo,
+  KeyboardAvoidingView, Platform, Animated, Easing, AccessibilityInfo, AppState,
 } from 'react-native'
 import { Image } from 'expo-image'
+import { useNavigation } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Sparkles, Send } from 'lucide-react-native'
+import { Sparkles, Send, Mic } from 'lucide-react-native'
 import { isAxiosError } from 'axios'
 import { randomUUID } from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +16,8 @@ import { getUnit } from '@/lib/unit'
 import { useAuth } from '@/context/auth'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import TabHeader from '@/components/TabHeader'
+import { DictationControls } from '@/components/DictationControls'
+import { useDictation } from '@/hooks/use-dictation'
 
 /**
  * AI cat on the empty chat: one still frame + a slow, smooth float done in code.
@@ -191,6 +194,19 @@ function CoachChat({ userId }: { userId: string }) {
   const styles = isDark ? darkStyles : lightStyles
   const [turns, setTurns] = useState<Turn[]>([])
   const [input, setInput] = useState('')
+  const inputField = useRef<ComponentRef<typeof TextInput>>(null)
+  const wasEditing = useRef(false)
+  const navigation = useNavigation()
+  const dictation = useDictation(userId, i18n.language, draft => {
+    setInput(draft)
+    if (!wasEditing.current) return
+    wasEditing.current = false
+    requestAnimationFrame(() => {
+      const foreground = Platform.OS === 'web' ? !document.hidden : AppState.currentState === 'active'
+      if (foreground && navigation.isFocused()) inputField.current?.focus()
+    })
+  })
+  const capturing = !!dictation.capture
   const [activeTurn, setActiveTurn] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -242,7 +258,7 @@ function CoachChat({ userId }: { userId: string }) {
 
   async function send(existing?: Turn) {
     const text = existing?.text ?? input.trim()
-    if (!text || writing.current || (retryAfter !== null && retryAfter > Date.now()) || (!existing && retry)) return
+    if (!text || dictation.isCapturing() || writing.current || (retryAfter !== null && retryAfter > Date.now()) || (!existing && retry)) return
     const turn = existing ?? { id: randomUUID(), text, reply: null, pending: null, decision: null }
     writing.current = true
     setActiveTurn(turn.id)
@@ -276,7 +292,7 @@ function CoachChat({ userId }: { userId: string }) {
   }
 
   async function decide(turn: Turn, confirm: boolean) {
-    if (!turn.pending || writing.current) return
+    if (!turn.pending || dictation.isCapturing() || writing.current) return
     writing.current = true
     setActiveTurn(turn.id)
     setWriteError(false)
@@ -295,7 +311,7 @@ function CoachChat({ userId }: { userId: string }) {
     }
   }
 
-  const canSend = !!input.trim() && !sending && !retry
+  const canSend = !!input.trim() && !sending && !retry && !capturing && !dictation.notice
   const retryTime = retryAfter === null ? null : new Date(retryAfter).toLocaleTimeString(i18n.language)
 
   return (
@@ -323,14 +339,14 @@ function CoachChat({ userId }: { userId: string }) {
             renderItem={({ item }) => (
               <View>
                 <UserBubble content={item.text} colors={colors} />
-                {item.reply && <AIBubble turn={item} disabled={sending} updating={activeTurn === item.id} onDecision={confirm => void decide(item, confirm)} colors={colors} />}
+                {item.reply && <AIBubble turn={item} disabled={sending || capturing} updating={activeTurn === item.id} onDecision={confirm => void decide(item, confirm)} colors={colors} />}
                 {!item.reply && activeTurn === item.id && <TypingIndicator colors={colors} />}
                 {!item.reply && !sending && retryTime !== null && retry?.id === item.id && (
                   <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
                     {t('coach.rateLimited', { time: retryTime })}
                   </Text>
                 )}
-                {!item.reply && !sending && retryTime === null && (
+                {!item.reply && !sending && !capturing && retryTime === null && (
                   <TouchableOpacity onPress={() => void send(item)}>
                     <Text style={{ color: colors.accent }}>{t('coach.retry')}</Text>
                   </TouchableOpacity>
@@ -347,12 +363,17 @@ function CoachChat({ userId }: { userId: string }) {
             ListHeaderComponent={writeError ? <Text style={{ color: colors.textSecondary }}>{t('coach.actionFailed')}</Text> : undefined}
           />
         )}
+        {(capturing || dictation.notice || dictation.error) && (
+          <DictationControls dictation={dictation} onStart={accept => dictation.start(input, accept)} />
+        )}
         <View style={styles.inputBar}>
           <View style={styles.inputWrap}>
             <TextInput
+              ref={inputField}
               style={styles.inputField}
-              value={input}
-              onChangeText={setInput}
+              value={dictation.capture?.preview ?? input}
+              readOnly={capturing}
+              onChangeText={value => { if (!dictation.isCapturing()) setInput(value) }}
               placeholder={t('coach.placeholder')}
               placeholderTextColor={colors.textMuted}
               multiline
@@ -361,6 +382,18 @@ function CoachChat({ userId }: { userId: string }) {
               onSubmitEditing={() => { if (canSend) void send() }}
             />
           </View>
+          {dictation.available && (
+            <TouchableOpacity
+              style={[styles.micBtn, (capturing || dictation.notice) && styles.micActive]}
+              onPressIn={() => { wasEditing.current = !!inputField.current?.isFocused() }}
+              onPress={() => dictation.start(input)}
+              disabled={capturing || dictation.notice}
+              accessibilityRole="button"
+              accessibilityLabel={t('coach.dictation.mic')}
+            >
+              <Mic size={20} color={capturing ? colors.accent : colors.textSecondary} />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
             onPress={() => void send()}
@@ -401,8 +434,13 @@ function makeStyles(c: ThemeColors) {
       borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10,
     },
     inputField: { fontSize: 12, color: c.textPrimary, maxHeight: 80 },
+    micBtn: {
+      width: 48, height: 48, borderRadius: 24, backgroundColor: c.elevated,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    micActive: { borderWidth: 1, borderColor: c.accent },
     sendBtn: {
-      width: 38, height: 38, borderRadius: 19,
+      width: 48, height: 48, borderRadius: 24,
       backgroundColor: c.accent,
       alignItems: 'center', justifyContent: 'center',
     },

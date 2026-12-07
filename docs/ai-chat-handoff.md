@@ -33,6 +33,16 @@ are a design reference. This handoff describes the implementation as shipped.
   After approval or cancellation, the same bubble shows the decision, including after a reload.
   Keep account deletion in Settings. Other app screens get fitness records from the gym API.
 
+## Dictation
+
+- On iOS and Android, build with `bunx expo run:ios --device` or `bunx expo run:android --device`
+  to include the speech recognition module. Expo Go still supports typing. For Chrome, try
+  `bun run start --web` on localhost and allow the site to use the microphone.
+- The mic only writes to the composer. Confirm that Done leaves an editable draft, Cancel and
+  leaving the AI tab discard the active capture, and Send is unavailable while listening or
+  finishing. Check microphone indicators after each exit and verify the three dictation languages
+  on actual devices before releasing the new native build.
+
 ## Regression check
 
 Run lint, TypeScript, and the Jest suite. With Expo Web, create a uniquely named test workout

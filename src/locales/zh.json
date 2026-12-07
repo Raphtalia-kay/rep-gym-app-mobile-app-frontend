@@ -1,5 +1,25 @@
 {
   "coach": {
+    "dictation": {
+      "limit": "草稿已达到 1,000 字符上限，原有文字已保留。",
+      "mic": "语音输入",
+      "starting": "正在启动麦克风…",
+      "listening": "正在聆听…",
+      "finishing": "正在完成转写…",
+      "done": "完成",
+      "dismiss": "关闭",
+      "continue": "继续",
+      "settings": "打开设置",
+      "chooseLanguage": "语音输入语言，{{language}}",
+      "disclosure": "REP Gym 不会保存或上传录音。你的设备或浏览器可能会在线处理语音。发送前请检查文字。",
+      "permission": "请在设置中允许访问麦克风和使用语音识别。",
+      "browserPermission": "请在 Chrome 的网站设置中允许访问麦克风，然后重试。",
+      "languageUnavailable": "此语音语言暂不可用。请选择其他语言。",
+      "noSpeech": "未检测到语音。准备好后请重试。",
+      "incomplete": "部分语音未能转写。发送前请检查草稿。",
+      "unavailable": "此设备上的语音识别暂不可用。",
+      "error": "语音输入已停止。你可以重试或继续打字。"
+    },
     "thinking": "REP AI 正在思考",
     "loadingHistory": "正在加载聊天记录…",
     "updating": "正在更新…",

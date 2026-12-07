@@ -50,7 +50,14 @@
         }
       ],
       "expo-localization",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow REP AI to use your microphone to dictate messages.",
+          "speechRecognitionPermission": "Allow REP AI to turn your speech into an editable message."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,5 +1,25 @@
 {
   "coach": {
+    "dictation": {
+      "limit": "The draft reached the 1,000-character limit. Earlier text was kept.",
+      "mic": "Dictate message",
+      "starting": "Starting microphone…",
+      "listening": "Listening…",
+      "finishing": "Finishing…",
+      "done": "Done",
+      "dismiss": "Dismiss",
+      "continue": "Continue",
+      "settings": "Open Settings",
+      "chooseLanguage": "Dictation language, {{language}}",
+      "disclosure": "REP Gym does not save or upload recordings. Your device or browser may process speech online. Review the text before you send it.",
+      "permission": "Allow microphone and speech access in Settings to dictate.",
+      "browserPermission": "Allow microphone access in Chrome’s site settings, then try again.",
+      "languageUnavailable": "This speech language is unavailable. Choose another language.",
+      "noSpeech": "No speech detected. Try again when you’re ready.",
+      "incomplete": "Some speech could not be transcribed. Check your draft before sending.",
+      "unavailable": "Speech recognition is unavailable on this device right now.",
+      "error": "Dictation stopped. You can try again or keep typing."
+    },
     "thinking": "REP AI is thinking",
     "loadingHistory": "Loading chat history…",
     "updating": "Updating…",

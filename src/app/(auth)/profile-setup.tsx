@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, type ComponentRef } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   ScrollView, KeyboardAvoidingView, Platform,
@@ -6,6 +6,7 @@ import {
 import PawLoader from '@/components/PawLoader'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Target, UserRound } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
@@ -30,6 +31,8 @@ const GOAL_OPTIONS: { key: GoalType; labelKey: string; descKey: string; calAdj: 
   { key: 'gain',     labelKey: 'profileSetup.gainMuscle',  descKey: 'profileSetup.gainMuscleDesc',  calAdj: 300,  proteinMultiplier: 2.2 },
 ]
 
+const GOAL_ICONS = { lose: ArrowDownRight, maintain: ArrowRight, gain: ArrowUpRight }
+
 function calcBMR(weight: number, height: number, age: number, gender: string): number {
   // Mifflin-St Jeor
   const base = 10 * weight + 6.25 * height - 5 * age
@@ -43,6 +46,9 @@ export default function ProfileSetupScreen() {
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const basicInfoY = useRef(0)
+  const [focusedField, setFocusedField] = useState<'name' | 'weight' | 'height' | 'age' | null>(null)
   const [name, setName] = useState('')
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
@@ -63,7 +69,7 @@ export default function ProfileSetupScreen() {
   }
 
   // Live BMR/TDEE preview
-  const preview = useMemo(() => {
+  function getPreview() {
     const w = parseFloat(weight)
     const h = parseFloat(height)
     const a = parseInt(age)
@@ -78,12 +84,17 @@ export default function ProfileSetupScreen() {
     const caloriesGoal = Math.min(LIMITS.caloriesGoal.max, Math.max(1200, tdee + goalOpt.calAdj))
     const proteinGoal = Math.min(LIMITS.proteinGoal.max, Math.round(w * goalOpt.proteinMultiplier))
     return { tdee, caloriesGoal, proteinGoal }
-  }, [weight, height, age, gender, activity, goal])
+  }
+
+  const preview = getPreview()
 
   async function handleContinue() {
     const errs = getErrors()
     setErrors(errs)
-    if (Object.values(errs).some(Boolean)) return
+    if (Object.values(errs).some(Boolean)) {
+      scrollRef.current?.scrollTo({ y: basicInfoY.current, animated: true })
+      return
+    }
     setLoading(true)
     try {
       const profileBody: Record<string, any> = {}
@@ -111,164 +122,231 @@ export default function ProfileSetupScreen() {
     router.replace('/(tabs)/(home)')
   }
 
+  const fields = {
+    name: { label: 'fullName', value: name, setValue: setName, maxLength: NAME_MAX, keyboardType: 'default' },
+    weight: { label: 'weightPlaceholder', value: weight, setValue: setWeight, maxLength: 5, keyboardType: 'decimal-pad', sanitize: onlyDecimal },
+    height: { label: 'heightPlaceholder', value: height, setValue: setHeight, maxLength: 5, keyboardType: 'decimal-pad', sanitize: onlyDecimal },
+    age: { label: 'agePlaceholder', value: age, setValue: setAge, maxLength: 3, keyboardType: 'number-pad', sanitize: onlyInt },
+  } as const
+
+  function renderField(key: keyof typeof fields, inRow = false) {
+    const { label, value, setValue, maxLength, keyboardType } = fields[key]
+    const error = errors[key]
+
+    return (
+      <View key={key} style={[styles.field, inRow && styles.fieldInRow]}>
+        <Text style={styles.fieldLabel}>{t(`profileSetup.${label}`)}</Text>
+        <TextInput
+          accessibilityLabel={t(`profileSetup.${label}`)}
+          style={[styles.input, focusedField === key && styles.inputFocused, !!error && styles.inputError]}
+          value={value}
+          onChangeText={text => {
+            const field = fields[key]
+            setValue('sanitize' in field ? field.sanitize(text) : text)
+            setErrors(current => ({ ...current, [key]: undefined }))
+          }}
+          onFocus={() => setFocusedField(key)}
+          onBlur={() => {
+            setFocusedField(null)
+            setErrors(current => ({ ...current, [key]: getErrors()[key] }))
+          }}
+          keyboardType={keyboardType}
+          maxLength={maxLength}
+        />
+        {!!error && <Text accessibilityLiveRegion="polite" style={styles.errorTxt}>{error}</Text>}
+      </View>
+    )
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={[styles.frame, styles.toolbar]}>
           <Image
             source={isDark
               ? require('@/assets/images/logo/rep-tally-stacked-dark.png')
               : require('@/assets/images/logo/rep-tally-stacked-light.png')}
-            style={{ width: 120, height: 60 }}
+            style={styles.logo}
             contentFit="contain"
+            accessible
+            accessibilityLabel="REP"
           />
-          <View style={{ height: 20 }} />
-          <Text style={styles.title}>{t('profileSetup.title')}</Text>
-          <Text style={styles.subtitle}>{t('profileSetup.subtitle')}</Text>
-          <View style={{ height: 24 }} />
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => router.replace('/(tabs)/(home)')}
+            disabled={loading}
+            style={styles.skip}
+          >
+            <Text style={styles.skipTxt}>{t('profileSetup.skipForNow')}</Text>
+            <ChevronRight size={16} color={colors.accent} />
+          </TouchableOpacity>
+        </View>
 
-          {/* Basic info */}
-          <Text style={styles.sectionLabel}>{t('profileSetup.basicInfo')}</Text>
-          <View style={styles.form}>
-            <TextInput
-              style={[styles.input, errors.name && styles.inputError]}
-              placeholder={t('profileSetup.fullName')}
-              placeholderTextColor={colors.textMuted}
-              value={name}
-              onChangeText={v => { setName(v); setErrors(e => ({ ...e, name: undefined })) }}
-              onBlur={() => setErrors(e => ({ ...e, name: getErrors().name }))}
-              maxLength={NAME_MAX}
-            />
-            {!!errors.name && <Text style={styles.errorTxt}>{errors.name}</Text>}
-            <View style={styles.row}>
-              <TextInput
-                style={[styles.input, { flex: 1 }, errors.weight && styles.inputError]}
-                placeholder={t('profileSetup.weightPlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                value={weight}
-                onChangeText={v => { setWeight(onlyDecimal(v)); setErrors(e => ({ ...e, weight: undefined })) }}
-              onBlur={() => setErrors(e => ({ ...e, weight: getErrors().weight }))}
-                keyboardType="decimal-pad"
-                maxLength={5}
-              />
-              <TextInput
-                style={[styles.input, { flex: 1 }, errors.height && styles.inputError]}
-                placeholder={t('profileSetup.heightPlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                value={height}
-                onChangeText={v => { setHeight(onlyDecimal(v)); setErrors(e => ({ ...e, height: undefined })) }}
-              onBlur={() => setErrors(e => ({ ...e, height: getErrors().height }))}
-                keyboardType="decimal-pad"
-                maxLength={5}
+        <ScrollView
+          ref={scrollRef}
+          style={styles.body}
+          contentContainerStyle={[styles.frame, styles.scroll]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.hero}>
+            <View style={styles.heroCopy}>
+              <Text accessibilityRole="header" style={styles.title}>{t('profileSetup.title')}</Text>
+              <Text style={styles.subtitle}>{t('profileSetup.subtitle')}</Text>
+            </View>
+            <View style={styles.mascotBackdrop} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Image
+                source={require('@/assets/images/cats/rep-walkthrough-workout.png')}
+                style={styles.mascot}
+                contentFit="contain"
+                accessible={false}
               />
             </View>
-            {!!errors.weight && <Text style={styles.errorTxt}>{errors.weight}</Text>}
-            {!!errors.height && <Text style={styles.errorTxt}>{errors.height}</Text>}
-            <TextInput
-              style={[styles.input, errors.age && styles.inputError]}
-              placeholder={t('profileSetup.agePlaceholder')}
-              placeholderTextColor={colors.textMuted}
-              value={age}
-              onChangeText={v => { setAge(onlyInt(v)); setErrors(e => ({ ...e, age: undefined })) }}
-              onBlur={() => setErrors(e => ({ ...e, age: getErrors().age }))}
-              keyboardType="number-pad"
-              maxLength={3}
-            />
-            {!!errors.age && <Text style={styles.errorTxt}>{errors.age}</Text>}
+          </View>
 
-            {/* Gender */}
-            <View style={styles.pillRow}>
-              {(['male', 'female'] as const).map(g => (
-                <TouchableOpacity
-                  key={g}
-                  style={[styles.pill, gender === g && styles.pillActive]}
-                  onPress={() => setGender(g)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.pillTxt, gender === g && styles.pillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>
-                    {g === 'male' ? t('profileSetup.male') : t('profileSetup.female')}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+          <View onLayout={event => { basicInfoY.current = event.nativeEvent.layout.y }} style={styles.section}>
+            <View style={styles.heading}>
+              <UserRound size={18} color={colors.accent} />
+              <Text accessibilityRole="header" style={styles.sectionTitle}>{t('profileSetup.basicInfo')}</Text>
+            </View>
+            <View style={styles.form}>
+              {renderField('name')}
+              <View style={styles.row}>
+                {renderField('weight', true)}
+                {renderField('height', true)}
+              </View>
+              {renderField('age')}
+              <View style={styles.row}>
+                {(['male', 'female'] as const).map(option => (
+                  <TouchableOpacity
+                    key={option}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: gender === option }}
+                    style={[styles.pill, gender === option && styles.selected]}
+                    onPress={() => setGender(option)}
+                  >
+                    <Text style={[styles.optionLabel, gender === option && styles.selectedText]}>
+                      {t(`profileSetup.${option}`)}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             </View>
           </View>
 
-          <View style={{ height: 24 }} />
-
-          {/* Activity level */}
-          <Text style={styles.sectionLabel}>{t('profileSetup.activityLevel')}</Text>
-          <View style={styles.optionList}>
-            {ACTIVITY_OPTIONS.map(opt => (
-              <TouchableOpacity
-                key={opt.key}
-                style={[styles.optionRow, activity === opt.key && styles.optionRowActive]}
-                onPress={() => setActivity(opt.key)}
-                activeOpacity={0.7}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.optionLabel, activity === opt.key && { color: colors.accent }]} numberOfLines={1} adjustsFontSizeToFit>{t(opt.labelKey)}</Text>
-                  <Text style={styles.optionDesc} numberOfLines={1} adjustsFontSizeToFit>{t(opt.descKey)}</Text>
-                </View>
-                <View style={[styles.radio, activity === opt.key && styles.radioActive]}>
-                  {activity === opt.key && <View style={styles.radioDot} />}
-                </View>
-              </TouchableOpacity>
-            ))}
+          <View style={styles.section}>
+            <View style={styles.heading}>
+              <Activity size={18} color={colors.accent} />
+              <Text accessibilityRole="header" style={styles.sectionTitle}>{t('profileSetup.activityLevel')}</Text>
+            </View>
+            <View style={styles.optionList}>
+              {ACTIVITY_OPTIONS.map((option, index) => {
+                const selected = activity === option.key
+                return (
+                  <TouchableOpacity
+                    key={option.key}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    style={[styles.optionRow, selected && styles.selected]}
+                    onPress={() => setActivity(option.key)}
+                  >
+                    <View style={styles.iconTile} accessible={false}>
+                      <View style={styles.bars}>
+                        {ACTIVITY_OPTIONS.map((level, bar) => (
+                          <View
+                            key={level.key}
+                            style={[styles.bar, { height: 5 + bar * 3 }, bar <= index && styles.barFilled]}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                    <View style={styles.optionCopy}>
+                      <Text style={[styles.optionLabel, selected && styles.selectedText]}>{t(option.labelKey)}</Text>
+                      <Text style={styles.optionDesc}>{t(option.descKey)}</Text>
+                    </View>
+                    <View style={[styles.radio, selected && styles.radioActive]} accessible={false}>
+                      {selected && <View style={styles.radioDot} />}
+                    </View>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
           </View>
 
-          <View style={{ height: 24 }} />
-
-          {/* Goal */}
-          <Text style={styles.sectionLabel}>{t('profileSetup.yourGoal')}</Text>
-          <View style={styles.pillRow}>
-            {GOAL_OPTIONS.map(opt => (
-              <TouchableOpacity
-                key={opt.key}
-                style={[styles.goalPill, goal === opt.key && styles.goalPillActive]}
-                onPress={() => setGoal(opt.key)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.goalPillTxt, goal === opt.key && styles.goalPillTxtActive]} numberOfLines={1} adjustsFontSizeToFit>{t(opt.labelKey)}</Text>
-                <Text style={[styles.goalPillDesc, goal === opt.key && { color: colors.accent }]} numberOfLines={2} adjustsFontSizeToFit>{t(opt.descKey)}</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={styles.section}>
+            <View style={styles.heading}>
+              <Target size={18} color={colors.accent} />
+              <Text accessibilityRole="header" style={styles.sectionTitle}>{t('profileSetup.yourGoal')}</Text>
+            </View>
+            <View style={styles.optionList}>
+              {GOAL_OPTIONS.map(option => {
+                const selected = goal === option.key
+                const Icon = GOAL_ICONS[option.key]
+                return (
+                  <TouchableOpacity
+                    key={option.key}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    style={[styles.optionRow, selected && styles.selected]}
+                    onPress={() => setGoal(option.key)}
+                  >
+                    <View style={styles.iconTile}>
+                      <Icon size={18} color={colors.accent} />
+                    </View>
+                    <View style={styles.optionCopy}>
+                      <Text style={[styles.optionLabel, selected && styles.selectedText]}>{t(option.labelKey)}</Text>
+                      <Text style={styles.optionDesc}>{t(option.descKey)}</Text>
+                    </View>
+                    <View style={[styles.radio, selected && styles.radioActive]} accessible={false}>
+                      {selected && <View style={styles.radioDot} />}
+                    </View>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
           </View>
 
-          {/* BMR preview */}
           {preview && (
             <View style={styles.previewCard}>
-              <Text style={styles.previewTitle}>{t('profileSetup.calculatedTargets')}</Text>
+              <Text accessibilityRole="header" style={styles.previewTitle}>{t('profileSetup.calculatedTargets')}</Text>
               <View style={styles.previewRow}>
                 <View style={styles.previewItem}>
-                  <Text style={[styles.previewValue, { color: '#C8893E' }]}>{preview.caloriesGoal.toLocaleString()}</Text>
+                  <Text style={styles.previewValue}>{preview.caloriesGoal.toLocaleString()}</Text>
                   <Text style={styles.previewLabel}>{t('profileSetup.kcalPerDay')}</Text>
                 </View>
                 <View style={styles.previewDivider} />
                 <View style={styles.previewItem}>
-                  <Text style={[styles.previewValue, { color: colors.warning }]}>{preview.proteinGoal}g</Text>
+                  <Text style={styles.previewValue}>{preview.proteinGoal} g</Text>
                   <Text style={styles.previewLabel}>{t('profileSetup.proteinPerDay')}</Text>
                 </View>
                 <View style={styles.previewDivider} />
                 <View style={styles.previewItem}>
-                  <Text style={[styles.previewValue, { color: colors.textSecondary }]}>{preview.tdee.toLocaleString()}</Text>
+                  <Text style={styles.previewValue}>{preview.tdee.toLocaleString()}</Text>
                   <Text style={styles.previewLabel}>{t('profileSetup.tdee')}</Text>
                 </View>
               </View>
             </View>
           )}
-
-          <View style={{ height: 24 }} />
-
-          <TouchableOpacity style={styles.btn} onPress={handleContinue} disabled={loading} activeOpacity={0.9}>
-            {loading ? <PawLoader color={colors.bg} /> : <Text style={styles.btnTxt}>{t('profileSetup.continueBtn')}</Text>}
-          </TouchableOpacity>
-
-          <View style={{ height: 16 }} />
-          <TouchableOpacity onPress={() => router.replace('/(tabs)/(home)')} activeOpacity={0.7} style={{ alignItems: 'center' }}>
-            <Text style={styles.skipTxt}>{t('profileSetup.skipForNow')}</Text>
-          </TouchableOpacity>
-          <View style={{ height: 16 }} />
         </ScrollView>
+
+        <View style={styles.footer}>
+          <View style={[styles.frame, styles.footerInner]}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('profileSetup.continueBtn')}
+              accessibilityState={{ busy: loading, disabled: loading }}
+              style={styles.btn}
+              onPress={handleContinue}
+              disabled={loading}
+            >
+              {loading ? <PawLoader color={colors.btnPrimaryText} /> : (
+                <>
+                  <Text style={styles.btnTxt}>{t('profileSetup.continueBtn')}</Text>
+                  <ArrowRight size={18} color={colors.btnPrimaryText} />
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
@@ -277,63 +355,84 @@ export default function ProfileSetupScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 32 },
-    title: { fontSize: 24, fontWeight: '700', color: c.textPrimary },
-    subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 4, lineHeight: 18 },
-    sectionLabel: { fontSize: 11, fontWeight: '700', color: c.textMuted, letterSpacing: 1.2, marginBottom: 10 },
-    form: { gap: 10 },
+    frame: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20 },
+    toolbar: {
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+      paddingTop: 6, paddingBottom: 8,
+    },
+    logo: { width: 42, height: 44 },
+    skip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 10 },
+    skipTxt: { fontSize: 13, fontWeight: '700', color: c.accent },
+    body: { flex: 1 },
+    scroll: { paddingTop: 4, paddingBottom: 24, gap: 26 },
+    hero: {
+      minHeight: 148, flexDirection: 'row', alignItems: 'center', gap: 8,
+      backgroundColor: c.accentBg, borderRadius: 22, borderWidth: 1, borderColor: c.borderMuted,
+      paddingHorizontal: 17, paddingVertical: 18, overflow: 'hidden',
+    },
+    heroCopy: { flex: 1, minWidth: 0, gap: 8 },
+    title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.7, color: c.textPrimary },
+    subtitle: { fontSize: 13, lineHeight: 19, color: c.textSecondary },
+    mascotBackdrop: {
+      width: 86, height: 86, borderRadius: 43, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: c.warningBg, borderWidth: 1, borderColor: c.borderMuted,
+    },
+    mascot: { width: 94, height: 94 },
+    section: { gap: 10 },
+    heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    sectionTitle: { flexShrink: 1, fontSize: 13, fontWeight: '800', letterSpacing: 0.65, color: c.textPrimary },
+    form: { gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     row: { flexDirection: 'row', gap: 10 },
-    inputError: { borderColor: c.error },
-    errorTxt: { fontSize: 12, color: c.error, marginTop: -4, marginLeft: 4 },
+    field: { minWidth: 0, gap: 5 },
+    fieldInRow: { flex: 1 },
+    fieldLabel: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
     input: {
-      backgroundColor: c.surface, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 14, paddingVertical: 13, fontSize: 14, color: c.textPrimary,
+      width: '100%', minWidth: 0, minHeight: 44, backgroundColor: c.bg,
+      borderRadius: 10, borderWidth: 1, borderColor: c.borderMuted,
+      paddingHorizontal: 12, paddingVertical: 9, fontSize: 16, color: c.textPrimary,
     },
-    pillRow: { flexDirection: 'row', gap: 10 },
+    inputFocused: { borderColor: c.accent },
+    inputError: { borderColor: c.error },
+    errorTxt: { fontSize: 12, color: c.error },
     pill: {
-      flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-      backgroundColor: c.surface, borderWidth: 1, borderColor: c.border,
+      flex: 1, minWidth: 0, minHeight: 44, borderRadius: 10, padding: 8,
+      alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.borderMuted,
+      backgroundColor: c.bg,
     },
-    pillActive: { borderColor: c.accent, backgroundColor: c.accentBg },
-    pillTxt: { fontSize: 14, fontWeight: '600', color: c.textSecondary },
-    pillTxtActive: { color: c.accent },
     optionList: { gap: 8 },
     optionRow: {
-      flexDirection: 'row', alignItems: 'center',
-      backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 14, paddingVertical: 12,
+      minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 11,
+      paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14,
+      borderWidth: 1, borderColor: c.border, backgroundColor: c.surface,
     },
-    optionRowActive: { borderColor: c.accent, backgroundColor: c.accentBg },
-    optionLabel: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
-    optionDesc: { fontSize: 12, color: c.textMuted, marginTop: 2 },
-    radio: {
-      width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: c.border,
-      alignItems: 'center', justifyContent: 'center',
-    },
+    optionCopy: { flex: 1, minWidth: 0, gap: 2 },
+    optionLabel: { fontSize: 14, fontWeight: '700', color: c.textPrimary },
+    optionDesc: { fontSize: 12, color: c.textSecondary },
+    selected: { borderColor: c.accent, backgroundColor: c.accentBg },
+    selectedText: { color: c.accent },
+    iconTile: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.elevated },
+    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
+    bar: { width: 3, borderRadius: 2, backgroundColor: c.borderMuted },
+    barFilled: { backgroundColor: c.accent },
+    radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: c.textMuted, alignItems: 'center', justifyContent: 'center' },
     radioActive: { borderColor: c.accent },
-    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.accent },
-    goalPill: {
-      flex: 1, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 12,
-      alignItems: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border,
-    },
-    goalPillActive: { borderColor: c.accent, backgroundColor: c.accentBg },
-    goalPillTxt: { fontSize: 13, fontWeight: '700', color: c.textSecondary },
-    goalPillTxtActive: { color: c.accent },
-    goalPillDesc: { fontSize: 10, color: c.textMuted, marginTop: 3, textAlign: 'center' },
+    radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent },
     previewCard: {
-      backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.border,
-      padding: 16, marginTop: 20, gap: 10,
+      backgroundColor: c.accentBg, borderRadius: 16, borderWidth: 1, borderColor: c.accent,
+      padding: 13, gap: 12,
     },
-    previewTitle: { fontSize: 12, fontWeight: '600', color: c.textSecondary, textAlign: 'center' },
+    previewTitle: { fontSize: 14, fontWeight: '700', color: c.textPrimary },
     previewRow: { flexDirection: 'row', alignItems: 'center' },
-    previewItem: { flex: 1, alignItems: 'center', gap: 2 },
-    previewValue: { fontSize: 22, fontWeight: '800' },
-    previewLabel: { fontSize: 11, color: c.textMuted },
-    previewDivider: { width: 1, height: 36, backgroundColor: c.border },
+    previewItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 3, paddingHorizontal: 3 },
+    previewValue: { fontSize: 20, fontWeight: '800', color: c.accent, textAlign: 'center' },
+    previewLabel: { fontSize: 11, color: c.textSecondary, textAlign: 'center' },
+    previewDivider: { width: 1, height: 34, backgroundColor: c.borderMuted },
+    footer: { borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg },
+    footerInner: { paddingTop: 10, paddingBottom: 10 },
     btn: {
-      backgroundColor: c.textPrimary, borderRadius: 12, paddingVertical: 15, alignItems: 'center',
+      minHeight: 50, flexDirection: 'row', gap: 9, justifyContent: 'center', alignItems: 'center',
+      backgroundColor: c.btnPrimary, borderRadius: 13, paddingVertical: 11, paddingHorizontal: 14,
     },
-    btnTxt: { fontSize: 15, fontWeight: '600', color: c.bg },
-    skipTxt: { fontSize: 13, fontWeight: '600', color: c.accent },
+    btnTxt: { fontSize: 15, fontWeight: '800', color: c.btnPrimaryText, flexShrink: 1, textAlign: 'center' },
   })
 }

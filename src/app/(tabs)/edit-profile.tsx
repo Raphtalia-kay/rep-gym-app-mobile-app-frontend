@@ -158,16 +158,21 @@ export default function EditProfileScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <TouchableOpacity
-            onPress={() => router.replace('/(tabs)/profile')}
-            hitSlop={8}
-            style={styles.backBtn}
-          >
-            <ChevronLeft size={22} color={colors.textPrimary} />
-          </TouchableOpacity>
-
-          <Text style={styles.title}>{t('editProfile.title')}</Text>
-          <Text style={styles.subtitle}>{t('editProfile.subtitle')}</Text>
+          <View style={styles.header}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              onPress={() => router.replace('/(tabs)/profile')}
+              hitSlop={8}
+              style={styles.backBtn}
+            >
+              <ChevronLeft size={22} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <View style={styles.headerCopy}>
+              <Text accessibilityRole="header" style={styles.title}>{t('editProfile.title')}</Text>
+              <Text style={styles.subtitle}>{t('editProfile.subtitle')}</Text>
+            </View>
+          </View>
           <View style={{ height: 32 }} />
 
           {loading ? (
@@ -217,9 +222,11 @@ function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
     scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 100 },
-    backBtn: { marginBottom: 32 },
-    title: { fontSize: 28, fontWeight: '700', color: c.textPrimary, textAlign: 'center' },
-    subtitle: { fontSize: 13, color: c.textSecondary, marginTop: 6, textAlign: 'center' },
+    header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    backBtn: { marginTop: 4 },
+    headerCopy: { flex: 1, minWidth: 0, gap: 4 },
+    title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.45, color: c.textPrimary },
+    subtitle: { fontSize: 13, color: c.textSecondary, lineHeight: 19 },
     form: { gap: 12 },
     errorTxt: { fontSize: 12, color: c.error, marginTop: 6, marginLeft: 4 },
     inputWrap: {

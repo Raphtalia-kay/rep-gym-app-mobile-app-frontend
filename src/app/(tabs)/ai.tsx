@@ -6,7 +6,7 @@ import {
 import { Image } from 'expo-image'
 import { useNavigation } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Sparkles, Send, Mic } from 'lucide-react-native'
+import { Beef, ChevronRight, Dumbbell, History as HistoryIcon, Mic, Send, Sparkles } from 'lucide-react-native'
 import { isAxiosError } from 'axios'
 import { randomUUID } from 'expo-crypto'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +19,13 @@ import TabHeader from '@/components/TabHeader'
 import { DictationControls } from '@/components/DictationControls'
 import { useDictation } from '@/hooks/use-dictation'
 
-const STARTER_PROMPTS = ['proteinToday', 'lastWorkout', 'logSet'] as const
+const COMPOSER_CONTROL_SIZE = 48
+
+const STARTER_PROMPTS = [
+  { key: 'proteinToday', Icon: Beef },
+  { key: 'lastWorkout', Icon: HistoryIcon },
+  { key: 'logSet', Icon: Dumbbell },
+] as const
 
 /**
  * AI cat on the empty chat: one still frame + a slow, smooth float done in code.
@@ -197,6 +203,7 @@ function CoachChat({ userId }: { userId: string }) {
   const styles = isDark ? darkStyles : lightStyles
   const [turns, setTurns] = useState<Turn[]>([])
   const [input, setInput] = useState('')
+  const [composerFocused, setComposerFocused] = useState(false)
   const inputField = useRef<ComponentRef<typeof TextInput>>(null)
   const wasEditing = useRef(false)
   const navigation = useNavigation()
@@ -314,6 +321,9 @@ function CoachChat({ userId }: { userId: string }) {
     }
   }
 
+  const composerValue = dictation.capture?.preview ?? input
+  const composerLabel = t('coach.placeholder')
+  const isWeb = Platform.OS === 'web'
   const canSend = !!input.trim() && !sending && !retry && !capturing && !dictation.notice
   const retryTime = retryAfter === null ? null : new Date(retryAfter).toLocaleTimeString(i18n.language)
 
@@ -334,12 +344,13 @@ function CoachChat({ userId }: { userId: string }) {
             <Text style={styles.emptyText}>{t('coach.empty')}</Text>
             {!input.trim() && !capturing && !dictation.notice && (
               <View style={styles.starterPrompts}>
-                {STARTER_PROMPTS.map(key => {
+                {STARTER_PROMPTS.map(({ key, Icon }) => {
                   const prompt = t(`coach.prompts.${key}`)
                   return (
                     <TouchableOpacity
                       key={key}
                       accessibilityRole="button"
+                      accessibilityLabel={prompt}
                       activeOpacity={0.75}
                       style={styles.starterButton}
                       onPress={() => {
@@ -348,7 +359,13 @@ function CoachChat({ userId }: { userId: string }) {
                         inputField.current?.focus()
                       }}
                     >
+                      <View style={styles.starterIcon} aria-hidden>
+                        <Icon size={17} color={colors.accent} />
+                      </View>
                       <Text style={styles.starterText}>{prompt}</Text>
+                      <View aria-hidden>
+                        <ChevronRight size={16} color={colors.textMuted} />
+                      </View>
                     </TouchableOpacity>
                   )
                 })}
@@ -396,20 +413,34 @@ function CoachChat({ userId }: { userId: string }) {
           <DictationControls dictation={dictation} onStart={accept => dictation.start(input, accept)} />
         )}
         <View style={styles.inputBar}>
-          <View style={styles.inputWrap}>
+          <View style={[
+            styles.inputWrap,
+            !composerValue && styles.emptyInputWrap,
+            composerFocused && styles.inputWrapFocused,
+          ]}>
             <TextInput
               ref={inputField}
-              style={styles.inputField}
-              value={dictation.capture?.preview ?? input}
+              style={[styles.inputField, !composerValue && styles.emptyInputField]}
+              onFocus={() => setComposerFocused(true)}
+              onBlur={() => setComposerFocused(false)}
+              underlineColorAndroid="transparent"
+              value={composerValue}
               readOnly={capturing}
               onChangeText={value => { if (!dictation.isCapturing()) setInput(value) }}
-              placeholder={t('coach.placeholder')}
+              accessibilityLabel={composerLabel}
+              placeholder={isWeb ? undefined : composerLabel}
               placeholderTextColor={colors.textMuted}
               multiline
+              rows={isWeb && !composerValue ? 1 : undefined}
               maxLength={1000}
               returnKeyType="send"
               onSubmitEditing={() => { if (canSend) void send() }}
             />
+            {isWeb && !composerValue && (
+              <View style={styles.placeholderOverlay} pointerEvents="none" aria-hidden>
+                <Text style={styles.placeholderText}>{composerLabel}</Text>
+              </View>
+            )}
           </View>
           {dictation.available && (
             <TouchableOpacity
@@ -429,7 +460,9 @@ function CoachChat({ userId }: { userId: string }) {
             disabled={!canSend}
             accessibilityLabel={t('coach.send')}
           >
-            <Send size={18} color={colors.accentText} />
+            <View style={styles.sendIcon} aria-hidden>
+              <Send size={18} color={colors.accentText} />
+            </View>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -460,30 +493,57 @@ function makeStyles(c: ThemeColors) {
     },
     inputWrap: {
       flex: 1, backgroundColor: c.elevated,
-      borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10,
+      minHeight: COMPOSER_CONTROL_SIZE, justifyContent: 'center', borderRadius: COMPOSER_CONTROL_SIZE / 2,
+      borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 15, paddingVertical: 9,
     },
-    inputField: { fontSize: 15, lineHeight: 21, color: c.textPrimary, maxHeight: 80 },
+    emptyInputWrap: { height: COMPOSER_CONTROL_SIZE },
+    inputWrapFocused: { borderColor: c.accent },
+    inputField: {
+      fontSize: 15, lineHeight: 21, color: c.textPrimary, minHeight: 24, maxHeight: 80,
+      padding: 0, includeFontPadding: false, textAlignVertical: 'center',
+      ...Platform.select({
+        web: { fieldSizing: 'content', outlineStyle: 'solid', outlineWidth: 0 },
+      }),
+    },
+    // Collapse the multiline field immediately when a draft is cleared or sent.
+    emptyInputField: { height: 24 },
+    placeholderOverlay: {
+      position: 'absolute', top: 0, bottom: 0, left: 15, right: 15,
+      justifyContent: 'center',
+    },
+    placeholderText: {
+      fontSize: 15, color: c.textMuted, includeFontPadding: false,
+      transform: [{ translateY: -1 }],
+    },
     micBtn: {
-      width: 48, height: 48, borderRadius: 24, backgroundColor: c.elevated,
+      width: COMPOSER_CONTROL_SIZE, height: COMPOSER_CONTROL_SIZE, borderRadius: COMPOSER_CONTROL_SIZE / 2, backgroundColor: c.elevated,
       alignItems: 'center', justifyContent: 'center',
     },
     micActive: { borderWidth: 1, borderColor: c.accent },
     sendBtn: {
-      width: 48, height: 48, borderRadius: 24,
+      width: COMPOSER_CONTROL_SIZE, height: COMPOSER_CONTROL_SIZE, borderRadius: COMPOSER_CONTROL_SIZE / 2,
       backgroundColor: c.accent,
       alignItems: 'center', justifyContent: 'center',
     },
+    // The paper plane has more visual weight at its upper-right edge.
+    sendIcon: { transform: [{ translateX: -1 }, { translateY: 1.5 }] },
     sendBtnDisabled: { opacity: 0.4 },
     emptyScroll: { flex: 1 },
-    emptyState: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 24 },
-    emptyCat: { width: 120, height: 120 },
+    emptyState: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
+    // Tighten the transparent space around the cat artwork.
+    emptyCat: { width: 224, height: 224, marginTop: -32, marginBottom: -12 },
     emptyText: { fontSize: 14, color: c.textSecondary, textAlign: 'center', marginTop: 10 },
     starterPrompts: { width: '100%', maxWidth: 320, gap: 8, marginTop: 20 },
     starterButton: {
-      minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 10,
-      backgroundColor: c.surface, borderWidth: 1, borderColor: c.borderMuted, borderRadius: 12,
+      minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10,
+      paddingHorizontal: 10, paddingVertical: 8,
+      backgroundColor: c.surface, borderWidth: 1, borderColor: c.borderMuted, borderRadius: 15,
     },
-    starterText: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    starterIcon: {
+      width: 30, height: 30, borderRadius: 9, backgroundColor: c.accentBg,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    starterText: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.textPrimary },
   })
 }
 

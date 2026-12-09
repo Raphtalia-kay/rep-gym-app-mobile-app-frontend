@@ -437,7 +437,7 @@
     "title": "编辑资料",
     "subtitle": "更新您的个人信息",
     "yourName": "您的姓名",
-    "weightKg": "体重 (千克)",
+    "weightWithUnit": "体重 ({{unit}})",
     "heightCm": "身高 (厘米)",
     "age": "年龄",
     "gender": "性别",

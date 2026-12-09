@@ -10,18 +10,21 @@ import { ChevronLeft, User, Scale, Ruler, Cake, Users, ChevronDown, Check } from
 import { useRouter } from 'expo-router'
 import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
+import { getUnit, toDisplay, toKg, type WeightUnit } from '@/lib/unit'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { checkPersonName, checkNumber, onlyDecimal, onlyInt, limitLength, NAME_MAX } from '@/lib/validation'
 
 type FieldKey = 'name' | 'weight' | 'height' | 'age' | 'gender'
 
-const FIELDS: { key: FieldKey; placeholder: string; kbType: string; Icon: any }[] = [
-  { key: 'name',   placeholder: 'Your name',   kbType: 'default',    Icon: User  },
-  { key: 'weight', placeholder: 'Weight (kg)', kbType: 'numeric',    Icon: Scale },
-  { key: 'height', placeholder: 'Height (cm)', kbType: 'numeric',    Icon: Ruler },
-  { key: 'age',    placeholder: 'Age',         kbType: 'number-pad', Icon: Cake  },
-]
+const FIELDS = [
+  { key: 'name', labelKey: 'common.name', keyboardType: 'default', Icon: User },
+  { key: 'weight', labelKey: 'profile.weightLabel', keyboardType: 'decimal-pad', Icon: Scale },
+  { key: 'height', labelKey: 'profile.heightLabel', keyboardType: 'decimal-pad', Icon: Ruler },
+  { key: 'age', labelKey: 'profile.ageLabel', keyboardType: 'number-pad', Icon: Cake },
+] as const
+
+const FIELD_ROWS = [[FIELDS[0]], [FIELDS[1], FIELDS[2]], [FIELDS[3]]] as const
 
 const GENDER_OPTIONS = ['male', 'female', 'other']
 
@@ -35,13 +38,24 @@ function GenderDropdown({ value, onChange, colors, styles }: {
 
   return (
     <>
-      <TouchableOpacity style={styles.inputWrap} onPress={() => setOpen(true)} activeOpacity={0.7}>
-        <Users size={18} color={colors.textMuted} style={styles.inputIcon} />
-        <Text style={[styles.input, { paddingVertical: 15 }, !value && { color: colors.textMuted }]}>
-          {label || t('editProfile.gender')}
-        </Text>
-        <ChevronDown size={16} color={colors.textMuted} />
-      </TouchableOpacity>
+      <View style={styles.genderField}>
+        <Text style={styles.fieldLabel}>{t('editProfile.gender')}</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t('editProfile.gender')}
+          accessibilityState={{ expanded: open }}
+          accessibilityValue={{ text: label }}
+          style={[styles.inputWrap, open && styles.inputFocused]}
+          onPress={() => setOpen(true)}
+          activeOpacity={0.7}
+        >
+          <Users size={16} color={colors.accent} />
+          <Text style={[styles.input, !value && { color: colors.textMuted }]}>
+            {label || t('editProfile.selectGender')}
+          </Text>
+          <ChevronDown size={16} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <TouchableWithoutFeedback onPress={() => setOpen(false)}>
@@ -83,21 +97,29 @@ export default function EditProfileScreen() {
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const [values, setValues] = useState<Record<FieldKey, string>>({
-    name: '', weight: '', height: '', age: '', gender: '',
+    name: user?.name ?? '', weight: '', height: '', age: '', gender: '',
   })
+  const [unit, setUnit] = useState<WeightUnit>('kg')
+  const [initialWeight, setInitialWeight] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [focusedField, setFocusedField] = useState<FieldKey | null>(null)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
 
   useEffect(() => {
-    if (user?.name) setValues(v => ({ ...v, name: user.name }))
-    api.get('/api/profile').then(res => {
+    const unitRequest = getUnit().then(preference => {
+      setUnit(preference)
+      return preference
+    })
+    Promise.all([unitRequest, api.get('/api/profile')]).then(([preference, res]) => {
       const d = res.data ?? {}
       const p = d.profile ?? d
+      const displayWeight = p.weight != null ? String(toDisplay(p.weight, preference)) : ''
+      setInitialWeight(displayWeight)
       setValues(v => ({
         ...v,
         name:   d.name ?? v.name,
-        weight: p.weight != null ? String(p.weight) : v.weight,
+        weight: displayWeight,
         height: p.height != null ? String(p.height) : v.height,
         age:    p.age    != null ? String(p.age)    : v.age,
         gender: p.gender ?? v.gender,
@@ -117,7 +139,12 @@ export default function EditProfileScreen() {
   function checkField(key: FieldKey, v: string): string | undefined {
     switch (key) {
       case 'name':   return checkPersonName(t, v) ?? undefined
-      case 'weight': return checkNumber(t, 'bodyWeight', v) ?? undefined
+      case 'weight': {
+        if (!v || v === initialWeight) return undefined
+        return checkNumber(t, 'bodyWeight', v, { unit })
+          ?? checkNumber(t, 'bodyWeight', String(toKg(Number(v), unit)))
+          ?? undefined
+      }
       case 'height': return checkNumber(t, 'height', v) ?? undefined
       case 'age':    return checkNumber(t, 'age', v, { integer: true }) ?? undefined
       default:       return undefined
@@ -137,11 +164,11 @@ export default function EditProfileScreen() {
     try {
       const body: Record<string, any> = {}
       if (values.name.trim()) body.name = values.name.trim().replace(/\s+/g, ' ')
-      if (values.weight) body.weight = parseFloat(values.weight)
+      if (values.weight && values.weight !== initialWeight) body.weight = toKg(Number(values.weight), unit)
       if (values.height) body.height = parseFloat(values.height)
       if (values.age)    body.age    = parseInt(values.age)
       if (values.gender) body.gender = values.gender
-      await api.put('/api/profile', body)
+      if (Object.keys(body).length) await api.put('/api/profile', body)
       if (body.name) updateUser({ name: body.name })
       router.replace('/(tabs)/profile')
     } catch {
@@ -173,40 +200,60 @@ export default function EditProfileScreen() {
               <Text style={styles.subtitle}>{t('editProfile.subtitle')}</Text>
             </View>
           </View>
-          <View style={{ height: 32 }} />
 
           {loading ? (
             <PawLoader color={colors.accent} />
           ) : (
             <View style={styles.form}>
-              {FIELDS.map(f => (
-                <View key={f.key}>
-                <View style={[styles.inputWrap, errors[f.key] && { borderColor: colors.error }]}>
-                  <f.Icon size={18} color={errors[f.key] ? colors.error : colors.textMuted} style={styles.inputIcon} />
-                  <TextInput
-                    style={styles.input}
-                    value={values[f.key]}
-                    onChangeText={v => set(f.key, v)}
-                    onBlur={() => setErrors(e => ({ ...e, [f.key]: checkField(f.key, values[f.key]) }))}
-                    keyboardType={f.kbType as any}
-                    placeholder={
-                      f.key === 'name'   ? t('editProfile.yourName') :
-                      f.key === 'weight' ? t('editProfile.weightKg') :
-                      f.key === 'height' ? t('editProfile.heightCm') :
-                      t('editProfile.age')
-                    }
-                    placeholderTextColor={colors.textMuted}
-                  />
-                </View>
-                {!!errors[f.key] && <Text style={styles.errorTxt}>{errors[f.key]}</Text>}
+              {FIELD_ROWS.map(row => (
+                <View key={row[0].key} style={styles.fieldRow}>
+                  {row.map(({ key, labelKey, keyboardType, Icon }) => {
+                    const label = t(labelKey)
+                    const fieldUnit = key === 'weight' ? unit : key === 'height' ? 'cm' : undefined
+                    const inputLabel = key === 'weight' ? t('editProfile.weightWithUnit', { unit })
+                      : key === 'height' ? t('editProfile.heightCm') : label
+                    return (
+                      <View key={key} style={styles.field}>
+                        <Text style={styles.fieldLabel}>{label}</Text>
+                        <View style={[
+                          styles.inputWrap,
+                          focusedField === key && styles.inputFocused,
+                          !!errors[key] && styles.inputError,
+                        ]}>
+                          <Icon size={16} color={errors[key] ? colors.error : colors.accent} />
+                          <TextInput
+                            accessibilityLabel={inputLabel}
+                            style={styles.input}
+                            value={values[key]}
+                            onChangeText={value => set(key, value)}
+                            onFocus={() => setFocusedField(key)}
+                            onBlur={() => {
+                              setFocusedField(null)
+                              setErrors(current => ({ ...current, [key]: checkField(key, values[key]) }))
+                            }}
+                            keyboardType={keyboardType}
+                          />
+                          {fieldUnit && <Text style={styles.inputUnit}>{fieldUnit}</Text>}
+                        </View>
+                        {!!errors[key] && (
+                          <Text accessibilityLiveRegion="polite" style={styles.errorTxt}>{errors[key]}</Text>
+                        )}
+                      </View>
+                    )
+                  })}
                 </View>
               ))}
               <GenderDropdown value={values.gender} onChange={v => set('gender', v)} colors={colors} styles={styles} />
             </View>
           )}
 
-          <View style={{ height: 32 }} />
-          <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving} activeOpacity={0.9}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.saveBtn, (loading || saving) && styles.saveBtnDisabled]}
+            onPress={handleSave}
+            disabled={loading || saving}
+            activeOpacity={0.9}
+          >
             {saving
               ? <PawLoader color={colors.btnPrimaryText} label={t('common.saving')} />
               : <Text style={styles.saveTxt}>{t('common.save')}</Text>
@@ -221,29 +268,41 @@ export default function EditProfileScreen() {
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: c.bg },
-    scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 100 },
+    scroll: {
+      width: '100%', maxWidth: 520, alignSelf: 'center',
+      paddingHorizontal: 20, paddingTop: 16, paddingBottom: 44, gap: 24,
+    },
     header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     backBtn: { marginTop: 4 },
     headerCopy: { flex: 1, minWidth: 0, gap: 4 },
     title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.45, color: c.textPrimary },
     subtitle: { fontSize: 13, color: c.textSecondary, lineHeight: 19 },
-    form: { gap: 12 },
-    errorTxt: { fontSize: 12, color: c.error, marginTop: 6, marginLeft: 4 },
+    form: { gap: 16 },
+    fieldRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    field: { flex: 1, minWidth: 0, gap: 6 },
+    genderField: { gap: 6 },
+    fieldLabel: { color: c.textPrimary, fontSize: 13, fontWeight: '700' },
+    errorTxt: { fontSize: 12, color: c.error },
     inputWrap: {
-      flexDirection: 'row', alignItems: 'center',
-      backgroundColor: c.surface,
-      borderRadius: 12, borderWidth: 1, borderColor: c.border,
-      paddingHorizontal: 14,
+      minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 7,
+      backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.borderMuted,
+      paddingHorizontal: 9,
     },
-    inputIcon: { marginRight: 10 },
+    inputFocused: { borderColor: c.accent },
+    inputError: { borderColor: c.error },
+    inputUnit: {
+      borderRadius: 6, backgroundColor: c.elevated, paddingHorizontal: 5, paddingVertical: 4,
+      fontSize: 11, fontWeight: '600', color: c.textSecondary,
+    },
     input: {
-      flex: 1, paddingVertical: 15,
-      fontSize: 15, color: c.textPrimary,
+      flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 0,
+      fontSize: 16, color: c.textPrimary,
     },
     saveBtn: {
-      backgroundColor: c.btnPrimary, borderRadius: 12,
-      paddingVertical: 16, alignItems: 'center',
+      minHeight: 48, backgroundColor: c.btnPrimary, borderRadius: 13,
+      paddingVertical: 13, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center',
     },
-    saveTxt: { fontSize: 15, fontWeight: '700', color: c.btnPrimaryText },
+    saveBtnDisabled: { opacity: 0.55 },
+    saveTxt: { fontSize: 16, fontWeight: '700', color: c.btnPrimaryText },
   })
 }

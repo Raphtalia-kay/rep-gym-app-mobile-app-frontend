@@ -87,46 +87,65 @@ function AILabel({ colors }: { colors: ThemeColors }) {
   )
 }
 
+const TYPING_WAVE_PULSE = [0, 0.45, 1, 0.45]
+const TYPING_WAVE_INPUT = Array.from({ length: 13 }, (_, frame) => frame / 12)
+
 function TypingIndicator({ colors }: { colors: ThemeColors }) {
   const { t } = useTranslation()
   const [phase] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     let active = true
+    let preferenceChanged = false
     const loop = Animated.loop(Animated.timing(phase, {
       toValue: 1,
-      duration: 1200,
+      duration: 1050,
       easing: Easing.linear,
       useNativeDriver: true,
       isInteraction: false,
-    }))
+    }), { iterations: -1 })
     function updateMotion(reduce: boolean) {
       if (!active) return
+      loop.stop()
       loop.reset()
       if (!reduce) loop.start()
     }
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', updateMotion)
-    AccessibilityInfo.isReduceMotionEnabled().then(updateMotion).catch(() => {})
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', reduce => {
+      preferenceChanged = true
+      updateMotion(reduce)
+    })
+    void AccessibilityInfo.isReduceMotionEnabled().then(reduce => {
+      if (!preferenceChanged) updateMotion(reduce)
+    }).catch(() => {})
     return () => {
       active = false
-      subscription.remove()
+      subscription?.remove()
       loop.stop()
+      phase.setValue(0)
     }
   }, [phase])
 
   return (
     <View style={typingStyles.container}>
       <AILabel colors={colors} />
-      <View accessible accessibilityRole="progressbar" accessibilityLabel={t('coach.thinking')} style={typingStyles.dots}>
-        {[0.12, 0.32, 0.52].map(start => (
-          <Animated.View key={start} style={[typingStyles.dot, {
-            backgroundColor: colors.textSecondary,
-            opacity: phase.interpolate({
-              inputRange: [0, start, start + 0.14, start + 0.32, 1],
-              outputRange: [0.45, 0.45, 1, 0.45, 0.45],
-            }),
-          }]} />
-        ))}
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('coach.thinking')}
+        style={[typingStyles.dots, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      >
+        {[0, 4, 8].map(offset => {
+          const pulse = TYPING_WAVE_INPUT.map((_, frame) => TYPING_WAVE_PULSE[frame - offset] ?? 0)
+          return (
+            <Animated.View key={offset} style={[typingStyles.dot, {
+              backgroundColor: colors.accent,
+              opacity: phase.interpolate({ inputRange: TYPING_WAVE_INPUT, outputRange: pulse.map(height => 0.65 + 0.35 * height) }),
+              transform: [{
+                translateY: phase.interpolate({ inputRange: TYPING_WAVE_INPUT, outputRange: pulse.map(height => -4 * height) }),
+              }],
+            }]} />
+          )
+        })}
       </View>
     </View>
   )
@@ -134,7 +153,7 @@ function TypingIndicator({ colors }: { colors: ThemeColors }) {
 
 const typingStyles = StyleSheet.create({
   container: { alignItems: 'flex-start', marginBottom: 14 },
-  dots: { flexDirection: 'row', gap: 5, alignItems: 'center', height: 30 },
+  dots: { flexDirection: 'row', gap: 6, alignItems: 'center', height: 32, paddingHorizontal: 13, borderRadius: 16, borderWidth: 1 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 })
 

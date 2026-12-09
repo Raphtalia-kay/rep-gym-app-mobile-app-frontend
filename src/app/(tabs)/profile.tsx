@@ -18,6 +18,7 @@ import i18n, { localeCode } from '@/lib/i18n'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import TabHeader from '@/components/TabHeader'
 import { api } from '@/lib/api'
+import { getUnit, toDisplay, type WeightUnit } from '@/lib/unit'
 import CatAvatar, { VARIANT_COUNT } from '@/components/CatAvatar'
 import Animated, {
   useSharedValue, useAnimatedStyle, withTiming, Easing,
@@ -30,6 +31,7 @@ function formatSteps(n: number): string {
 }
 
 type ProfileData = {
+  name?: string
   targets?: { proteinGoal: number; stepsGoal: number }
   weight?: number
   height?: number
@@ -86,6 +88,7 @@ export default function ProfileScreen() {
   const styles = isDark ? darkStyles : lightStyles
   const { t } = useTranslation()
   const [profile, setProfile] = useState<ProfileData>({})
+  const [unit, setUnit] = useState<WeightUnit>('kg')
   const [streak, setStreak] = useState({ current: 0, best: 0 })
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -155,6 +158,7 @@ export default function ProfileScreen() {
       ])
       const d = profileRes.data ?? {}
       setProfile({
+        name: d.name,
         targets: d.targets,
         weight: d.profile?.weight,
         height: d.profile?.height,
@@ -167,6 +171,7 @@ export default function ProfileScreen() {
 
   useFocusEffect(useCallback(() => {
     setLoading(true)
+    void getUnit().then(setUnit)
     load().finally(() => setLoading(false))
   }, [load]))
 
@@ -205,7 +210,7 @@ export default function ProfileScreen() {
               <Pencil size={10} color="#fff" strokeWidth={2.5} />
             </View>
           </TouchableOpacity>
-          <Text style={styles.name}>{user?.name ?? '—'}</Text>
+          <Text style={styles.name}>{profile.name ?? user?.name ?? '—'}</Text>
           {!!user?.email && <Text style={styles.emailTxt} numberOfLines={1}>{user.email}</Text>}
           {!!joinLabel && <Text style={styles.joinedTxt}>{joinLabel}</Text>}
         </View>
@@ -275,7 +280,7 @@ export default function ProfileScreen() {
                 <View style={styles.infoCard}>
                   {(profile.weight || profile.height || profile.age || profile.gender) ? (
                     [
-                      { label: t('profile.weightLabel'), value: profile.weight ? `${profile.weight} kg` : null },
+                      { label: t('profile.weightLabel'), value: profile.weight ? `${toDisplay(profile.weight, unit)} ${unit}` : null },
                       { label: t('profile.heightLabel'), value: profile.height ? `${profile.height} cm` : null },
                       { label: t('profile.ageLabel'), value: profile.age ? `${profile.age}` : null },
                       { label: t('profile.genderLabel'), value: profile.gender ?? null },

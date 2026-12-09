@@ -437,7 +437,7 @@
     "title": "Edit profile",
     "subtitle": "Update your personal info",
     "yourName": "Your name",
-    "weightKg": "Weight (kg)",
+    "weightWithUnit": "Weight ({{unit}})",
     "heightCm": "Height (cm)",
     "age": "Age",
     "gender": "Gender",

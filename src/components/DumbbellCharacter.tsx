@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { View, type ImageStyle } from 'react-native'
 import { Image } from 'expo-image'
 
 export type GymCatPose =
@@ -53,21 +53,45 @@ const GIRL: Record<GymCatPose, number> = {
   leg:       require('@/assets/images/cats/rep-cat-leg-girl.webp'),
 }
 
+type ArtworkBounds = readonly [left: number, top: number, right: number, bottom: number]
+
+// Visible bounds across all frames of each 480 × 480 workout animation.
+const WORKOUT_ARTWORK: Partial<Record<GymCatPose, { boy: ArtworkBounds; girl: ArtworkBounds }>> = {
+  workout: { boy: [90, 138, 399, 405], girl: [102, 137, 386, 412] },
+  push: { boy: [16, 89, 464, 391], girl: [16, 111, 464, 368] },
+  pull: { boy: [16, 29, 464, 451], girl: [16, 27, 464, 453] },
+  leg: { boy: [16, 40, 464, 398], girl: [16, 61, 464, 377] },
+}
+
 type Props = {
   size?: number
   pose?: GymCatPose
   isDark?: boolean
+  fitWorkoutArtwork?: boolean
   /** Screen-reader / web alt text */
   label?: string
 }
 
-export default function GymCat({ size = 120, pose = 'default', isDark = false, label = 'REP cat mascot' }: Props) {
+export default function GymCat({ size = 120, pose = 'default', isDark = false, fitWorkoutArtwork = false, label = 'REP cat mascot' }: Props) {
   const source = isDark ? GIRL[pose] : BOY[pose]
+  const bounds = fitWorkoutArtwork ? WORKOUT_ARTWORK[pose]?.[isDark ? 'girl' : 'boy'] : undefined
+  let imageStyle: ImageStyle = { width: size, height: size }
+  if (bounds) {
+    const [left, top, right, bottom] = bounds
+    const scale = (size * 0.75) / Math.max(right - left, bottom - top)
+    imageStyle = {
+      position: 'absolute',
+      width: 480 * scale,
+      height: 480 * scale,
+      left: (size - (left + right) * scale) / 2,
+      top: (size - (top + bottom) * scale) / 2,
+    }
+  }
   return (
     <View style={{ width: size, height: size }}>
       <Image
         source={source}
-        style={{ width: size, height: size }}
+        style={imageStyle}
         contentFit="contain"
         accessible
         accessibilityLabel={label}

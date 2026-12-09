@@ -944,6 +944,8 @@ export default function WorkoutScreen() {
     setSelectedSplitId(splitId)
   }
 
+  const selectedSplitName = splits.find(split => split.id === selectedSplitId)?.name
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <TabHeader title={t('workout.title')} />
@@ -1038,12 +1040,11 @@ export default function WorkoutScreen() {
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
             {exerciseGroups.length === 0 ? (
               <View style={styles.emptyState}>
-                <GymCat size={160} pose={splitCatPose(splits.find(s => s.id === selectedSplitId)?.name)} isDark={isDark} />
-                <Text style={styles.emptyTitle}>
-                  {selectedSplitId && selectedSplitId !== 'all'
-                    ? `Start your ${splits.find(s => s.id === selectedSplitId)?.name ?? ''} session`
-                    : t('workout.startSession')}
-                </Text>
+                <GymCat size={160} pose={splitCatPose(selectedSplitName)} isDark={isDark} fitWorkoutArtwork />
+                <View style={styles.emptyHeading}>
+                  <Text accessibilityRole="header" style={styles.emptyTitle}>{t('workout.startSession')}</Text>
+                  {!!selectedSplitName && <Text style={styles.emptySplitName}>{selectedSplitName}</Text>}
+                </View>
                 <Text style={styles.emptySubtitle}>{t('workout.logOneByOne')}</Text>
                 <TouchableOpacity
                   style={styles.emptyAddBtn}
@@ -1334,7 +1335,9 @@ function makeStyles(c: ThemeColors) {
       flex: 1, alignItems: 'center', justifyContent: 'center',
       paddingTop: 20, paddingBottom: 40, gap: 10,
     },
-    emptyTitle: { fontSize: 22, fontWeight: '700', color: c.textPrimary, marginTop: 8 },
+    emptyHeading: { width: '100%', maxWidth: 360, marginTop: 8, gap: 4 },
+    emptyTitle: { fontSize: 22, fontWeight: '700', color: c.textPrimary, textAlign: 'center' },
+    emptySplitName: { fontSize: 15, fontWeight: '600', color: c.accent, textAlign: 'center' },
     emptySubtitle: { fontSize: 14, color: c.textSecondary, textAlign: 'center', marginBottom: 8 },
     emptyAddBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 8,

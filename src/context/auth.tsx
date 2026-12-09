@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { Platform } from 'react-native'
 import axios from 'axios'
 import { api, GYM_API_URL, saveSession, clearSession, getSession } from '@/lib/api'
 import i18n from '@/lib/i18n'
@@ -104,8 +105,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     try {
-      await api.post('/api/auth/sign-out', {}) // empty JSON body: without it axios drops Content-Type and the server returns 415
-    } catch (e) { console.error(e) }
+      const session = await getSession()
+      if (session) {
+        // Better Auth revokes the stored session. The API client sends a short-lived JWT.
+        await axios.post(`${BASE_URL}/api/auth/sign-out`, {}, {
+          headers: {
+            Authorization: `Bearer ${session}`,
+            ...(Platform.OS === 'web' ? {} : { Origin: new URL(BASE_URL).origin }),
+          },
+          timeout: 15000,
+        })
+      }
+    } catch {
+      // Clear the local session even if server revocation fails.
+    }
     await clearSession()
     setUser(null)
   }

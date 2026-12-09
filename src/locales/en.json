@@ -395,6 +395,7 @@
     "customAmount": "Custom amount",
     "amountMl": "Amount (ml)",
     "noWaterToday": "No water logged today",
+    "noWaterOnThisDay": "No water logged this day",
     "tapCupToLog": "Tap a cup size above to log water",
     "breakfast": "Breakfast",
     "lunch": "Lunch",

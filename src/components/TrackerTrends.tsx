@@ -7,17 +7,21 @@ import { api } from '@/lib/api'
 
 /**
  * Shared pieces for the tracker screens (Steps, Water, Protein, Calories):
- *   ViewSwitch  – "Today | Trends" at the top, so the chart never makes the logging screen longer
+ *   ViewSwitch  – Date label and Trends at the top, so the chart never makes the logging screen longer
  *   TrendCard   – the card the chart sits in
  *   MetricTrend – W / M / 6M / Y daily-average chart for water / protein / calories
  */
 export type TrackerView = 'today' | 'trends'
 
-export function ViewSwitch({ value, onChange }: { value: TrackerView; onChange: (v: TrackerView) => void }) {
+export function ViewSwitch({ value, onChange, dateLabel }: {
+  value: TrackerView
+  onChange: (v: TrackerView) => void
+  dateLabel: string
+}) {
   const { t } = useTranslation()
   const { colors, isDark } = useTheme()
   const opts: { v: TrackerView; label: string }[] = [
-    { v: 'today', label: t('common.today') },
+    { v: 'today', label: dateLabel },
     { v: 'trends', label: t('common.trends') },
   ]
   return (

@@ -17,6 +17,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
+import { shiftTrackerDate } from '@/lib/trackerDate'
 
 const CAL_COLOR = '#C8893E'
 
@@ -91,7 +92,7 @@ export default function CaloriesScreen() {
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
-  const [view, setView] = useState<TrackerView>('today') // Today = logging screen, Trends = chart only
+  const [view, setView] = useState<TrackerView>('today')
   const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<MealsData>({ date, entries: [], caloriesTotal: 0 })
   const [goal, setGoal] = useState(2000)
@@ -101,18 +102,14 @@ export default function CaloriesScreen() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; calories: number } | null>(null)
   const [showCalendar, setShowCalendar] = useState(false)
 
-  function shiftDate(d: string, days: number) {
-    const dt = new Date(d)
-    dt.setDate(dt.getDate() + days)
-    return dt.toISOString().split('T')[0]
-  }
-
   function formatDateLabel(d: string) {
     if (d === today) return t('common.today')
-    if (d === shiftDate(today, -1)) return t('common.yesterday')
+    if (d === shiftTrackerDate(today, -1)) return t('common.yesterday')
     const [y, m, day] = d.split('-').map(Number)
     return new Date(y, m - 1, day).toLocaleDateString(localeCode(i18n.language), { day: 'numeric', month: 'short' })
   }
+
+  const dateLabel = formatDateLabel(date)
 
   const load = useCallback(async () => {
     try {
@@ -201,7 +198,7 @@ export default function CaloriesScreen() {
           <Text style={styles.title}>{t('nutrition.calories')}</Text>
           <View style={{ flex: 1 }} />
           {view === 'today' && <View style={styles.dateNav}>
-            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
+            <TouchableOpacity onPress={() => setDate(d => shiftTrackerDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
@@ -211,15 +208,15 @@ export default function CaloriesScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
               <Calendar size={12} color={CAL_COLOR} />
-              <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+              <Text style={styles.dateNavTxt}>{dateLabel}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, 1))} hitSlop={8} disabled={isToday}>
+            <TouchableOpacity onPress={() => setDate(d => shiftTrackerDate(d, 1))} hitSlop={8} disabled={isToday}>
               <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
             </TouchableOpacity>
           </View>}
         </View>
 
-        <ViewSwitch value={view} onChange={setView} />
+        <ViewSwitch value={view} onChange={setView} dateLabel={dateLabel} />
 
         {view === 'today' ? (<>
         {/* Cat hero */}
@@ -265,7 +262,7 @@ export default function CaloriesScreen() {
           <PawLoader color={colors.accent} style={{ marginTop: 32 }} />
         ) : grouped.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTxt}>{t('nutrition.noMealsToday')}</Text>
+            <Text style={styles.emptyTxt}>{t(isToday ? 'nutrition.noMealsToday' : 'nutrition.noMealsOnThisDay')}</Text>
             <Text style={styles.emptyHint}>{t('nutrition.tapToAddFirst')}</Text>
           </View>
         ) : (

@@ -14,6 +14,7 @@ import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
+import { shiftTrackerDate } from '@/lib/trackerDate'
 import ProteinCat from '@/components/ProteinCat'
 import AddMealSheet, { MealType, MEAL_TYPES } from '@/components/AddMealSheet'
 
@@ -99,7 +100,7 @@ export default function ProteinScreen() {
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
-  const [view, setView] = useState<TrackerView>('today') // Today = logging screen, Trends = chart only
+  const [view, setView] = useState<TrackerView>('today')
   const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<MealsData>({ date, entries: [], proteinTotal: 0 })
   const [goal, setGoal] = useState(120)
@@ -110,18 +111,14 @@ export default function ProteinScreen() {
   const [sheetInitial, setSheetInitial] = useState<{ mealName?: string; protein?: string } | undefined>()
   const [showCalendar, setShowCalendar] = useState(false)
 
-  function shiftDate(d: string, days: number) {
-    const dt = new Date(d)
-    dt.setDate(dt.getDate() + days)
-    return dt.toISOString().split('T')[0]
-  }
-
   function formatDateLabel(d: string) {
     if (d === today) return t('common.today')
-    if (d === shiftDate(today, -1)) return t('common.yesterday')
+    if (d === shiftTrackerDate(today, -1)) return t('common.yesterday')
     const [y, m, day] = d.split('-').map(Number)
     return new Date(y, m - 1, day).toLocaleDateString(localeCode(i18n.language), { weekday: 'short', month: 'short', day: 'numeric' })
   }
+
+  const dateLabel = formatDateLabel(date)
 
   const load = useCallback(async () => {
     try {
@@ -223,7 +220,7 @@ export default function ProteinScreen() {
           <View style={{ flex: 1 }} />
           {/* Date navigator */}
           {view === 'today' && <View style={styles.dateNav}>
-            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
+            <TouchableOpacity onPress={() => setDate(d => shiftTrackerDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
@@ -233,10 +230,10 @@ export default function ProteinScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
               <Calendar size={12} color={colors.warning} />
-              <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+              <Text style={styles.dateNavTxt}>{dateLabel}</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => setDate(d => shiftDate(d, 1))}
+              onPress={() => setDate(d => shiftTrackerDate(d, 1))}
               hitSlop={8}
               disabled={isToday}
             >
@@ -245,7 +242,7 @@ export default function ProteinScreen() {
           </View>}
         </View>
 
-        <ViewSwitch value={view} onChange={setView} />
+        <ViewSwitch value={view} onChange={setView} dateLabel={dateLabel} />
 
         {view === 'today' ? (<>
         {/* Cat hero */}

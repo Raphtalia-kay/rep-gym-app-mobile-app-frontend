@@ -395,6 +395,7 @@
     "customAmount": "自定义数量",
     "amountMl": "数量（毫升）",
     "noWaterToday": "今日暂无饮水记录",
+    "noWaterOnThisDay": "该日暂无饮水记录",
     "tapCupToLog": "点击上方杯量记录饮水",
     "breakfast": "早餐",
     "lunch": "午餐",

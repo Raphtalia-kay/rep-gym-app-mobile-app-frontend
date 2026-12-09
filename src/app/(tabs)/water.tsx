@@ -17,6 +17,7 @@ import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { checkNumber, onlyInt } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
+import { shiftTrackerDate } from '@/lib/trackerDate'
 import WaterCat from '@/components/WaterCat'
 
 const WATER_COLOR = '#5B8DC8'
@@ -180,7 +181,7 @@ export default function WaterScreen() {
   const today = getToday()
   const [date, setDate] = useState(today)
   const isToday = date === today
-  const [view, setView] = useState<TrackerView>('today') // Today = logging screen, Trends = chart only
+  const [view, setView] = useState<TrackerView>('today')
   const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<WaterData>({ date, entries: [], total: 0 })
   const [goal, setGoal] = useState(2000)
@@ -190,18 +191,14 @@ export default function WaterScreen() {
   const [customVisible, setCustomVisible] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
 
-  function shiftDate(d: string, days: number) {
-    const dt = new Date(d)
-    dt.setDate(dt.getDate() + days)
-    return dt.toISOString().split('T')[0]
-  }
-
   function formatDateLabel(d: string) {
     if (d === today) return t('common.today')
-    if (d === shiftDate(today, -1)) return t('common.yesterday')
+    if (d === shiftTrackerDate(today, -1)) return t('common.yesterday')
     const [y, m, day] = d.split('-').map(Number)
     return new Date(y, m - 1, day).toLocaleDateString(localeCode(i18n.language), { day: 'numeric', month: 'short' })
   }
+
+  const dateLabel = formatDateLabel(date)
 
   const load = useCallback(async () => {
     try {
@@ -271,7 +268,7 @@ export default function WaterScreen() {
           <Text style={styles.title}>{t('nutrition.water')}</Text>
           <View style={{ flex: 1 }} />
           {view === 'today' && <View style={styles.dateNav}>
-            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, -1))} hitSlop={8}>
+            <TouchableOpacity onPress={() => setDate(d => shiftTrackerDate(d, -1))} hitSlop={8}>
               <ChevronLeft size={18} color={colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
@@ -281,15 +278,15 @@ export default function WaterScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
               <Calendar size={12} color={WATER_COLOR} />
-              <Text style={styles.dateNavTxt}>{formatDateLabel(date)}</Text>
+              <Text style={styles.dateNavTxt}>{dateLabel}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setDate(d => shiftDate(d, 1))} hitSlop={8} disabled={isToday}>
+            <TouchableOpacity onPress={() => setDate(d => shiftTrackerDate(d, 1))} hitSlop={8} disabled={isToday}>
               <ChevronRight size={18} color={isToday ? colors.borderMuted : colors.textSecondary} />
             </TouchableOpacity>
           </View>}
         </View>
 
-        <ViewSwitch value={view} onChange={setView} />
+        <ViewSwitch value={view} onChange={setView} dateLabel={dateLabel} />
 
         {view === 'today' ? (<>
         {/* Cat hero */}
@@ -346,7 +343,7 @@ export default function WaterScreen() {
           <PawLoader color={colors.accent} style={{ marginTop: 32 }} />
         ) : data.entries.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTxt}>{t('nutrition.noWaterToday')}</Text>
+            <Text style={styles.emptyTxt}>{t(isToday ? 'nutrition.noWaterToday' : 'nutrition.noWaterOnThisDay')}</Text>
             <Text style={styles.emptyHint}>{t('nutrition.tapCupToLog')}</Text>
           </View>
         ) : (

@@ -17,6 +17,7 @@ import { trackerColors } from '@/lib/trackerColors'
 import { useTranslation } from 'react-i18next'
 import { checkNumber, onlyInt } from '@/lib/validation'
 import i18n, { localeCode } from '@/lib/i18n'
+import { shiftTrackerDate } from '@/lib/trackerDate'
 
 function getToday() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
@@ -26,18 +27,10 @@ function formatCount(n: number) {
   return n.toLocaleString()
 }
 
-function formatDisplayDate(dateStr: string, today: string) {
-  if (dateStr === today) return null // caller will use t('common.today')
+function formatDisplayDate(dateStr: string) {
   const d = new Date(dateStr + 'T00:00:00')
   return d.toLocaleDateString(localeCode(i18n.language), { weekday: 'short', month: 'short', day: 'numeric' })
 }
-
-function addDays(dateStr: string, n: number) {
-  const d = new Date(dateStr + 'T00:00:00')
-  d.setDate(d.getDate() + n)
-  return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
-}
-
 
 export default function StepsScreen() {
   const router = useRouter()
@@ -47,7 +40,12 @@ export default function StepsScreen() {
   const today = getToday()
   const [selectedDate, setSelectedDate] = useState(today)
   const isToday = selectedDate === today
-  const [view, setView] = useState<TrackerView>('today') // Today = ring + logging, Trends = chart only
+  const dateLabel = isToday
+    ? t('common.today')
+    : selectedDate === shiftTrackerDate(today, -1)
+      ? t('common.yesterday')
+      : formatDisplayDate(selectedDate)
+  const [view, setView] = useState<TrackerView>('today')
   const selectedDateRef = useRef(selectedDate)
   useEffect(() => { selectedDateRef.current = selectedDate }, [selectedDate])
   const [count, setCount] = useState(0)
@@ -245,13 +243,13 @@ export default function StepsScreen() {
           <Text style={styles.title}>{t('nutrition.steps')}</Text>
         </View>
 
-        <ViewSwitch value={view} onChange={setView} />
+        <ViewSwitch value={view} onChange={setView} dateLabel={dateLabel} />
 
         {view === 'today' ? (<>
         {/* Date navigation */}
         <View style={styles.dateNav}>
           <TouchableOpacity
-            onPress={() => changeDate(addDays(selectedDate, -1))}
+            onPress={() => changeDate(shiftTrackerDate(selectedDate, -1))}
             hitSlop={12}
           >
             <ChevronLeft size={20} color={colors.textSecondary} />
@@ -263,10 +261,10 @@ export default function StepsScreen() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
           >
             <Calendar size={14} color={STEPS_COLOR} />
-            <Text style={styles.dateLabel}>{formatDisplayDate(selectedDate, today) ?? t('common.today')}</Text>
+            <Text style={styles.dateLabel}>{dateLabel}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => changeDate(addDays(selectedDate, 1))}
+            onPress={() => changeDate(shiftTrackerDate(selectedDate, 1))}
             hitSlop={12}
             disabled={isToday}
           >

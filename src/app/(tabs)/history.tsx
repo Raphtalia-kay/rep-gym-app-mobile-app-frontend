@@ -305,12 +305,15 @@ export default function HistoryScreen() {
                     onPress={() => router.push(`/(tabs)/(home)/workout-detail?date=${g.date}`)}
                   >
                     <View style={[styles.splitBadge, !splitName && styles.splitBadgeEmpty]}>
-                      <Text style={[styles.splitBadgeTxt, !splitName && { color: colors.textMuted }]}>
+                      <Text
+                        style={[styles.splitBadgeTxt, !splitName && { color: colors.textMuted }]}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
                         {splitName ?? '—'}
                       </Text>
                     </View>
                     <Text style={styles.dateLabel}>{g.label}</Text>
-                    <View style={{ flex: 1 }} />
                     <Text style={styles.metaTxt}>
                       {g.totalSets} {t('history.sets')}
                       {vol > 0 ? ` · ${toDisplay(vol, unit)} ${unit}` : ''}
@@ -427,9 +430,13 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.surface, borderRadius: 14,
       borderWidth: 1, borderColor: c.border,
     },
-    rowDetails: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, paddingLeft: 14 },
-    deleteBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    rowDetails: {
+      flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center',
+      gap: 10, paddingVertical: 14, paddingLeft: 14,
+    },
+    deleteBtn: { width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
     splitBadge: {
+      maxWidth: '30%', flexShrink: 1,
       backgroundColor: c.accent + '18', borderRadius: 8,
       paddingHorizontal: 8, paddingVertical: 4,
       borderWidth: 1, borderColor: c.accent + '44',
@@ -438,8 +445,8 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.elevated, borderColor: c.border,
     },
     splitBadgeTxt: { fontSize: 11, fontWeight: '700', color: c.accent },
-    dateLabel: { fontSize: 14, fontWeight: '600', color: c.textPrimary },
-    metaTxt: { fontSize: 12, color: c.textMuted, fontWeight: '500' },
+    dateLabel: { flexShrink: 1, fontSize: 14, fontWeight: '600', color: c.textPrimary },
+    metaTxt: { flexShrink: 1, marginStart: 'auto', fontSize: 12, color: c.textMuted, fontWeight: '500' },
     pagination: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       paddingHorizontal: 20, paddingVertical: 14,

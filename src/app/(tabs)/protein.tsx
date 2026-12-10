@@ -144,13 +144,13 @@ export default function ProteinScreen() {
   }, [quick])
 
   useFocusEffect(useCallback(() => {
+    setDate(getToday())
+    setView('today')
     if (action !== 'add-meal') return
     router.setParams({ action: undefined })
-    setDate(today)
-    setView('today')
     setSheetInitial(undefined)
     setSheetVisible(true)
-  }, [action, today, router]))
+  }, [action, router]))
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)

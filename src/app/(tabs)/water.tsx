@@ -11,7 +11,7 @@ import { Droplets, Trash2, X, ChevronLeft, ChevronRight, Plus, Settings2, Calend
 import DatePickerModal from '@/components/DatePickerModal'
 import { ViewSwitch, TrendCard, MetricTrend, type TrackerView } from '@/components/TrackerTrends'
 import { trackerColors } from '@/lib/trackerColors'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
@@ -190,6 +190,11 @@ export default function WaterScreen() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; ml: number } | null>(null)
   const [customVisible, setCustomVisible] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
+
+  useFocusEffect(useCallback(() => {
+    setDate(getToday())
+    setView('today')
+  }, []))
 
   function formatDateLabel(d: string) {
     if (d === today) return t('common.today')

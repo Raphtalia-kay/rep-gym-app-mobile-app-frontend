@@ -12,7 +12,7 @@ import { trackerColors } from '@/lib/trackerColors'
 import GymCat, { GymCatPose } from '@/components/DumbbellCharacter'
 import CalorieCat from '@/components/CalorieCat'
 import AddMealSheet, { MealType, MEAL_TYPES, getDefaultMealType } from '@/components/AddMealSheet'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
@@ -101,6 +101,11 @@ export default function CaloriesScreen() {
   const [sheetVisible, setSheetVisible] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; calories: number } | null>(null)
   const [showCalendar, setShowCalendar] = useState(false)
+
+  useFocusEffect(useCallback(() => {
+    setDate(getToday())
+    setView('today')
+  }, []))
 
   function formatDateLabel(d: string) {
     if (d === today) return t('common.today')

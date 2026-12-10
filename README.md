@@ -1,57 +1,37 @@
-# Welcome to your Expo app 👋
+# REP — Your Gym Buddy
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+REP is a fitness tracking app for iOS and Android, built as a Mobile Application Design and Development course project at Krirk University. It’s for gym beginners and regular gym-goers who want to build a consistent routine.
 
-## Get started
+Workouts, protein, water, calories, and steps are easy to lose track of when they’re spread across different apps. REP brings all five together on one Home screen so you can see what you’ve done today and how close you are to your goals.
 
-1. Install dependencies
+## What REP does
 
-   ```bash
-   npm install
-   ```
+- **Workout logging.** Record weights and reps set by set, organize workouts by split, and see your progress over time.
+- **Daily tracking.** Log a meal to update protein and calories together, track water, and check your step count. REP supports automatic step counting on compatible iPhones with permission and manual entry on Android.
+- **REP AI.** Type or dictate a request to log a set or ask about your progress.
+- **Training and reminders.** Use a circuit timer and enable evening notifications for a workout reminder, protein check-in, and daily recap.
 
-2. Start the app
+The app is available in English, Thai, and Chinese.
 
-   ```bash
-   npx expo start
-   ```
+## About this repository
 
-In the output, you'll find options to open the app in a
+This is the mobile frontend, built with React Native, Expo, Expo Router, and TypeScript. The app uses the REP backend for accounts and fitness records. REP AI connects to a separate Mastra service. The [REP AI handoff](docs/ai-chat-handoff.md) explains how the chat connects to both services.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Run locally
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Install dependencies and start the Expo development server with Bun.
 
 ```bash
-npm run reset-project
+bun install
+bun run start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Use an Expo development build for native features such as voice input. The project also has `bun run ios`, `bun run android`, and `bun run web` shortcuts. [Expo development build guide](https://docs.expo.dev/develop/development-builds/use-development-builds/)
 
-### Other setup steps
+For local configuration, copy [`.env.example`](.env.example) to `.env.local`. Set `EXPO_PUBLIC_AGENT_URL` to enable REP AI. Set `EXPO_PUBLIC_GYM_API_URL` if you’re using a different gym API.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Run tests with `bun run test` and check types with `bunx tsc --noEmit`.
 
-## Learn more
+## Team
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-# rep-gym-app-mobile-app-frontend
+Ahkar Toe Maw and Kay Thadar Soe, Krirk University.

@@ -11,6 +11,7 @@ import { ViewSwitch, TrendCard, MetricTrend, type TrackerView } from '@/componen
 import { trackerColors } from '@/lib/trackerColors'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
+import { useDailyTargets } from '@/context/daily-targets'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
@@ -103,7 +104,7 @@ export default function ProteinScreen() {
   const [view, setView] = useState<TrackerView>('today')
   const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<MealsData>({ date, entries: [], proteinTotal: 0 })
-  const [goal, setGoal] = useState(120)
+  const { targets: { proteinGoal: goal }, refreshTargets } = useDailyTargets()
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; protein: number } | null>(null)
@@ -122,12 +123,8 @@ export default function ProteinScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [mealsRes, profileRes] = await Promise.all([
-        api.get(`/api/meals/${date}`),
-        api.get('/api/profile'),
-      ])
+      const mealsRes = await api.get(`/api/meals/${date}`)
       setData(mealsRes.data)
-      if (profileRes.data.targets?.proteinGoal) setGoal(profileRes.data.targets.proteinGoal)
     } catch (e) { console.error(e) }
   }, [date])
 
@@ -154,10 +151,10 @@ export default function ProteinScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await load()
+    await Promise.all([load(), refreshTargets()])
     setTrendKey(k => k + 1)
     setRefreshing(false)
-  }, [load])
+  }, [refreshTargets, load])
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
     const res = await api.post('/api/meals', { date, mealName, protein, calories, mealType })

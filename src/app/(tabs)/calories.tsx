@@ -14,6 +14,7 @@ import CalorieCat from '@/components/CalorieCat'
 import AddMealSheet, { MealType, MEAL_TYPES, getDefaultMealType } from '@/components/AddMealSheet'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
+import { useDailyTargets } from '@/context/daily-targets'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
@@ -95,7 +96,7 @@ export default function CaloriesScreen() {
   const [view, setView] = useState<TrackerView>('today')
   const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<MealsData>({ date, entries: [], caloriesTotal: 0 })
-  const [goal, setGoal] = useState(2000)
+  const { targets: { caloriesGoal: goal }, refreshTargets } = useDailyTargets()
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [sheetVisible, setSheetVisible] = useState(false)
@@ -118,12 +119,8 @@ export default function CaloriesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [mealsRes, profileRes] = await Promise.all([
-        api.get(`/api/meals/${date}`),
-        api.get('/api/profile'),
-      ])
+      const mealsRes = await api.get(`/api/meals/${date}`)
       setData(mealsRes.data)
-      if (profileRes.data.targets?.caloriesGoal) setGoal(profileRes.data.targets.caloriesGoal)
     } catch (e) { console.error(e) }
   }, [date])
 
@@ -134,10 +131,10 @@ export default function CaloriesScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await load()
+    await Promise.all([load(), refreshTargets()])
     setTrendKey(k => k + 1)
     setRefreshing(false)
-  }, [load])
+  }, [refreshTargets, load])
 
   async function handleAdd(mealName: string, calories: number, protein: number, mealType: MealType) {
     const res = await api.post('/api/meals', { date, mealName, calories, protein, mealType })

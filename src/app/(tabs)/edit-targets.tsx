@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ScrollView, Alert,
@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft } from 'lucide-react-native'
 import GymCat from '@/components/DumbbellCharacter'
 import { useRouter } from 'expo-router'
-import { api } from '@/lib/api'
+import { useDailyTargets } from '@/context/daily-targets'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { checkNumber, onlyInt, limitLength, type LimitKey } from '@/lib/validation'
@@ -18,23 +18,18 @@ export default function EditTargetsScreen() {
   const { colors, isDark } = useTheme()
   const { t } = useTranslation()
   const styles = useMemo(() => makeStyles(colors), [colors])
-  const [protein, setProtein] = useState('')
-  const [steps, setSteps] = useState('')
-  const [cals, setCals] = useState('')
-  const [waterMl, setWaterMl] = useState('')
-  const [loading, setLoading] = useState(true)
+  const { targets, targetsLoading, hasSavedTargets, saveTargets } = useDailyTargets()
+  const [proteinInput, setProtein] = useState<string | null>(null)
+  const [stepsInput, setSteps] = useState<string | null>(null)
+  const [calsInput, setCals] = useState<string | null>(null)
+  const [waterInput, setWaterMl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<LimitKey, string>>>({})
 
-  useEffect(() => {
-    api.get('/api/profile').then(res => {
-      const t = res.data?.targets
-      if (t?.proteinGoal) setProtein(String(t.proteinGoal))
-      if (t?.stepsGoal) setSteps(String(t.stepsGoal))
-      if (t?.caloriesGoal) setCals(String(t.caloriesGoal))
-      if (t?.waterGoal) setWaterMl(String(t.waterGoal))
-    }).catch(() => {}).finally(() => setLoading(false))
-  }, [])
+  const protein = proteinInput ?? (hasSavedTargets ? String(targets.proteinGoal) : '')
+  const steps = stepsInput ?? (hasSavedTargets ? String(targets.stepsGoal) : '')
+  const cals = calsInput ?? (hasSavedTargets ? String(targets.caloriesGoal) : '')
+  const waterMl = waterInput ?? (hasSavedTargets ? String(targets.waterGoal) : '')
 
   const blur = (key: LimitKey, v: string) => () =>
     setErrors(e => ({ ...e, [key]: checkNumber(t, key, v, { integer: true }) ?? undefined }))
@@ -50,12 +45,16 @@ export default function EditTargetsScreen() {
     if (Object.values(next).some(Boolean)) return
     setSaving(true)
     try {
-      await api.put('/api/profile/targets', {
+      await saveTargets({
         proteinGoal: parseInt(protein) || 120,
         stepsGoal: parseInt(steps) || 10000,
         caloriesGoal: parseInt(cals) || 2000,
         waterGoal: parseInt(waterMl) || 2000,
       })
+      setProtein(null)
+      setSteps(null)
+      setCals(null)
+      setWaterMl(null)
       router.replace('/(tabs)/profile')
     } catch {
       Alert.alert(t('common.error'), t('editTargets.failedToSave'))
@@ -83,7 +82,7 @@ export default function EditTargetsScreen() {
           <Text style={styles.subtitle}>{t('editTargets.subtitle')}</Text>
           <View style={{ height: 28 }} />
 
-          {loading ? (
+          {targetsLoading ? (
             <PawLoader color={colors.accent} />
           ) : (
             <View style={styles.form}>
@@ -97,7 +96,7 @@ export default function EditTargetsScreen() {
                   <TextInput
                     style={styles.input}
                     value={protein}
-                    onChangeText={v => { setProtein(prev => limitLength(onlyInt(v), prev, 3)); setErrors(e => ({ ...e, proteinGoal: undefined })) }}
+                    onChangeText={v => { setProtein(limitLength(onlyInt(v), protein, 3)); setErrors(e => ({ ...e, proteinGoal: undefined })) }}
                     onBlur={blur('proteinGoal', protein)}
                     keyboardType="number-pad"
                     placeholder="120"
@@ -118,7 +117,7 @@ export default function EditTargetsScreen() {
                   <TextInput
                     style={styles.input}
                     value={steps}
-                    onChangeText={v => { setSteps(prev => limitLength(onlyInt(v), prev, 6)); setErrors(e => ({ ...e, stepsGoal: undefined })) }}
+                    onChangeText={v => { setSteps(limitLength(onlyInt(v), steps, 6)); setErrors(e => ({ ...e, stepsGoal: undefined })) }}
                     onBlur={blur('stepsGoal', steps)}
                     keyboardType="number-pad"
                     placeholder="10000"
@@ -139,7 +138,7 @@ export default function EditTargetsScreen() {
                   <TextInput
                     style={styles.input}
                     value={cals}
-                    onChangeText={v => { setCals(prev => limitLength(onlyInt(v), prev, 4)); setErrors(e => ({ ...e, caloriesGoal: undefined })) }}
+                    onChangeText={v => { setCals(limitLength(onlyInt(v), cals, 4)); setErrors(e => ({ ...e, caloriesGoal: undefined })) }}
                     onBlur={blur('caloriesGoal', cals)}
                     keyboardType="number-pad"
                     placeholder="2000"
@@ -160,7 +159,7 @@ export default function EditTargetsScreen() {
                   <TextInput
                     style={styles.input}
                     value={waterMl}
-                    onChangeText={v => { setWaterMl(prev => limitLength(onlyInt(v), prev, 4)); setErrors(e => ({ ...e, waterGoal: undefined })) }}
+                    onChangeText={v => { setWaterMl(limitLength(onlyInt(v), waterMl, 4)); setErrors(e => ({ ...e, waterGoal: undefined })) }}
                     onBlur={blur('waterGoal', waterMl)}
                     keyboardType="number-pad"
                     placeholder="2000"

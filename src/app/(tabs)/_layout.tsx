@@ -2,8 +2,19 @@ import { Tabs } from 'expo-router'
 import { Home, Dumbbell, Sparkles, User } from 'lucide-react-native'
 import FloatingTabBar from '@/components/floating-tab-bar'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/context/auth'
+import { DailyTargetsProvider } from '@/context/daily-targets'
 
 export default function TabsLayout() {
+  const { user } = useAuth()
+  return (
+    <DailyTargetsProvider key={user?.id} userId={user?.id}>
+      <AppTabs />
+    </DailyTargetsProvider>
+  )
+}
+
+function AppTabs() {
   const { t } = useTranslation()
   return (
     <Tabs

@@ -16,6 +16,7 @@ import PawLoader from '@/components/PawLoader'
 import HomeWalkthrough from '@/components/HomeWalkthrough'
 import { useHomeWalkthrough } from '@/hooks/use-home-walkthrough'
 import { useAuth } from '@/context/auth'
+import { useDailyTargets } from '@/context/daily-targets'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
 
@@ -70,7 +71,7 @@ export default function HomeScreen() {
   const [calories, setCalories] = useState({ total: 0 })
   const [water, setWater] = useState({ total: 0 })
   const [workouts, setWorkouts] = useState<any[]>([])
-  const [targets, setTargets] = useState({ proteinGoal: 120, stepsGoal: 10000, caloriesGoal: 2000, waterGoal: 2000 })
+  const { targets, refreshTargets } = useDailyTargets()
   const [consistency, setConsistency] = useState<{ sessionsThisWeek: number; avgPerWeek: number; daysSinceLast: number | null } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState(false)
@@ -92,7 +93,6 @@ export default function HomeScreen() {
       setCalories({ total: d.caloriesTotal })
       setWater({ total: d.waterTotal })
       setWorkouts(d.workouts)
-      if (d.targets) setTargets(d.targets)
       setConsistency(statsRes.data)
       setSummaryDate(today)
     } catch { setLoadError(true) }
@@ -102,9 +102,9 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await load()
+    await Promise.all([load(), refreshTargets()])
     setRefreshing(false)
-  }, [load])
+  }, [load, refreshTargets])
 
   const workoutDone = workouts.length > 0
   const proteinProgress = protein.total / targets.proteinGoal

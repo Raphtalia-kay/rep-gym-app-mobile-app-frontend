@@ -12,6 +12,7 @@ import { ViewSwitch, TrendCard, type TrackerView } from '@/components/TrackerTre
 import { useRouter } from 'expo-router'
 import { Pedometer } from 'expo-sensors'
 import { api } from '@/lib/api'
+import { useDailyTargets } from '@/context/daily-targets'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
 import { trackerColors } from '@/lib/trackerColors'
 import { useTranslation } from 'react-i18next'
@@ -49,7 +50,7 @@ export default function StepsScreen() {
   const selectedDateRef = useRef(selectedDate)
   useEffect(() => { selectedDateRef.current = selectedDate }, [selectedDate])
   const [count, setCount] = useState(0)
-  const [goal, setGoal] = useState(10000)
+  const { targets: { stepsGoal: goal }, refreshTargets } = useDailyTargets()
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [trackingMode, setTrackingMode] = useState<'checking' | 'automatic' | 'manual'>(
@@ -134,15 +135,11 @@ export default function StepsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [stepsRes, profileRes] = await Promise.all([
-        api.get(`/api/steps/${selectedDate}`),
-        api.get('/api/profile'),
-      ])
+      const stepsRes = await api.get(`/api/steps/${selectedDate}`)
       // For past dates always use backend; for today only use backend if no pedometer
       if (selectedDate === selectedDateRef.current && (!automaticTracking.current || selectedDate !== getToday())) {
         setCount(stepsRes.data.count ?? 0)
       }
-      if (profileRes.data.targets?.stepsGoal) setGoal(profileRes.data.targets.stepsGoal)
     } catch (e) { console.error(e) }
   }, [selectedDate])
 
@@ -168,11 +165,11 @@ export default function StepsScreen() {
       subscriptionRef.current = null
       setTrackingMode('manual')
     } finally {
-      await load()
+      await Promise.all([load(), refreshTargets()])
       setTrendKey(k => k + 1)
       setRefreshing(false)
     }
-  }, [isToday, load, selectedDate])
+  }, [refreshTargets, isToday, load, selectedDate])
 
   const canLogManually = Platform.OS !== 'web' && trackingMode === 'manual'
 

@@ -13,6 +13,7 @@ import { ViewSwitch, TrendCard, MetricTrend, type TrackerView } from '@/componen
 import { trackerColors } from '@/lib/trackerColors'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { api } from '@/lib/api'
+import { useDailyTargets } from '@/context/daily-targets'
 import { useTheme, ThemeColors } from '@/context/theme'
 import { useTranslation } from 'react-i18next'
 import { checkNumber, onlyInt } from '@/lib/validation'
@@ -184,7 +185,7 @@ export default function WaterScreen() {
   const [view, setView] = useState<TrackerView>('today')
   const [trendKey, setTrendKey] = useState(0)
   const [data, setData] = useState<WaterData>({ date, entries: [], total: 0 })
-  const [goal, setGoal] = useState(2000)
+  const { targets: { waterGoal: goal }, refreshTargets } = useDailyTargets()
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; ml: number } | null>(null)
@@ -207,12 +208,8 @@ export default function WaterScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [waterRes, profileRes] = await Promise.all([
-        api.get(`/api/water/${date}`),
-        api.get('/api/profile'),
-      ])
+      const waterRes = await api.get(`/api/water/${date}`)
       setData(waterRes.data)
-      if (profileRes.data.targets?.waterGoal) setGoal(profileRes.data.targets.waterGoal)
     } catch (e) { console.error(e) }
   }, [date])
 
@@ -223,10 +220,10 @@ export default function WaterScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await load()
+    await Promise.all([load(), refreshTargets()])
     setTrendKey(k => k + 1)
     setRefreshing(false)
-  }, [load])
+  }, [refreshTargets, load])
 
   async function handleAdd(ml: number) {
     try {

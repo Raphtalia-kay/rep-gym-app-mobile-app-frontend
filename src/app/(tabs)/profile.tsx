@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { useAuth } from '@/context/auth'
+import { useDailyTargets } from '@/context/daily-targets'
 import { useTranslation } from 'react-i18next'
 import i18n, { localeCode } from '@/lib/i18n'
 import { useTheme, ThemeColors, darkColors, lightColors } from '@/context/theme'
@@ -32,7 +33,6 @@ function formatSteps(n: number): string {
 
 type ProfileData = {
   name?: string
-  targets?: { proteinGoal: number; stepsGoal: number }
   weight?: number
   height?: number
   age?: number
@@ -84,6 +84,7 @@ function computeStreak(workouts: Workout[]): { current: number; best: number } {
 export default function ProfileScreen() {
   const router = useRouter()
   const { user, signOut } = useAuth()
+  const { targets, hasSavedTargets, refreshTargets } = useDailyTargets()
   const { colors, isDark, toggleTheme } = useTheme()
   const styles = isDark ? darkStyles : lightStyles
   const { t } = useTranslation()
@@ -159,7 +160,6 @@ export default function ProfileScreen() {
       const d = profileRes.data ?? {}
       setProfile({
         name: d.name,
-        targets: d.targets,
         weight: d.profile?.weight,
         height: d.profile?.height,
         age: d.profile?.age,
@@ -185,11 +185,9 @@ export default function ProfileScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await load()
+    await Promise.all([load(), refreshTargets()])
     setRefreshing(false)
-  }, [load])
-
-  const targets = profile.targets
+  }, [load, refreshTargets])
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -311,7 +309,7 @@ export default function ProfileScreen() {
                   <Target size={16} color="#C8893E" />
                   <Text style={[styles.settingsRowTxt, { color: '#C8893E' }]}>{t('profile.dailyTargets')}</Text>
                   <View style={styles.spacer} />
-                  {targets && (
+                  {hasSavedTargets && (
                     <Text style={styles.settingsMeta}>
                       {targets.proteinGoal}g · {formatSteps(targets.stepsGoal)} steps
                     </Text>
